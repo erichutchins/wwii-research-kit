@@ -231,6 +231,11 @@ def _burst(x: float, y: float, colour: str = OWN) -> str:
 
 def _network_words(manifest: dict) -> str:
     pm = manifest["sources"]["period_map"]
+    if pm["kind"] == "none":
+        if pm.get("ink_sheet"):
+            return (f"no wartime sheet of this ground is to hand: roads are today's, on OpenStreetMap's alignment, where "
+                    f"the {pm['ink_sheet']} shows them (its editions aren't dated), so a road's 1944 existence isn't shown")
+        return "no roads or railways: no period sheet of this ground is to hand, and today's network is not the period's"
     eds = ", ".join(sorted({str(x["edition"]) for x in pm["sheets"]}))
     what = ("IGN's 1:50,000 (SCAN 50, 1950 series)" if pm["kind"] == "scan50" else
             f"the wartime {pm['kind'].upper().replace('GSGS', 'GSGS ')} sheets")
@@ -307,7 +312,7 @@ def _day(s: str) -> str:
 def _legend(x: float, y: float, width: float, shown: list[dict], fronts: list[str], highlight: str | None,
             own: list[dict] | None = None, woods: bool = False, low: bool = True,
             raids: list[dict] | None = None, churches: list[dict] | None = None,
-            highlight_arm: str = "") -> tuple[str, float]:
+            highlight_arm: str = "", network: bool = True, rails: bool = True) -> tuple[str, float]:
     """The network's signs and the fronts on one row; the divisions' symbols below it (symbols.legend)."""
     out, cx, cy = [], x, y
 
@@ -324,12 +329,14 @@ def _legend(x: float, y: float, width: float, shown: list[dict], fronts: list[st
         item(f'<path d="M{{x}},{{y}} h{{w}}" stroke="{FRONT}" stroke-width="2.6"/>', f"front, {_day(fronts[-1])}")
     if len(fronts) > 1:
         item(f'<path d="M{{x}},{{y}} h{{w}}" stroke="{FRONT}" stroke-width="1.1" stroke-dasharray="3.4 1.8"/>', f"front, {_day(fronts[0])}")
-    item(f'<path d="M{{x}},{{y}} h{{w}}" stroke="{ROAD}" stroke-width="0.85"/>', "main road")
-    item(f'<path d="M{{x}},{{y}} h{{w}}" stroke="{ROAD_MINOR}" stroke-width="0.45"/>', "lesser road")
-    item(f'<path d="M{{x}},{{y}} h{{w}} M{{x}},{{y}} m2.2,-1.4 v2.8 m4.5,-2.8 v2.8 m4.5,-2.8 v2.8 m4.5,-2.8 v2.8" '
-         f'stroke="{RAIL}" stroke-width="0.6"/>', "railway")
-    item(f'<circle cx="{{x}}" cy="{{y}}" transform="translate(9,0)" r="1.7" fill="#ffffff" stroke="{WATER}" '
-         f'stroke-width="0.7"/>', "river crossing", 18)
+    if network:                                   # an extent with no period sheet draws no network
+        item(f'<path d="M{{x}},{{y}} h{{w}}" stroke="{ROAD}" stroke-width="0.85"/>', "main road")
+        item(f'<path d="M{{x}},{{y}} h{{w}}" stroke="{ROAD_MINOR}" stroke-width="0.45"/>', "lesser road")
+    if network and rails:                         # railways and crossings only where a period sheet was matched
+        item(f'<path d="M{{x}},{{y}} h{{w}} M{{x}},{{y}} m2.2,-1.4 v2.8 m4.5,-2.8 v2.8 m4.5,-2.8 v2.8 m4.5,-2.8 v2.8" '
+             f'stroke="{RAIL}" stroke-width="0.6"/>', "railway")
+        item(f'<circle cx="{{x}}" cy="{{y}}" transform="translate(9,0)" r="1.7" fill="#ffffff" stroke="{WATER}" '
+             f'stroke-width="0.7"/>', "river crossing", 18)
     if low:
         item(f'<rect x="{{x}}" y="{{y}}" transform="translate(0,-3.5)" width="{{w}}" height="7" fill="{LOW_CSS}" '
              f'stroke="{CONTOUR}" stroke-width="0.3"/>', "low ground, under 6 m")
@@ -534,11 +541,13 @@ def panorama(ex: Extent, width_in: float | None = None, highlight: str | None = 
             *front_labels, *own_labels, *cathedral_labels, "</g>",
             f'<rect width="{W:.1f}" height="{H:.1f}" fill="none" stroke="{INK}" stroke-width="0.7"/>',
             loc_svg, _north(ex, page, 18, H - 30), _scale(page, 34, H - 10)]
+    manifest = json.loads((ex.infrastructure / "manifest.json").read_text())
     legend, lh = _legend(4, H + 12, W - 8, shown, ex.fronts, highlight_words, own_marks, bool(woods),
                          notes.pop("has_low"), raids, churches,
-                         next((u.get("arm", "") for u in shown if u.get("unit") == highlight), ""))
+                         next((u.get("arm", "") for u in shown if u.get("unit") == highlight), ""),
+                         network=manifest["sources"]["period_map"]["kind"] != "none" or bool(manifest["counts"]["roads"]),
+                         rails=manifest["sources"]["period_map"]["kind"] != "none")
     body.append(legend)
-    manifest = json.loads((ex.infrastructure / "manifest.json").read_text())
     notes |= {
         "network": _network_words(manifest),
         "water": "rivers: OpenStreetMap, today's courses",

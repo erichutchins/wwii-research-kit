@@ -26,6 +26,7 @@ In a book: `atlas-view("<extent>", view: "panorama" | "oblique" | "sheet" | "ins
 | `palermo` | Sicily, July 1943 – Apr 1944 | GSGS 4229, Italy 1:50,000 (1943) | none (the island taken) | Battery C, 62nd CA; other batteries' raids |
 | `neuburg` | Bavaria, 26 April 1945 | none yet (no wartime German sheet in the atlas) | 12th Army Group, 26 April | the engagement `neuburg-1945-04-26`: the bombers' and jets' paths, losses and the guns' reach |
 | `metz` | Lorraine, Jan – Feb 1945 | IGN 1:50,000, black roads (1953–57) | 12th Army Group, 14 Jan and 1 Feb | 9th Armored HQ; HQ Battery, 128th AAA Gun Bn; the old town's Catholic churches (inset) |
+| `campiglia-dorcia` | Tuscany, June 1944 | none to hand; roads from the IGM 1:25,000 as served today (editions undated) | none (the army group's maps don't reach Italy) | Batteries B, C and D, 894th AAA AW Bn; its Medical Detachment (block) |
 
 ## An extent
 
@@ -95,6 +96,17 @@ blur that removes the ruling. Italy's six sheets fit to 8–40 m. Battery C's "4
 For Tunisia's six sheets the fit is within 6 to 18 m. The battery's own "J 775914" falls where the kit places it.
 Sheets share their edge lines, so their footprints tile. Today's roads land within about 100 m of the sheet's lines
 (a 1936 French survey, copied in 1942), so the matching tolerance is wider there (`road_tol_m: 80`).
+
+### When no wartime sheet is to hand
+
+`period_map: none` draws the ground, rivers, places and hills, and no railways or woods. A modern road is no evidence of
+the period's, so roads are drawn only where `ink_sheet:` names a later sheet to test them against: a mosaic on a plain
+longitude-latitude grid in the cache (`image`, `box`, `source`, `note`), such as the Istituto Geografico Militare's
+1:25,000 as Italy's national geoportal serves it (`wms.pcn.minambiente.it`, layer `CB.IGM25000.32`), whose editions
+vary from sheet to sheet and aren't dated by the service. An OpenStreetMap road is kept on today's alignment where the
+sheet's dark ink runs within 30 m of it along at least 80% of it (`reconstruct._ink_roads`); village streets are left
+out. Each kept road says so (`validity`): a road of the sheet's time or after, not proof of the battle's year. The
+legends then name roads and nothing else of the network.
 
 ## How the period network is reconstructed (`src/wwiibook/atlas/reconstruct.py`)
 
@@ -242,6 +254,23 @@ It also carries:
 
 **The sheet (`sheetview.py`)** is the period map over the extent, as scanned, with the units' positions ringed in
 their colours. The rings are ours.
+
+## The block view (`block.py`)
+
+`view: "block"` draws the extent's `block:` box as one solid block in a parallel view, looking along `azimuth`, heights
+drawn `exaggeration` times, so the scale bar holds along every line across the picture. The ground is the period
+sheet draped on Copernicus GLO-30 (IGN's SCAN 50, or `sheet:` a fitted mosaic). Where there is none (`sheet: none`,
+or an extent with `period_map: none`), the ground is tinted by height instead, and the extent's roads are drawn on
+it. Its options besides the camera:
+- `stations:` the units whose reports place pins, each with an optional `tag` (which unit, on every pin's date line);
+  a pin's label gives the place with its offset as typed ("Campiglia d'Orcia, 1.5 mi NE");
+- `towns:` named in black, except a town a pin's own label already names; `towns_left:` named to the left of the point;
+- `peaks:` summits by hand (name, longitude, latitude, metres), a triangle and the height;
+- `arrows:` a record's direction, with its words and page; `compass:` where the compass lies on the ground;
+- `ground_words:` the line under the key that says what the ground is.
+The key leaves out the front and the divisions when the extent has none.
+
+An extent's `stations:` (here and in the panorama) may give a unit the `name` it had at the time, for the legend.
 
 ## QGIS 3D, evaluated
 

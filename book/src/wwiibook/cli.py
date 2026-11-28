@@ -113,6 +113,8 @@ def _atlas(a) -> int:
     from .atlas import sheetview
     views = ((("panorama", lambda: panorama.panorama(ex)), ("oblique", lambda: oblique.oblique(ex)),
               ("sheet", lambda: sheetview.sheet_view(ex))) if networked else ())
+    if networked and str(ex.sources.get("period_map", "scan50")) == "none":
+        views = views[:2]                 # no sheet to show
     if ex.inset:
         from .atlas import inset
         views += (("inset", lambda: inset.inset(ex)),)

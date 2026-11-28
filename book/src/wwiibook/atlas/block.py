@@ -32,6 +32,10 @@ RED = "#c8201a"
 GREY = "#5a5a5a"
 DISPLAY = figures.DISPLAY
 PX_PER_IN = 300.0
+# the tint for ground with no period sheet under it: metres, and a muted colour at each
+TINT_Z = np.array([0, 300, 600, 900, 1200, 1800], np.float32)
+TINT = np.array([[200, 216, 180], [214, 222, 186], [228, 222, 186], [222, 204, 172], [206, 190, 170],
+                 [226, 220, 214]], np.float32)
 
 
 def _txt(x, y, s, size, fill=INK, anchor="start", weight="normal", italic=False, halo_w=None):
@@ -78,6 +82,11 @@ def _sampler(ex: Extent):
     in the cache (`image`, relative to the cache; `box`, its west, south, east and north edges), such as the Karte des
     Deutschen Reiches sheets fitted by their neatline corners."""
     sheet = ex.block.get("sheet")
+    if sheet == "none" or (not sheet and str(ex.sources.get("period_map", "")) == "none"):
+        # no period sheet to hand: the paper alone, the ground shown by its light and shade
+        def paper(lon, lat):
+            return np.broadcast_to(PAPER, np.shape(lon) + (3,)).copy()
+        return paper
     if sheet:
         im = Image.open(paths.cache() / sheet["image"]).convert("RGB")
         mos = np.asarray(im, np.float32)
@@ -106,6 +115,11 @@ def _sampler(ex: Extent):
 def _ground(ex: Extent, cam: _Camera, g: terrain.Grid) -> tuple[Image.Image, float]:
     """The block as an RGB image on the paper's tone, and the image row of the screen's y = 0."""
     scan = _sampler(ex)
+    # a tint by height: where there is no sheet, or where `tint: true` lays only a sheet's dark ink on it (a patchwork
+    # of editions, coloured and not, then reads as one map)
+    tint = bool(ex.block.get("tint")) or ex.block.get("sheet") == "none" or \
+        (not ex.block.get("sheet") and str(ex.sources.get("period_map", "")) == "none")
+    ink_only = tint and isinstance(ex.block.get("sheet"), dict)
     mute = float(ex.block.get("mute", 0.55))                     # how far the sheet is held back toward the paper
     low = float(ex.block.get("wash_below", 6))                   # metres: the marsh wash (none inland)
 
@@ -139,9 +153,14 @@ def _ground(ex: Extent, cam: _Camera, g: terrain.Grid) -> tuple[Image.Image, flo
             continue
         lon, lat = ex.to_lonlat.transform(x, y)
         c = scan(np.asarray(lon), np.asarray(lat))
-        gr = c.mean(-1, keepdims=True)
-        c = 255 - (255 - (c * 0.55 + gr * 0.45)) * mute          # the sheet, part desaturated and held back
-        c = c * np.array([1.0, 0.985, 0.94])
+        if tint:                                             # a quiet tint by height, valley to summit
+            ink = np.clip((185 - c.mean(-1, keepdims=True)) / 110, 0, 0.85) if ink_only else 0
+            c = np.stack([np.interp(z, TINT_Z, TINT[:, k]) for k in range(3)], -1)
+            c = c * (1 - ink) + np.array([62, 56, 50]) * ink
+        else:
+            gr = c.mean(-1, keepdims=True)
+            c = 255 - (255 - (c * 0.55 + gr * 0.45)) * mute      # the sheet, part desaturated and held back
+            c = c * np.array([1.0, 0.985, 0.94])
         # light from the upper left of the picture
         xa, ya = cam.xy(us + 30, np.full(W, v))
         xb, yb2 = cam.xy(us, np.full(W, v + 30))
@@ -158,7 +177,9 @@ def _ground(ex: Extent, cam: _Camera, g: terrain.Grid) -> tuple[Image.Image, flo
             ok = need & (rr >= row) & (rr >= 0)
             img[rr[ok], np.arange(W)[ok]] = c[ok]
         top = np.minimum(top, row)
-    return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)), oy
+    blank = np.all(np.abs(img - PAPER) < 1, axis=(1, 2))        # rows of bare paper above the ground's far edge
+    cut = max(0, int(np.argmax(~blank)) - 4) if (~blank).any() else 0
+    return Image.fromarray(np.clip(img[cut:], 0, 255).astype(np.uint8)), oy - cut
 
 
 def block(ex: Extent, width_in: float | None = None, highlight: str | None = None,
@@ -172,7 +193,8 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                   W_in * PX_PER_IN)
     g = terrain.dem(ex, res=12.5)                                  # its own cache: not the panorama's 15 m grid
     img, oy = _ground(ex, cam, g)
-    lift_top = 170 * cam.ex * cam.s * cam.ct * k + 30              # room above the block for the pins
+    lift = 170 if ex.units else 60                                 # the divisions' pins stand taller than the stations'
+    lift_top = lift * cam.ex * cam.s * cam.ct * k + 30             # room above the block for the pins
     TOP = 18 + lift_top
     W = W_in * 72
     blockH = img.height * k
@@ -235,6 +257,21 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
             lx, ly = P(*rv["label_at"])
             body.append(_txt(lx, ly, rv["name"], 9.0, "#1f58b0", "middle", italic=True))
 
+    # roads the extent's network holds (an extent with no period sheet keeps today's roads a later sheet shows),
+    # thin and quiet under the marks; main roads a little heavier
+    rd = ex.infrastructure / "roads.geojson"
+    for f in sorted(__import__("json").loads(rd.read_text())["features"] if rd.exists() and cfg.get("roads", True) else [],
+                    key=lambda f: f["properties"].get("road_class") == "main"):
+        main = f["properties"].get("road_class") == "main"
+        for r in runs(f["geometry"]["coordinates"]):
+            if len(r) < 2:
+                continue
+            pts = " ".join(f"{x:.1f},{y:.1f}" for x, y in (P(*q) for q in r))
+            body.append((f'<polyline points="{pts}" fill="none" stroke="#fffdf6" stroke-width="{2.1 if main else 1.5}" '
+                         f'stroke-linejoin="round" stroke-linecap="round" stroke-opacity="0.8"/>' if main else "")
+                        + f'<polyline points="{pts}" fill="none" stroke="{"#6e3b2c" if main else "#4a4038"}" '
+                        f'stroke-width="{0.95 if main else 0.55}" stroke-linejoin="round" stroke-linecap="round"/>')
+
     # fronts: the earlier dashed grey, the day's heavy black with a white casing, ticked on the side its sheet ticks
     tick_side = cfg.get("front_ticks", "")
     for j, day in enumerate(ex.fronts):
@@ -267,12 +304,28 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
     places = ({f["properties"]["name"]: f["geometry"]["coordinates"]
                for f in __import__("json").loads(pg.read_text())["features"]} if pg.exists() else {})
     places.update({p[0]: (float(p[1]), float(p[2])) for p in cfg.get("places", [])})   # name, lon, lat by hand
+    named = set()                                               # towns a station's own label already names
+    if cfg.get("stations"):
+        sub0 = dataclasses.replace(ex, stations=[{k2: (v if isinstance(v, dict) else str(v)) for k2, v in st.items()}
+                                                 for st in cfg["stations"]])
+        named = {m["place"] for m in record.marks(sub0) if m["kind"] == "station" and not m.get("offset")}
     for name in cfg.get("towns", ex.towns):
-        if name not in places or not inside(*places[name][:2]):
+        if name not in places or not inside(*places[name][:2]) or name in named:
             continue
         x, y = P(*places[name][:2])
+        left = name in cfg.get("towns_left", [])                # named to the left of its point, clear of a pin
         body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.9" fill="#ffffff" stroke="{INK}" stroke-width="0.8"/>')
-        body.append(_txt(x + 3.5, y + 2.6, ex.label(name)[0], 7.4, INK, weight="600"))
+        body.append(_txt(x - 3.5 if left else x + 3.5, y + 2.6, ex.label(name)[0], 7.4, INK,
+                         "end" if left else "start", weight="600"))
+
+    for name, lon, lat, metres in cfg.get("peaks", []):        # summits by hand: name, lon, lat, metres
+        if not inside(float(lon), float(lat)):
+            continue
+        x, y = P(float(lon), float(lat))
+        body.append(f'<path d="M{x - 3.2:.1f},{y + 1.6:.1f} L{x:.1f},{y - 3.6:.1f} L{x + 3.2:.1f},{y + 1.6:.1f} Z" '
+                    f'fill="{INK}" stroke="#ffffff" stroke-width="0.8"/>')
+        body.append(_txt(x + 5, y - 2, name, 7.8, INK, italic=True, weight="600"))
+        body.append(_txt(x + 5, y + 6.5, f"{int(metres):,} m", 6.6, INK, italic=True))
 
     # the divisions on pins, where the day's sheet draws each box (its area, not a headquarters)
     for u in ex.divisions(figures._units(ex.units)):
@@ -292,6 +345,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
     if cfg.get("stations"):
         sub = dataclasses.replace(ex, stations=[{k2: (v if isinstance(v, dict) else str(v)) for k2, v in s.items()}
                                                 for s in cfg["stations"]])
+        tags = {str(s["unit"]): s["tag"] for s in cfg["stations"] if s.get("tag")}   # which unit, on each mark
         for m in record.marks(sub):
             if m["kind"] != "station" or not inside(m["lon"], m["lat"]):
                 continue
@@ -300,8 +354,14 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
             body.append(f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{xt:.1f}" y2="{yt:.1f}" stroke="#ffffff" stroke-width="2.2"/>'
                         f'<line x1="{x:.1f}" y1="{y:.1f}" x2="{xt:.1f}" y2="{yt:.1f}" stroke="{BLUE_OWN}" stroke-width="1"/>'
                         f'<circle cx="{xt:.1f}" cy="{yt:.1f}" r="{r}" fill="{BLUE_OWN}" stroke="#ffffff" stroke-width="1.1"/>')
-            body.append(_txt(xt + r + 2.5, yt - 1.2, m["place"], 8.6, BLUE_OWN, weight="bold"))
-            body.append(_txt(xt + r + 2.5, yt + 7.5, record.span(m), 7.0, BLUE_OWN))
+            where = f'{m["place"]}, {m["offset"]}' if m.get("offset") else m["place"]
+            tag = tags.get(m["unit"])
+            when = (f"{tag}, " if tag else "") + record.span(m)
+            wide = max(len(where) * 8.6, len(when) * 7.0) * 0.52     # the longer line's width, roughly
+            left = xt + r + 2.5 + wide > W - 3                         # it would run off the block: set it to the left
+            lx, anchor = (xt - r - 2.5, "end") if left else (xt + r + 2.5, "start")
+            body.append(_txt(lx, yt - 1.2, where, 8.6, BLUE_OWN, anchor, weight="bold"))
+            body.append(_txt(lx, yt + 7.5, when, 7.0, BLUE_OWN, anchor))
 
     # points the extent gives by hand: a position the book assumes (open ring) or one a record gives (solid)
     for pt in cfg.get("points", []):
@@ -414,7 +474,8 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
     key = [f'<line x1="6" y1="{ky:.1f}" x2="28" y2="{ky:.1f}" stroke="{INK}" stroke-width="2.4"/>'
            + "".join(f'<line x1="{x}" y1="{ky:.1f}" x2="{x}" y2="{ky + (3.5 if (tick_side == "north") == (abs(float(cfg.get("azimuth", 180)) % 360 - 180) < 90) else -3.5):.1f}" '
                      f'stroke="{INK}" stroke-width="1.2"/>' for x in (10, 17, 24))
-           + _txt(32, ky + 2.4, f"front, {_day(ex.fronts[-1])}, ticked on the American side", 7.8, halo_w=0)]
+           + _txt(32, ky + 2.4, f"front, {_day(ex.fronts[-1])}, ticked on the American side", 7.8, halo_w=0)] \
+        if ex.fronts else []                                     # no day's front where the army group's maps don't reach
     if len(ex.fronts) > 1:
         key.append(f'<line x1="176" y1="{ky:.1f}" x2="198" y2="{ky:.1f}" stroke="{GREY}" stroke-width="1.1" '
                    f'stroke-dasharray="4 2.4"/>' + _txt(202, ky + 2.4, f"front, {_day(ex.fronts[0])}", 7.8, halo_w=0))
@@ -425,10 +486,11 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
         key.append(f'<circle cx="9" cy="{ky - 22:.1f}" r="3" fill="#ffffff" stroke="{BLUE_OWN}" stroke-width="1.4"/>'
                    + _txt(15, ky - 19.6, cfg["points_words"], 7.8, halo_w=0))
     body += key
-    body.append(_txt(6, ky + 13, "Divisions on pins, where the day's sheet draws each box (its area, not a headquarters):",
-                     7.4, GREY, italic=True, halo_w=0))
-    body.append(_txt(6, ky + 23, "blue, American; red, German (pale, elements of a division)"
-                     + (f"; {highlight_words}, heavier" if highlight_words else "") + ".", 7.4, GREY, italic=True, halo_w=0))
+    if ex.units:                                                 # no day's sheet, no divisions to explain
+        body.append(_txt(6, ky + 13, "Divisions on pins, where the day's sheet draws each box (its area, not a headquarters):",
+                         7.4, GREY, italic=True, halo_w=0))
+        body.append(_txt(6, ky + 23, "blue, American; red, German (pale, elements of a division)"
+                         + (f"; {highlight_words}, heavier" if highlight_words else "") + ".", 7.4, GREY, italic=True, halo_w=0))
     body.append(_txt(6, ky + 33, cfg.get("ground_words", "Ground: IGN's 1:50,000 (1950 series) on Copernicus GLO-30; "
                                          "blue wash, ground under 6 m."), 7.4, GREY, italic=True, halo_w=0))
     loc_w = float(cfg.get("locator_width", 96))
@@ -449,7 +511,8 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
     body.append(f'<line x1="{tail[0]:.1f}" y1="{tail[1]:.1f}" x2="{tip[0]:.1f}" y2="{tip[1]:.1f}" stroke="{INK}" '
                 f'stroke-width="1.2"/><path d="M{tip[0] - dy * 3:.1f},{tip[1] + dx * 3:.1f} L{tip[0] + dx * 5:.1f},'
                 f'{tip[1] + dy * 5:.1f} L{tip[0] + dy * 3:.1f},{tip[1] - dx * 3:.1f} Z" fill="{INK}"/>')
-    body.append(_txt(tail[0] + 4, tail[1] + 2, "looking south" if int(cfg.get("azimuth", 180)) == 180 else "the view", 6.2, INK, italic=True))
+    body.append(_txt(tail[0] + 4, tail[1] + 2, {0: "looking north", 90: "looking east", 180: "looking south", 270: "looking west"}.get(
+        int(cfg.get("azimuth", 180)) % 360, "the view"), 6.2, INK, italic=True))
     total = max(ky + 36, yb - 4 + loc_h + 4)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{total:.1f}pt" '
            f'viewBox="0 0 {W:.1f} {total:.1f}">{"".join(body)}</svg>')

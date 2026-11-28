@@ -47,7 +47,9 @@ def dem(ex: Extent, res: float = 20.0, pad: float = 0.0) -> Grid:
     transform = from_origin(x0, y1, res, res)
     if dest.exists():
         with rasterio.open(dest) as src:
-            return Grid(src.read(1), x0, y1, res)
+            if src.width == W and src.height == H and abs(src.transform.c - x0) < res and abs(src.transform.f - y1) < res:
+                return Grid(src.read(1), x0, y1, res)
+            # another box under the same name (the block's own box changed): drawn again below
     lon, lat = ex.to_lonlat.transform([x0, x1, x0, x1], [y0, y0, y1, y1])
     out = np.full((H, W), np.nan, dtype=np.float32)
     for tile in sources.copernicus((min(lon) - 0.02, min(lat) - 0.02, max(lon) + 0.02, max(lat) + 0.02)):
