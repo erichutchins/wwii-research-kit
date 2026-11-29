@@ -19,7 +19,8 @@
   if cite != none { block(above: 0.3em, text(size: 7pt, fill: tokens.muted, source-line(cite))) }
 }
 
-#let _photo-caption-grid(original, ours, credit, cite) = block(above: 6.5pt, below: 0pt, {
+// the space over a caption is an inset, so it holds in a figure too (a block's `above` is dropped at the top of its container)
+#let _photo-caption-grid(original, ours, credit, cite) = block(above: 3pt, below: 0pt, inset: (top: 6pt), {
   set par(justify: false, first-line-indent: 0pt, leading: 2.55pt, spacing: 4.875pt)
   set text(size: 7.6pt, top-edge: 5.9pt, bottom-edge: -1.7pt)
   if original != none {
