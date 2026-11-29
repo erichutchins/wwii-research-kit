@@ -22,6 +22,7 @@ from . import geo, halo, mapmarks, paths, symbols
 
 INK, MUTED, RULE, PAPER = "#000000", "#586257", "#c4cbbf", "#fbfaf6"
 OWN, JP, INTEL, LAND, SEA, NIGHT = "#a3241b", "#4d5963", "#8a6d1f", "#d4dbcc", "#f3f5f1", "#e6e9e3"
+US_BLUE = "#184eaa"    # atlas/block.py's friendly blue
 DISPLAY = "IBM Plex Sans, IBM Plex Sans Condensed, Arial Narrow, sans-serif"   # Typst files IBM Plex Sans Condensed as family IBM Plex Sans
 TYPED = "Courier Prime, Courier New, Courier, monospace"
 SERIF = "Libertinus Serif, Georgia, serif"
@@ -524,8 +525,12 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             placers[pa[0]].line([(pa[1], pa[2]), (pb[1], pb[2])])
     # a panel's assumed courses (`courses`: points, words, at): a passage the records give no track for, dashed
     courses = [(i, x0, f, c) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for c in p.get("courses", ())]
-    for _i, x0, f, c in courses:
+    for i, x0, f, c in courses:
         placers[i].line([(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in c["points"])])
+    # arrows (`arrows`: points, words, at): the direction of a movement, solid with a head
+    arrows = [(i, x0, f, a) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for a in p.get("arrows", ())]
+    for i, x0, f, a in arrows:
+        placers[i].line([(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in a["points"])], pad=2.5)
     # route labels next, before the towns: each named place once, with the span of its stations
     route_labels: list[str] = []
     for name in labels:
@@ -576,6 +581,24 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
         if r > 2.5:
             marks.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="none" '
                          f'stroke="{OWN}" stroke-opacity="0.4" stroke-width="0.4" stroke-dasharray="1 1.8"/>')
+    for _i, x0, f, a in arrows:
+        pts = [(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in a["points"])]
+        (ax, ay), (bx, by) = pts[-2], pts[-1]
+        d = math.hypot(bx - ax, by - ay) or 1
+        ux, uy = (bx - ax) / d, (by - ay) / d
+        hx, hy = bx - ux * 6.5, by - uy * 6.5
+        body = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts[:-1] + [(hx, hy)])
+        marks.append(f'<polyline points="{body}" fill="none" stroke="{PAPER}" stroke-width="3.8" stroke-linejoin="round" '
+                     'stroke-linecap="round" stroke-opacity="0.85"/>')
+        marks.append(f'<polyline points="{body}" fill="none" stroke="{OWN}" stroke-width="1.8" stroke-linejoin="round" '
+                     'stroke-linecap="round"/>')
+        marks.append(f'<polygon points="{bx:.1f},{by:.1f} {hx - uy * 3.8:.1f},{hy + ux * 3.8:.1f} '
+                     f'{hx + uy * 3.8:.1f},{hy - ux * 3.8:.1f}" fill="{OWN}" stroke="{PAPER}" stroke-width="0.5"/>')
+        if a.get("words"):
+            wx, wy = f.xy(*a["at"])
+            for k, line in enumerate(a["words"].split("\n")):
+                over.append(_text(x0 + wx, wy + k * 7.5, line, 6.2, OWN, anchor=a.get("anchor", "middle"), italic=True,
+                                  halo=True))
     for _i, x0, f, c in courses:
         pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in c["points"]))
         marks.append(f'<polyline points="{pts}" fill="none" stroke="{OWN}" stroke-width="1" stroke-dasharray="3 2.2" '
@@ -631,7 +654,10 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             seen.add((u.get("of"), number))
             notes["units"].append({"number": number, "name": symbols.full_name(u), "side": symbols.SIDE_WORDS.get(u.get("of", ""), ""),
                                    "highlight": u["highlight"], "cite": u.get("cite", "")})
-    return _svg(W, total_h, under + marks + over + route_labels), notes
+    svg = _svg(W, total_h, under + marks + over + route_labels)
+    if flag:    # a unit's command posts: our forces in the period's blue (enemy red), as the atlas draws them
+        svg = svg.replace(OWN, US_BLUE)
+    return svg, notes
 
 
 def _shown_units(p: dict, f) -> list[dict]:
