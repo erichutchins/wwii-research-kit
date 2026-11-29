@@ -67,7 +67,8 @@ def _records(req: dict, build: Path) -> dict:
 def _qr(req: dict, build: Path) -> dict:
     name = f"{_slug(req['key'])}.svg"
     if req.get("style") == "punch":
-        qr.punch(req["url"], build / name, tuple(req.get("fields") or ()), req.get("caption") or "Scan to see it move")
+        qr.punch(req["url"], build / name, tuple(req.get("fields") or ()), req.get("caption") or "Scan to see it move",
+                 heads=tuple(req.get("heads") or ()), ratio=req.get("ratio"))
     else:
         qr.svg(req["url"], build / name)
     return {"kind": "qr", "path": f"build/{name}", "url": req["url"]}

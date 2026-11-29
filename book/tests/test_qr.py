@@ -34,3 +34,20 @@ def test_punch_card(tmp_path):
     assert code_x - widest >= 4 * 2.6
     W, H = (float(re.match(r"[\d.]+", root.get(k)).group()) for k in ("width", "height"))
     assert 1.3 < W / H < 1.7                           # the squarer card
+
+
+def test_interpreted_card(tmp_path):
+    fields = ("USS BANG\nSS-385", "TAKA-909\nE OF FORMOSA", "182315Z\nSEP 44")
+    heads = ("VESSEL", "CONVOY · AREA", "DATE-TIME GROUP")
+    plain = ET.fromstring(qr.punch(URL, tmp_path / "plain.svg", fields).read_text())
+    p = qr.punch(URL, tmp_path / "card.svg", fields, heads=heads, ratio=1.85)
+    root = ET.fromstring(p.read_text())
+    texts = [t.text for t in root.findall(f"{NS}text")]
+    assert texts[0] == "USS BANG SS-385  TAKA-909 E OF FORMOSA  182315Z SEP 44"     # the interpreter's line
+    assert all(h in texts for h in heads)
+    # stretched to the ratio asked (the shadow's 3 x 3.5 aside), the code's holes the same size as the plain card's
+    W, H = (float(root.get(k, "").removesuffix("pt")) for k in ("width", "height"))
+    assert abs((W - 3) / (H - 3.5) - 1.85) < 0.01
+    hole = [e for e in root.findall(f"{NS}rect") if e.get("fill") == qr.HOLE][-1]
+    hole0 = [e for e in plain.findall(f"{NS}rect") if e.get("fill") == qr.HOLE][-1]
+    assert hole.get("width") == hole0.get("width") and hole.get("height") == hole0.get("height")
