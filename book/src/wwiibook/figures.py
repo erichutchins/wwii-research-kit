@@ -466,7 +466,9 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     Each panel is a dict: box (west, south, east, north); title; and the base's options: relief (a terrain-tile zoom),
     admin (state and province lines), countries (whose region names to print), rivers (none unless asked: a list of the
     rivers to draw by name, where a river means something on the map; a number for every river up to that Natural
-    Earth rank; "auto" by the map's scale), towns (how many to try to label), units (a date: the 12th Army Group's division boxes that day).
+    Earth rank; "auto" by the map's scale), towns (how many to try to label), units (a date: the 12th Army Group's division boxes that day),
+    courses (assumed passages the records give no track for: each its points, its words and where they go, `at`,
+    drawn dashed).
     Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
     from . import cartography as carto
     stops = [s for s in data["stops"] if not window or (s["from"] or "") <= window[1] and (s["to"] or "9") >= window[0]]
@@ -512,6 +514,10 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     for (_a, pa), (_b, pb) in zip(placed, placed[1:]):
         if pa and pb and pa[0] == pb[0]:
             placers[pa[0]].line([(pa[1], pa[2]), (pb[1], pb[2])])
+    # a panel's assumed courses (`courses`: points, words, at): a passage the records give no track for, dashed
+    courses = [(i, x0, f, c) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for c in p.get("courses", ())]
+    for i, x0, f, c in courses:
+        placers[i].line([(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in c["points"])])
     # route labels next, before the towns: each named place once, with the span of its stations
     route_labels: list[str] = []
     for name in labels:
@@ -562,6 +568,15 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
         if r > 2.5:
             marks.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="none" '
                          f'stroke="{OWN}" stroke-opacity="0.4" stroke-width="0.4" stroke-dasharray="1 1.8"/>')
+    for i, x0, f, c in courses:
+        pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in c["points"]))
+        marks.append(f'<polyline points="{pts}" fill="none" stroke="{OWN}" stroke-width="1" stroke-dasharray="3 2.2" '
+                     'stroke-linejoin="round" stroke-linecap="round"/>')
+        if c.get("words"):
+            wx, wy = f.xy(*c["at"])
+            for k, line in enumerate(c["words"].split("\n")):
+                over.append(_text(x0 + wx, wy + k * 7.5, line, 6.2, OWN, anchor=c.get("anchor", "middle"), italic=True,
+                                  halo=True))
     crossings = []
     leg_w, leg_o = (0.8, 0.55) if legs == "light" else (1.2, 1.0)
     # legs: "none" draws the stations alone (the book's rule: no line joins a unit's dated positions where the way
