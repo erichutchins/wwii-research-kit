@@ -487,6 +487,14 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     under, marks, over = [], [], []
     shown: list[dict] = []
     placers = [carto.Labels((x0, 0, x0 + f.width, H)) for f, x0 in zip(frames, x0s)]
+    # each panel's own marks keep labels off them: the title, the north arrow, the scale bar (drawn below)
+    for pl, f, x0, p in zip(placers, frames, x0s, panels):
+        if p.get("title"):
+            pl.occupy(x0 + 3, 2, len(p["title"]) * 7 * 0.66, 12)
+        pl.occupy(x0 + f.width - 17, 19, 10, 17)
+        _, bw = mapmarks.scale(x0 + f.width - 8, H - 18, 1 / (f.nm_per_pt() * 1.852), "land", max_len=f.width / 4,
+                               anchor="end")
+        pl.occupy(x0 + f.width - 11 - bw, H - 28, bw + 6, 19)
 
     def where(lon, lat):
         for i, f in enumerate(frames):
@@ -516,7 +524,7 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             placers[pa[0]].line([(pa[1], pa[2]), (pb[1], pb[2])])
     # a panel's assumed courses (`courses`: points, words, at): a passage the records give no track for, dashed
     courses = [(i, x0, f, c) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for c in p.get("courses", ())]
-    for i, x0, f, c in courses:
+    for _i, x0, f, c in courses:
         placers[i].line([(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in c["points"])])
     # route labels next, before the towns: each named place once, with the span of its stations
     route_labels: list[str] = []
@@ -568,7 +576,7 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
         if r > 2.5:
             marks.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="{r:.1f}" fill="none" '
                          f'stroke="{OWN}" stroke-opacity="0.4" stroke-width="0.4" stroke-dasharray="1 1.8"/>')
-    for i, x0, f, c in courses:
+    for _i, x0, f, c in courses:
         pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in c["points"]))
         marks.append(f'<polyline points="{pts}" fill="none" stroke="{OWN}" stroke-width="1" stroke-dasharray="3 2.2" '
                      'stroke-linejoin="round" stroke-linecap="round"/>')
