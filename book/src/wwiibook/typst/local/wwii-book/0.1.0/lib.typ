@@ -16,6 +16,7 @@
 #import "components/torpedo-ledger.typ": *
 #import "components/basis.typ": *
 #import "components/photo-caption.typ": *
+#import "components/ship-names.typ": ship-names, italic-ships, ships-svg, ship-asset
 #import "templates/chapter-opener.typ": *
 #import "templates/covers.typ": *
 #import "components/note.typ": note, source-line, note-counter, section-sources, endnotes, part-notes
