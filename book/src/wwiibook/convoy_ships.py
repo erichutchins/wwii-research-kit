@@ -243,9 +243,10 @@ def _order(c: dict) -> list[dict]:
     return sorted(c["ships"], key=lambda s: rank.get(s.get("role"), 2))
 
 
-def silhouettes(engagement: str, width_in: float = 6.9) -> tuple[str, dict]:
-    """The convoy's ships that have a plate, side views at one scale, labelled; a 100-ft bar and the first boat's own
-    silhouette with a plate, for scale; the ships with no plate listed by name under them."""
+def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True) -> tuple[str, dict]:
+    """The convoy's ships that have a plate, side views at one scale, labelled; a 100-ft bar and (unless `scale_boat`
+    is false) the first boat's own silhouette with a plate, for scale; the ships with no plate listed by name under
+    them."""
     e, lib = _engagement(engagement), _ships()
     fate = fates(engagement)
     boats = _boats(e)
@@ -254,7 +255,7 @@ def silhouettes(engagement: str, width_in: float = 6.9) -> tuple[str, dict]:
     ships = _order(convoy)
     drawn = [s for s in ships if s.get("sil") in lib]
     plain = [s for s in ships if s.get("sil") not in lib]
-    boat = next((b for b in boats if b.get("sil") in lib), None)
+    boat = next((b for b in boats if b.get("sil") in lib), None) if scale_boat else None
     lengths = [float(lib[s["sil"]]["length"]) for s in drawn] + ([float(lib[boat["sil"]]["length"])] if boat else [])
     cols = 3 if W >= 380 else 2
     gap = 14.0
@@ -510,7 +511,7 @@ def tally(engagement: str) -> dict:
 
 def prepare(req: dict, build: Path) -> dict:
     """The build's preparer: the silhouettes' SVG in build/, the tally in the asset itself."""
-    svg, notes = silhouettes(req["engagement"], req.get("width") or 6.9)
+    svg, notes = silhouettes(req["engagement"], req.get("width") or 6.9, scale_boat=req.get("boat", True) is not False)
     slug = re.sub(r"[^a-z0-9]+", "-", req["key"].lower()).strip("-")
     (Path(build) / f"{slug}.svg").write_text(svg)
     return {"kind": "convoyships", "path": f"build/{slug}.svg", **notes, "tally": tally(req["engagement"])}
