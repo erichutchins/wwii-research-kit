@@ -99,6 +99,10 @@
   // a figure's caption on the grid as a photograph's is (photo-caption): the notes' type, at the same gap
   set figure(gap: 0pt)
   show figure.caption: it => _photo-caption-grid(none, it.body, none, none)
+  // a captioned figure in the text keeps one line (13 pt) from the text above and below it: the caption's own space
+  // under it is dropped inside the figure, which left the next line almost touching it. A figure without a caption
+  // (its caption set after it as a `photo-caption`) is left as it was: that caption keeps its own space.
+  show figure: it => if it.caption == none { it } else { block(above: g.baseline, below: g.baseline, it) }
   show heading.where(level: 2): it => block(above: g.baseline + lead, below: lead, sticky: true,
     text(font: tokens.display, size: 9pt, weight: "semibold", tracking: 0.12em, .._edges(g.size), upper(it.body)))
   body
