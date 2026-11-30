@@ -7,6 +7,7 @@
   wwii-book fetch rg64-469722323/p0712
   wwii-book atlas la-haye-du-puits [--reconstruct] [--qgis]
   wwii-book softproof blurb.icc [proof/page-01.png ...]           the palette (and pages) as the press will print them
+  wwii-book punchlist book.pdf [--cover cover.pdf] [-o punchlist/]  a review page: every page, notes pinned to figures
 """
 import argparse
 import sys
@@ -46,7 +47,18 @@ def main(argv: list[str] | None = None) -> int:
     sp = sub.add_parser("softproof", help="the palette, and any page PNGs, as a press's ICC profile will print them")
     sp.add_argument("profile", help="the printer's ICC profile")
     sp.add_argument("pages", nargs="*", help="page PNGs (from proof/) to render as they would print")
+    pl = sub.add_parser("punchlist", help="a review page for a book's proofs: every page, notes pinned to its figures")
+    pl.add_argument("source", help="a proof PDF, or a punchlist.yml of volumes (punchlist.py says what it holds)")
+    pl.add_argument("--cover", help="the cover PDF, with a proof PDF (a manifest names each volume's)")
+    pl.add_argument("--spine", type=float, help="the cover's spine in points (default: the cover less two pages)")
+    pl.add_argument("--title", help="the page's title")
+    pl.add_argument("-o", "--output", default="punchlist", help="the folder to write (default: punchlist/)")
+    pl.add_argument("--remap", metavar="OLD_PAGES_JSON",
+                    help="list the ids whose page moved since this older pages.json, after building")
     a = ap.parse_args(argv)
+
+    if a.cmd == "punchlist":
+        return _punchlist(a)
 
     if a.cmd == "softproof":
         from pathlib import Path
@@ -97,6 +109,34 @@ def main(argv: list[str] | None = None) -> int:
         for p in proof(a.book, a.ppi, inputs):
             print(p)
     return 1 if r.failed else 0
+
+
+def _punchlist(a) -> int:
+    import json
+    from pathlib import Path
+
+    from . import punchlist
+    m = punchlist.load(a.source)
+    if a.cover or a.spine is not None:
+        if len(m.volumes) != 1:
+            print("--cover and --spine are for one proof PDF; a manifest names each volume's", file=sys.stderr)
+            return 2
+        if a.cover:
+            m.volumes[0].cover = Path(a.cover)
+        m.volumes[0].spine = a.spine
+    if a.title:
+        m.title = a.title
+    old = json.loads(Path(a.remap).read_text()) if a.remap else None   # read first: the build may overwrite it
+    r = punchlist.build(m, a.output)
+    print(f"{r['out']}: {r['pages']} pages ({r['covers']} cover panels, {r['graphic']} with figures), "
+          f"{len(r['packs'])} image packs")
+    if old is not None:
+        new = json.loads((Path(a.output) / "pages.json").read_text())
+        moved = punchlist.remap(old, new)
+        for was, now in moved:
+            print(f"  {was} -> {now or 'gone'}")
+        print(f"  {len(moved)} ids changed")
+    return 0
 
 
 def _atlas(a) -> int:
