@@ -28,10 +28,13 @@
   // The QR code as a punched card (1940s tabulating stock) that still scans: its typed fields down the left (a ship,
   // a convoy, a date-time group; a field's lines split at "\n"), the code's modules punched through as holes, the
   // finder squares die-cut windows. Links only to the kit's public pages. About 2.2 in wide puts the code at about
-  // 1 in square; it scans at that size (checked on the rendered page).
-  let punch-card(url, fields: (), caption: "Scan to see it move", width: 2.2in) = {
-    let key = "punch:" + url + ":" + fields.join("|") + ":" + caption
-    _request("qr", key, (url: url, style: "punch", fields: fields, caption: caption))
+  // 1 in square; it scans at that size (checked on the rendered page). `heads`, one for each field ("VESSEL",
+  // "DATE-TIME GROUP"), makes it an interpreted card: printed headings, the interpreter's line along the top edge,
+  // column numbers along the bottom; `ratio` stretches it to that width over height (a tabulating card is 2.27), the
+  // code keeping its size, so give a stretched card more width (1.85 at about 3in keeps the code at 1 in).
+  let punch-card(url, fields: (), heads: (), ratio: none, caption: "Scan to see it move", width: 2.2in) = {
+    let key = "punch:" + url + ":" + fields.join("|") + ":" + heads.join("|") + ":" + repr(ratio) + ":" + caption
+    _request("qr", key, (url: url, style: "punch", fields: fields, heads: heads, ratio: ratio, caption: caption))
     let a = get(key)
     // centred in its column, with a little air above and below
     block(width: 100%, above: 10pt, below: 10pt, align(center,

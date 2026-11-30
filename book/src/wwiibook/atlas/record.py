@@ -84,7 +84,7 @@ def marks(ex: Extent) -> list[dict]:
                 run["until"] = after[id(st)]
                 run["rows"].append(id(st))
                 continue
-            run = {"kind": "station", "unit": unit["unit"], "short": unit["short"], "colour": colour, "symbol": sym,
+            run = {"kind": "station", "unit": unit["unit"], "short": want.get("name") or unit["short"], "colour": colour, "symbol": sym,
                    "place": st["place"].split(" (")[0], "from": st["date"], "to": st["date"],
                    "assumed_from": st.get("assumed_from"), "lon": st["lon"], "lat": st["lat"],
                    "placed": st["placed"], "grid": st.get("grid") or "", "offset": st.get("offset") or "",
@@ -101,7 +101,7 @@ def marks(ex: Extent) -> list[dict]:
         out += mine
         for a in sorted((x for x in unit.get("actions", []) if inside(x) and x.get("kind") == "air"),
                         key=lambda x: (x["date"], x["time"])):
-            out.append({"kind": "action", "unit": unit["unit"], "short": unit["short"], "colour": colour,
+            out.append({"kind": "action", "unit": unit["unit"], "short": want.get("name") or unit["short"], "colour": colour,
                         "date": a["date"], "time": a["time"], "result": a["result"], "placed": a["placed"],
                         "lon": a["lon"], "lat": a["lat"], "pages": [a["page"]], "text": a["text"]})
     return out

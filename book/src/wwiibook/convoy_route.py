@@ -366,12 +366,15 @@ def route_only(engagement: str, width_in: float, height_in: float | None = None,
     for k in stops:
         x, y = P(n[k]["lon"], n[k]["lat"])
         body.append(f'<circle class="stop" cx="{x:.1f}" cy="{y:.1f}" r="1.5" fill="{INK}"/>')
+    taken: list[tuple[float, float, float, float]] = []    # the port labels' boxes (x, y, w, h), kept clear below
     for k in ports:
         x, y = P(n[k]["lon"], n[k]["lat"])
         end = k in (origin, destination)
         words = n[k]["name"] + (", origin" if k == origin else ", destination" if k == destination else "")
         right = x + 5 + len(words) * (7.4 if end else 6.6) * 0.5 < w - 3     # to the right where it fits
         dx, anchor = (5, "start") if right else (-5, "end")
+        lw = len(words) * (7.4 if end else 6.6) * 0.5
+        taken.append((x + dx if right else x + dx - lw, y - 5, lw, 8 + 7 * len(stops.get(k, []))))
         body.append(f'<text class="{"end" if end else "port-name"}" x="{x + dx:.1f}" y="{y + 2.5:.1f}" '
                     f'font-family="{SERIF}" font-size="{7.4 if end else 6.6}" font-weight="{"bold" if end else "normal"}" '
                     f'font-style="italic" fill="{INK}" text-anchor="{anchor}" stroke="{PAPER}" stroke-width="2.2" '
@@ -392,8 +395,18 @@ def route_only(engagement: str, width_in: float, height_in: float | None = None,
         x, y = P(hits[0]["lon"], hits[0]["lat"])
         days = list(dict.fromkeys(_day(e.get("local") or e["utc"])[:-5] for e in hits))   # her own clock's dates
         words = f"{who}'s attack{'s' if len(hits) > 1 else ''}, {days[0]}" + (f"–{days[-1]}" if len(days) > 1 else "")
-        right = x < w * 0.55
-        body.append(_text(x + (7 if right else -7), y - 5, words, 7, colour, "start" if right else "end", family=DISPLAY))
+        lw = len(words) * 7 * 0.52
+
+        def clear(right, dy):   # inside the frame and off every port's label
+            bx = x + 7 if right else x - 7 - lw
+            by = y + dy - 7
+            if bx < 2 or bx + lw > w - 2 or by < 2 or by + 9 > h - 2:
+                return False
+            return all(bx + lw < tx or tx + tw < bx or by + 9 < ty or ty + th < by for tx, ty, tw, th in taken)
+        first = x < w * 0.55
+        tries = [(first, -5), (not first, -5), (first, 13), (not first, 13)]
+        right, dy = next((c for c in tries if clear(*c)), tries[0])
+        body.append(_text(x + (7 if right else -7), y + dy, words, 7, colour, "start" if right else "end", family=DISPLAY))
     body.append("</g>")
     # north (a Mercator frame: up) and the scale, in nautical miles, in the strip above, clear of the ports
     bar, _ = mapmarks.scale(w - 22, HEAD - 5, 1 / (f.nm_per_pt() * 1.852), "sea", max_len=min(50.0, w * 0.25),

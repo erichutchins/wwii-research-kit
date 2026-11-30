@@ -1,0 +1,26 @@
+{
+ "extent": "campiglia-dorcia",
+ "built": "2026-11-27",
+ "sources": {
+  "period_map": {
+   "kind": "none",
+   "sheets": [],
+   "ink_sheet": "IGM 1:25,000 (Geoportale Nazionale)"
+  },
+  "osm": {
+   "extract": "europe/italy/centro",
+   "licence": "ODbL, (c) OpenStreetMap contributors"
+  }
+ },
+ "counts": {
+  "roads": 315,
+  "rails": 0,
+  "water": 1711,
+  "places": 52,
+  "hills": 148,
+  "woods": 0,
+  "churches": 0,
+  "junctions": 0,
+  "crossings": 0
+ }
+}

@@ -27,6 +27,12 @@ def test_one_scale(eid):
     assert notes["scale_boat"] == "BANG"
 
 
+def test_without_the_boat_for_scale():
+    svg, notes = c.silhouettes("taka-206-1944-11-22", 5.5, scale_boat=False)
+    assert len(PATH.findall(svg)) == len(notes["drawn"])   # the plated ships only
+    assert 'data-bar="100"' in svg and not notes["scale_boat"]
+
+
 def test_ships_without_a_plate_are_listed_not_drawn():
     svg, notes = c.silhouettes("taka-206-1944-11-22", 5.5)
     # a ship with a plate in the library is drawn; one whose silhouette is only a kind ("cargo") is listed

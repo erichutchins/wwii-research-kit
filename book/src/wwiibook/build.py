@@ -23,7 +23,7 @@ from pathlib import Path
 import typst
 import yaml
 
-from . import figures, images, nara, paths, press, qr, solid
+from . import figures, halo, images, nara, paths, press, qr, solid
 from .cite import parse
 
 
@@ -34,6 +34,7 @@ class Result:
     reused: list[str] = field(default_factory=list)
     failed: list[tuple[str, str]] = field(default_factory=list)
     warnings: list[dict] = field(default_factory=list)
+    layered: list[str] = field(default_factory=list)     # the section's own SVGs whose halos were laid under (layer_halos)
 
 
 def _slug(key: str) -> str:
@@ -66,7 +67,8 @@ def _records(req: dict, build: Path) -> dict:
 def _qr(req: dict, build: Path) -> dict:
     name = f"{_slug(req['key'])}.svg"
     if req.get("style") == "punch":
-        qr.punch(req["url"], build / name, tuple(req.get("fields") or ()), req.get("caption") or "Scan to see it move")
+        qr.punch(req["url"], build / name, tuple(req.get("fields") or ()), req.get("caption") or "Scan to see it move",
+                 heads=tuple(req.get("heads") or ()), ratio=req.get("ratio"))
     else:
         qr.svg(req["url"], build / name)
     return {"kind": "qr", "path": f"build/{name}", "url": req["url"]}
@@ -77,10 +79,44 @@ def _picture(req: dict, build: Path) -> dict:
     from PIL import Image
     src = paths.cache() / req["path"]
     name = f"{_slug(req['key'])}{src.suffix.lower()}"
-    shutil.copyfile(src, build / name)
-    with Image.open(src) as im:
-        px = im.size
+    if src.suffix.lower() == ".svg":            # a drawing (a badge, a patch): placed as it is
+        shutil.copyfile(src, build / name)
+        return {"kind": "picture", "path": f"build/{name}", "px": None, "source": req["path"]}
+    from PIL import ImageOps
+    with Image.open(src) as raw:
+        im = ImageOps.exif_transpose(raw)       # a camera's or phone's turn, kept when the file is cropped and saved
+        box = _scan_edges(im) if src.suffix.lower() in (".jpg", ".jpeg") else None
+        if box and box != (0, 0, *im.size):
+            im.crop(box).save(build / name, quality=95, dpi=im.info.get("dpi", (300, 300)))
+            px = (box[2] - box[0], box[3] - box[1])
+        else:
+            shutil.copyfile(src, build / name)
+            px = im.size
     return {"kind": "picture", "path": f"build/{name}", "px": list(px), "source": req["path"]}
+
+
+def _scan_edges(im, most: float = 0.05) -> tuple[int, int, int, int]:
+    """A scan's box without its edges: the even dark or white strips a scanner or a copy stand leaves along a
+    photograph's sides (a line of pixels almost all one tone, near black or near white). No more than `most` of
+    the picture is taken from any side, so a photograph's own dark ground or sky stays."""
+    from PIL import ImageStat
+    g = im.convert("L")
+    w, h = g.size
+
+    def edge(line) -> bool:
+        st = ImageStat.Stat(g.crop(line))
+        return st.stddev[0] < 7 and (st.mean[0] < 45 or st.mean[0] > 238)
+
+    left, top, right, bottom = 0, 0, w, h
+    while left < w * most and edge((left, 0, left + 1, h)):
+        left += 1
+    while right > w * (1 - most) and edge((right - 1, 0, right, h)):
+        right -= 1
+    while top < h * most and edge((0, top, w, top + 1)):
+        top += 1
+    while bottom > h * (1 - most) and edge((0, bottom - 1, w, bottom)):
+        bottom -= 1
+    return (left, top, right, bottom)
 
 
 def _plate(req: dict, build: Path) -> dict:
@@ -98,7 +134,10 @@ def _atlas(req: dict, build: Path) -> dict:
     from .atlas.extent import Extent
     ex = Extent.load(req["extent"])
     # the mission, the fight and the section draw no period network: an extent without one (no sheets) still has them
-    if req["view"] not in ("mission", "fight", "sightline") and not (ex.infrastructure / "manifest.json").exists():
+    # nor does a block view laid on a fitted period sheet of its own (`block: sheet:`), where IGN's series doesn't reach
+    own_sheet = req["view"] == "block" and bool(ex.block.get("sheet"))
+    if (req["view"] not in ("mission", "fight", "sightline") and not own_sheet
+            and not (ex.infrastructure / "manifest.json").exists()):
         reconstruct.build(ex)
     if req["view"] in ("mission", "fight"):
         from .atlas import mission
@@ -109,6 +148,10 @@ def _atlas(req: dict, build: Path) -> dict:
     elif req["view"] == "panorama":
         svg, notes = panorama.panorama(ex, req.get("width"), highlight=req.get("highlight"),
                                        highlight_words=req.get("highlight_words"))
+    elif req["view"] == "block":
+        from .atlas import block
+        svg, notes = block.block(ex, req.get("width"), highlight=req.get("highlight"),
+                                 highlight_words=req.get("highlight_words"))
     elif req["view"] == "inset":
         from .atlas import inset
         svg, notes = inset.inset(ex, req.get("width"))
@@ -225,18 +268,64 @@ def _torpedoes(req: dict, build: Path) -> dict:
     return torpedoes.prepare(req, build)
 
 
+def _silhouette(req: dict, build: Path) -> dict:
+    """A ship's recognition silhouette from the library (records/silhouettes/silhouettes.json: feet, waterline at 0, up
+    negative), as a solid SVG cut to its outline: for a chapter's dateline, a figure's key."""
+    ships = json.loads((paths.records() / "silhouettes" / "silhouettes.json").read_text())["ships"]
+    s = ships[req["ship"]]
+    nums = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", s["d"])]
+    xs, ys = nums[0::2], nums[1::2]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    name = f"{_slug(req['key'])}.svg"
+    (build / name).write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.1f} {y0:.1f} {x1 - x0:.1f} {y1 - y0:.1f}" '
+        f'width="{x1 - x0:.1f}pt" height="{y1 - y0:.1f}pt"><path d="{s["d"]}" fill="{req.get("fill", "#000000")}"/></svg>')
+    return {"kind": "silhouette", "path": f"build/{name}", "name": s["name"], "plate": s.get("plate", ""),
+            "length": s.get("length"), "ratio": (x1 - x0) / (y1 - y0)}
+
+
+def _grid(req: dict, build: Path) -> dict:
+    """The grid section's figures: the grids over Europe and North Africa, or one reference read down (gridref.py)."""
+    from . import gridref
+    if req["view"] == "ladder":
+        svg, notes = gridref.ladder(req["case"], req.get("width") or 7.2, int(req.get("columns") or 2))
+    else:
+        svg, notes = gridref.zones(req.get("width") or 7.2)
+    name = f"{_slug(req['key'])}.svg"
+    (build / name).write_text(svg)
+    return {"kind": "grid", "path": f"build/{name}", **notes}
+
+
 PREPARERS: dict[str, Callable[[dict, Path], dict]] = {"facsimile": _facsimile, "records": _records, "qr": _qr,
                                                       "figure": _figure, "picture": _picture, "plate": _plate,
                                                       "atlas": _atlas, "chain": _chain,
                                                       "aircraft": _aircraft, "board": _board,
                                                       "firecontrol": _fire_control, "convoy-route": _convoy_route, "convoyships": _convoy_ships,
-                                                      "torpedoes": _torpedoes}
+                                                      "torpedoes": _torpedoes, "silhouette": _silhouette,
+                                                      "grid": _grid}
 
 
 def _query(book: Path, selector: str, root: Path, inputs: dict[str, str] | None = None) -> list:
     out = typst.query(str(book), selector, field="value", root=str(root), package_path=str(paths.TYPST),
                       font_paths=[str(paths.FONTS)], sys_inputs=inputs or {})
     return json.loads(out) if isinstance(out, (str, bytes)) else list(out)
+
+
+def layer_halos(root: Path) -> list[str]:
+    """Every SVG under the book's folder with its labels' halos laid under all their lettering (`halo.layer`), in place.
+    The figures the engine prepares are layered with their colours (`solid.asset`); this takes in the section's own
+    drawings too (a map a section's script writes, a figure committed beside its book), which Typst would otherwise
+    paint glyph by glyph, each letter's halo over the letter before it. Idempotent. Returns the files changed."""
+    done = []
+    for path in sorted(root.rglob("*.svg")):
+        old = path.read_text(errors="replace")
+        if "<text" not in old:
+            continue
+        new = halo.layer(old)
+        if new != old:
+            path.write_text(new)
+            done.append(str(path.relative_to(root)))
+    return done
 
 
 def build(book: Path | str, output: Path | str | None = None, refresh: bool = False,
@@ -268,6 +357,7 @@ def build(book: Path | str, output: Path | str | None = None, refresh: bool = Fa
         if a.get("path"):
             solid.asset(root / a["path"])
     assets_path.write_text(json.dumps(assets, indent=1))
+    result.layered = layer_halos(root)
 
     # pass 2. PDF tagging (the structure tree for screen readers) is off: a print book has no use for it, and Typst
     # 0.15's tagger fails with an internal error on some pages (a breakable block split beside a float)

@@ -1,0 +1,78 @@
+# The Val d'Orcia, 20-29 June 1944: the 2nd Battalion, 67th Coast Artillery (AA) (the 894th AAA Automatic Weapons
+# Battalion), north past Radicofani under Monte Amiata, and the shelling of Battery D's No. 8 gun section near
+# Campiglia d'Orcia at 1430 on 22 June. No front: the 12th Army Group's maps don't reach Italy. No wartime sheet: no
+# GSGS 4229 sheet of this ground (121-II, 121-III, 129-I, 129-IV) is in the University of Texas collection, so the
+# roads are today's where the IGM 1:25,000, as Italy's national geoportal serves it, shows them (`ink_sheet`). The
+# panorama, the oblique view and the block share this file; nothing here is copied from the kit's records, only named.
+name: campiglia-dorcia
+title: The Val d'Orcia, June 1944
+crs: EPSG:32632                      # UTM 32N (6-12° E)
+bbox_lonlat: [11.45, 42.82, 11.90, 43.08]   # Seggiano and Monte Amiata to Sarteano, Radicofani to San Quirico d'Orcia
+date: 1944-06-22
+stations:                            # the units' own positions and engagements (records/army/army.json), for a window
+  - unit: 67ca-h
+    name: "Battery D, 894th AAA AW Bn"   # Battery H, 67th CA until the spring of 1944 (records/army/units.csv)
+    from: 1944-06-20
+    to: 1944-06-29
+    symbol: {arm: antiaircraft, echelon: i, letter: D, label: "894"}    # FM 21-30 (1943), charts 13 and 26
+  - unit: 67ca-g
+    name: "Battery C, 894th AAA AW Bn"   # Battery G, 67th CA until the spring of 1944 (records/army/units.csv)
+    from: 1944-06-19
+    to: 1944-06-28
+    symbol: {arm: antiaircraft, echelon: i, letter: C, label: "894"}
+  - unit: 67ca-f
+    name: "Battery B, 894th AAA AW Bn"   # Battery F, 67th CA until the spring of 1944 (records/army/units.csv)
+    from: 1944-06-20
+    to: 1944-06-29
+    symbol: {arm: antiaircraft, echelon: i, letter: B, label: "894"}
+locator:
+  bbox_lonlat: [10.2, 41.6, 13.2, 43.9]   # Tuscany, Umbria and Lazio
+  places:                                 # name, lon, lat
+    - [Siena, 11.3308, 43.3188]
+    - [Florence, 11.2558, 43.7696]
+    - [Grosseto, 11.1124, 42.7635]
+    - [Perugia, 12.3888, 43.1107]
+    - [Orvieto, 12.1113, 42.7185]
+    - [Rome, 12.4964, 41.9028]
+towns: [Campiglia d'Orcia, Castiglione d'Orcia, Radicofani, Seggiano, San Quirico d'Orcia, Sarteano, Abbadia San Salvatore, Contignano, Pienza]
+names: {}
+not_places: []
+sources:
+  period_map: none                   # no wartime sheet of this ground to hand (atlas/README.md)
+  ink_sheet:                         # roads: today's, where the IGM 1:25,000's ink follows them (reconstruct._ink_roads)
+    image: maps/igm25/val-dorcia.jpg
+    box: [11.44, 42.81, 11.91, 43.09]
+    source: "IGM 1:25,000 (Geoportale Nazionale)"
+    note: "The service doesn't date its sheets; here they are a mix of older black-and-white and later coloured editions."
+  copernicus: GLO-30
+  geofabrik: europe/italy/centro
+panorama:
+  width_in: 6.0
+oblique:
+  azimuth: 330                       # looking north-north-west from above Radicofani, Monte Amiata at the left
+  tilt: 22
+  exaggeration: 2
+  width_in: 9.6
+block:                               # the block view (atlas/block.py): the ground as one solid block, parallel camera
+  azimuth: 0                         # looking north, the way the Fifth Army went up the Orcia valley
+  tilt: 30
+  exaggeration: 2.5                  # Monte Amiata stands 1,300 m over the Orcia: more would make it an Alp
+  width_in: 5.55
+  bbox_lonlat: [11.58, 42.86, 11.86, 43.02]   # Monte Amiata and Radicofani to Castiglione d'Orcia, about 23 km by 18
+  wash_below: 0                      # no marsh ground inland
+  towns: [Campiglia d'Orcia, Castiglione d'Orcia, Radicofani, Abbadia San Salvatore, Contignano, Seggiano, Vivo d'Orcia, Bagni San Filippo]
+  peaks:                             # name, lon, lat, metres (OpenStreetMap's summit)
+    - [Monte Amiata, 11.6233, 42.8874, 1738]
+  compass: [11.69, 42.90]             # in the near ground east of Abbadia, clear of the marks
+  towns_left: [Campiglia d'Orcia]
+  stations:
+    - unit: 67ca-h
+      from: 1944-06-20
+      to: 1944-06-29
+      tag: Battery D
+    - unit: 67ca-med
+      from: 1944-06-17
+      to: 1944-07-01
+      tag: Medical Detachment
+  stations_words: Battery D and the Medical Detachment, 894th AAA AW Bn, from their reports
+  ground_words: "Roads: today's, where the IGM 1:25,000 shows them. Ground: GLO-30."

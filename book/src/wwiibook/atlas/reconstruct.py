@@ -31,6 +31,7 @@ from shapely.geometry import shape
 from shapely.ops import nearest_points
 from skimage.morphology import skeletonize
 
+from .. import paths
 from . import sources
 from .extent import Extent
 
@@ -700,10 +701,84 @@ def crossings(ex: Extent, road_feats: list[dict], rail_feats: list[dict], water_
     return out
 
 
+INK_TOL = 30.0       # metres: a modern road kept where a later sheet's dark ink runs this close beside it
+INK_SHARE = 0.8      # ... along at least this share of it
+
+
+def _ink_roads(ink: dict, ways: list[dict]) -> list[dict]:
+    """Today's roads that a nearby sheet's dark ink follows, where no wartime sheet is to hand: a mosaic on a plain
+    longitude-latitude grid in the cache (`image`, `box`, `source`, `note`), such as the IGM 1:25,000 as Italy's
+    national geoportal serves it, whose editions vary and aren't dated by the service. A road is kept, on today's
+    alignment, where the ink runs within INK_TOL along INK_SHARE of it: a road of the sheet's time or after, not
+    proof of 1944's."""
+    from PIL import Image
+    im = np.asarray(Image.open(paths.cache() / ink["image"]).convert("RGB"), np.int16)
+    bw, bs, be, bn = (float(v) for v in ink["box"])
+    h, w = im.shape[:2]
+    dark = (im.mean(-1) < 110) & (im.max(-1) - im.min(-1) < 60)
+    lat_mid = (bs + bn) / 2
+    mx = (be - bw) / w * 111320 * math.cos(math.radians(lat_mid))   # metres a pixel, across and down
+    my = (bn - bs) / h * 110574
+    dist = ndimage.distance_transform_edt(~dark, sampling=(my, mx))
+    out = []
+    # village streets left out: at an atlas's scale they only fill the towns
+    for chain in _chains([wy for wy in ways if wy["tags"].get("highway") not in ("residential", "road")]):
+        lon, lat, t = _resample(chain["coords"], 20.0)
+        if len(chain["coords"]) < 2 or t[-1] < 200:             # under 200 m: not tested
+            continue
+        col = (lon - bw) / (be - bw) * w
+        row = (bn - lat) / (bn - bs) * h
+        ok = (col >= 0) & (col < w) & (row >= 0) & (row < h)
+        if ok.mean() < 0.9:
+            continue
+        d = dist[row[ok].astype(int), col[ok].astype(int)]
+        share = float((d <= INK_TOL).mean())
+        if share < INK_SHARE:
+            continue
+        hw = chain["tags"].get("highway", "")
+        main = hw in ("trunk", "primary", "secondary", "trunk_link", "primary_link", "secondary_link")
+        out.append(_feature(LineString(chain["coords"]), {
+            "kind": "road", "road_class": "main" if main else "lesser", "period_class": f"osm:{hw}",
+            "source": ink["source"], "source_date": "", "geometry_source": _osm_ref(chain["ids"]),
+            "validity": "a road today that the sheet's ink follows; the sheet's edition isn't given, so 1944 isn't shown",
+            "confidence": "medium", "ink_share": round(share, 2), "note": ink.get("note", "")}))
+    return out
+
+
+def _bare(ex: Extent) -> dict:
+    """An extent with no period sheet to hand (`period_map: none`): the ground, rivers, places and hills only. Today's
+    roads are not drawn in the period's place: a modern way is reference, never proof, and here nothing proves it."""
+    w, s, e, n = ex.bbox_lonlat
+    o = sources.osm(ex.sources["geofabrik"], (w - 0.03, s - 0.03, e + 0.03, n + 0.03))
+    ink = ex.sources.get("ink_sheet")
+    layers = {"roads": _ink_roads(ink, o["roads"]) if ink else [], "rails": [], "water": water(o["water"]),
+              "places": places(o["places"]),
+              "hills": peaks(o.get("peaks", [])), "woods": [], "churches": [], "junctions": [], "crossings": []}
+    folder = ex.infrastructure
+    folder.mkdir(parents=True, exist_ok=True)
+
+    def r6(c):            # 6 decimals (10 cm): no long run of digits that could read as a serial number
+        return [r6(x) for x in c] if isinstance(c, (list, tuple)) else round(c, 6)
+    for name, feats in layers.items():
+        for f in feats:
+            f["geometry"]["coordinates"] = r6(f["geometry"]["coordinates"])
+        (folder / f"{name}.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats},
+                                                           ensure_ascii=False, separators=(",", ":")))
+    manifest = {"extent": ex.name, "built": date.today().isoformat(),
+                "sources": {"period_map": {"kind": "none", "sheets": [],
+                                           **({"ink_sheet": ink["source"]} if ink else {})},
+                            "osm": {"extract": ex.sources["geofabrik"], "licence": "ODbL, (c) OpenStreetMap contributors"}},
+                "counts": {k: len(v) for k, v in layers.items()}}
+    (folder / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    return manifest
+
+
 def build(ex: Extent) -> dict:
     """Reconstruct the extent's period network and write it to atlas/<extent>/infrastructure/."""
     global LANGUAGE
     LANGUAGE = ex.language
+    if str(ex.sources.get("period_map", "scan50")) == "none":
+        return _bare(ex)
     sh = Sheet(ex)
     o = sources.osm(ex.sources["geofabrik"], sh.box)
     r = roads(sh, o["roads"])

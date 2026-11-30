@@ -45,10 +45,12 @@
 
   // `width`: the silhouettes' width; `auto` takes the width of the block it is set in (`across` both columns).
   // The tally is as wide as its container: on the magazine grid, set it where the page has one column across both.
-  let convoy-ships(engagement, width: auto, parts: ("silhouettes", "tally"), caption: none) = {
-    if width == auto { return layout(size => convoy-ships(engagement, width: size.width, parts: parts, caption: caption)) }
-    let key-id = "convoyships:" + engagement + ":" + repr(width)
-    _request("convoyships", key-id, (engagement: engagement, width: width / 1in))
+  // `boat: false` leaves out the attacking boat's own silhouette drawn for scale (the 100-ft bar stays).
+  let convoy-ships(engagement, width: auto, parts: ("silhouettes", "tally"), caption: none, boat: true) = {
+    if width == auto { return layout(size => convoy-ships(engagement, width: size.width, parts: parts, caption: caption,
+                                                          boat: boat)) }
+    let key-id = "convoyships:" + engagement + ":" + repr(width) + if boat { "" } else { ":noboat" }
+    _request("convoyships", key-id, (engagement: engagement, width: width / 1in, boat: boat))
     let a = get(key-id)
     if a == none {
       std.figure(_pending("convoy ships · " + engagement + " · " + parts.join(", "), height: 1.6in),
