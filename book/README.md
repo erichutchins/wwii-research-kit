@@ -54,7 +54,7 @@ scans are about 1,800 pixels wide, so about six inches is the most they can prin
 | `src/wwiibook/chain.py` | A unit's chain of command over months, on one day, or as a row of patches, from `records/army/relations.csv` |
 | `src/wwiibook/aircraft.py` | An aircraft card: a photograph of the type, its silhouettes, the recognition manual's figures (`records/air/aircraft.yml`) |
 | `aircraft/photos.yml` | The cards' photographs: Commons file, caption, credit, licence, whether a face shows and whether the editor approved it |
-| `insignia/insignia.yml` | Shoulder sleeve insignia by unit id: the Commons file, its licence and credit, what is checked of its period |
+| `insignia/insignia.yml` | Shoulder sleeve insignia by unit id: the Commons file, its licence and credit, what is checked of its period and the pages it was read on, and the days a design was worn where the formation changed it |
 | `src/wwiibook/figures.py` | An engagement's map and timeline as SVG, from `records/engagements/<id>/engagement.json` |
 | `src/wwiibook/convoy_route.py` | A convoy's route on the lanes of the time beside its engagement's map, or alone (`zoom: false`): origin and destination named, the attack on it, held to the page |
 | `src/wwiibook/torpedoes.py` | Each torpedo of an attack as a silhouette, forward and after tubes, red where the sheet records a hit (`torpedo-salvos`) |
@@ -116,8 +116,10 @@ Navy's abbreviations (TF, TG, TU, SubDiv, SubRon, DesRon, NCR); a bar too narrow
 A formation with no patch of its own (a regiment, a battalion, a company or battery) is drawn with its FM 21-30
 symbol, read from its name: arm, echelon, letter, number. The patches are listed in `insignia/insignia.yml` with
 their Commons source, licence and credit, and what has been checked of the years each was worn (the 45th Infantry
-Division's Thunderbird, from 1939, not its earlier patch); the figure's notes list the patches it drew, so a book can
-credit the CC BY-SA ones. `examples/unit-chain/` shows all three.
+Division's Thunderbird, from 1939, not its earlier patch; First Army's black A, before the red and white ground of
+1950). Where a formation wore another design before or after the one drawn (VII Corps before 28 April 1944, XIX Corps
+before 3 May 1944), `worn_from` and `worn_to` bound it, and a day outside them gets the FM 21-30 symbol instead. The
+figure's notes list the patches it drew, so a book can credit the CC BY-SA ones. `examples/unit-chain/` shows all three.
 
 Not yet: JACAR and Library of Congress pages, Army engagements (fronts and stations rather than tracks), the
 templates beyond the ledger and the engagement figures, fonts.
