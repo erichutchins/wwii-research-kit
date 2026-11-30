@@ -2,8 +2,14 @@
 # (records/army/units.csv, relations.csv). The images are Wikimedia Commons renderings (500 px), cached under the
 # kit's sources/insignia/commons/ (git-ignored, re-downloadable from `source`). The designs are the US Army's;
 # each rendering's licence is as Commons gives it, and a CC BY-SA one is credited where the figure is printed.
-# `period`: what has been checked about the years the patch was worn. A patch not yet checked is drawn, and listed
-# in the figure's notes, until it is.
+# `period`: what has been checked about the years the patch was worn, and from what; `checked`: the pages it was read
+# on. The 1943 plate is Bunkley, Military and Naval Recognition Book, 4th ed. (Van Nostrand, 1943), plate 5,
+# "Shoulder Sleeve Insignia" (facing p. 53), which shows the armies' and corps' patches in black and white. The
+# Institute of Heraldry's own pages and Wikimedia refused the machine the check ran on: its text is read where
+# Heraldry of the World reproduces it. A patch not yet checked is drawn, and listed in the figure's notes, until it is.
+# `worn_from`, `worn_to`: where the formation wore a different design before or after the one drawn, the days the
+# drawn one was worn (src/wwiibook/chain.py draws the FM 21-30 symbol outside them). The rendering of each file
+# against its description is a separate check, not made here.
 
 79th-division:
   name: "79th Infantry Division"
@@ -11,7 +17,7 @@
   aspect: 0.852
   source: "https://commons.wikimedia.org/wiki/File:79th_Infantry_Division_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the Cross of Lorraine; its years not yet checked: no source for them was readable (the Institute of Heraldry's and Heraldry of the World's pages both refused)"
 45th-division:
   name: "45th Infantry Division"
   file: "45th_Infantry_insignia_(thunderbird).png"
@@ -25,7 +31,10 @@
   aspect: 1.188
   source: "https://commons.wikimedia.org/wiki/File:9th_US_Armored_Division_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the armored divisions' common triangle, the division's number at its apex; its years not yet checked (the US Holocaust Memorial Museum's patch of the 9th, 2004.749.3, is undated)"
+  checked:
+    - "https://collections.ushmm.org/search/catalog/irn35125"
+    - "https://collections.ushmm.org/search/catalog/irn35145"
 first-army:
   name: "First US Army"
   file: "US_Army_1st_Army_SSI_Prior_to_1950.png"
@@ -33,35 +42,45 @@ first-army:
   source: "https://commons.wikimedia.org/wiki/File:US_Army_1st_Army_SSI_Prior_to_1950.png"
   licence: "CC BY-SA 4.0"
   credit: "Military editor, Wikimedia Commons"
-  period: "Commons describes this as the patch before 1950 (the red and white ground came later); not yet checked against the Institute of Heraldry"
+  period: "the black letter A alone, approved by the AEF's commander on 16 November 1918 and by the War Department on 27 May 1922; the red and white ground was added on 17 November 1950 (the Institute of Heraldry's text as Heraldry of the World gives it). The 1943 plate shows the bare A"
+  worn_to: 1950-11-16
+  checked:
+    - "https://www.heraldry-wiki.com/wiki/1st_US_Army"
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 third-army:
   name: "Third US Army"
   file: "3rd_Army.png"
   aspect: 1.025
   source: "https://commons.wikimedia.org/wiki/File:3rd_Army.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the 1943 plate shows the A within an O on a disc, the design drawn; its approval date not yet checked"
+  checked:
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 seventh-army:
   name: "Seventh US Army"
   file: "US_Seventh_Army_SSI.png"
   aspect: 2.0
   source: "https://commons.wikimedia.org/wiki/File:US_Seventh_Army_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "first approved on 23 June 1943, the Seventh Army being activated in North Africa on 10 July 1943; changed only in its dimensions, in 2008 (the Institute of Heraldry's wording as GlobalSecurity gives it, not read on the Institute's own page)"
+  checked:
+    - "https://www.globalsecurity.org/military/agency/army/7army.htm"
 ninth-army:
   name: "Ninth US Army"
   file: "US_Ninth_Army_patch.png"
   aspect: 1.027
   source: "https://commons.wikimedia.org/wiki/File:US_Ninth_Army_patch.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "approved on 21 September 1944, with no change recorded since (the Institute of Heraldry's text as Heraldry of the World gives it). The records place the Ninth from 29 July 1944, before the approval: the patch is drawn there too, as nothing read shows another design, but the day it was first worn is not checked"
+  checked:
+    - "https://ngw.nl/wiki/9th_US_Army"
 fifteenth-army:
   name: "Fifteenth US Army"
   file: "Fifteenth_Army_SSI.png"
   aspect: 0.935
   source: "https://commons.wikimedia.org/wiki/File:Fifteenth_Army_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "not yet checked: no source for its years was readable"
 12th-army-group:
   name: "12th Army Group"
   file: "12th_Army_Group.png"
@@ -69,7 +88,7 @@ fifteenth-army:
   source: "https://commons.wikimedia.org/wiki/File:12th_Army_Group.svg"
   licence: "CC BY-SA 3.0"
   credit: "Beringar, Wikimedia Commons"
-  period: "not yet checked"
+  period: "not yet checked: no source for its years was readable (the group was operational from 1 August 1944)"
 6th-army-group:
   name: "6th Army Group"
   file: "US_6th_Army_Group.png"
@@ -77,77 +96,101 @@ fifteenth-army:
   source: "https://commons.wikimedia.org/wiki/File:US_6th_Army_Group.svg"
   licence: "CC BY-SA 4.0"
   credit: "EclecticArkie, Wikimedia Commons"
-  period: "not yet checked"
+  period: "not yet checked: no source for its years was readable (the group served in France and Germany from 15 September 1944)"
 iii-corps:
   name: "III Corps"
   file: "3_Corps_Shoulder_Sleeve_Insignia.png"
   aspect: 1.136
   source: "https://commons.wikimedia.org/wiki/File:3_Corps_Shoulder_Sleeve_Insignia.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the 1943 plate shows the triangle with its point inward, the design drawn; its approval date not yet checked"
+  checked:
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 v-corps:
   name: "V Corps"
   file: "V_Corps.png"
   aspect: 1.05
   source: "https://commons.wikimedia.org/wiki/File:V_Corps.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the 1943 plate shows the pentagon with its inner star, the design drawn; its approval date not yet checked"
+  checked:
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 vi-corps:
   name: "VI Corps"
   file: "US_VI_Corps_SSI.png"
   aspect: 1.0
   source: "https://commons.wikimedia.org/wiki/File:US_VI_Corps_SSI.png"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the white figure 6 on a blue disc, approved by telegram on 1 January 1919 and announced on 21 June 1922, unchanged since (the Institute of Heraldry's text as Heraldry of the World gives it); the 1943 plate shows it"
+  checked:
+    - "https://heraldry-wiki.com/wiki/VI_Corps,_US_Army"
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 vii-corps:
   name: "VII Corps"
   file: "US_VII_Corps_SSI.png"
   aspect: 1.0
   source: "https://commons.wikimedia.org/wiki/File:US_VII_Corps_SSI.png"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the red seven-pointed star with VII, worn from 28 April 1944 (the date as Wikipedia's list of corps insignia gives it, its source not read); before it the corps wore a figure 7 on a shield, as the 1943 plate shows, which is not drawn: a day before then gets the FM 21-30 symbol"
+  worn_from: 1944-04-28
+  checked:
+    - "https://en.wikipedia.org/wiki/Corps_insignia_of_the_United_States_Army"
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 viii-corps:
   name: "VIII Corps"
   file: "US_VIII_Corps_SSI.png"
   aspect: 1.0
   source: "https://commons.wikimedia.org/wiki/File:US_VIII_Corps_SSI.png"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the white figure 8 on a blue octagon, approved by telegram on 18 December 1918 and announced on 17 June 1922, unchanged since (the Institute of Heraldry's text as Heraldry of the World gives it); the 1943 plate shows it"
+  checked:
+    - "https://www.heraldry-wiki.com/wiki/VIII_Corps,_US_Army"
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 xiii-corps:
   name: "XIII Corps"
   file: "USA_-_XIII_Corps.png"
   aspect: 1.0
   source: "https://commons.wikimedia.org/wiki/File:USA_-_XIII_Corps.png"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the green four-leaf clover with a red triangle on an olive drab disc, approved on 7 June 1923, unchanged since (the Institute of Heraldry's text as Heraldry of the World gives it)"
+  checked:
+    - "https://www.heraldry-wiki.com/wiki/XIII_Corps,_US_Army"
 xv-corps:
   name: "XV Corps"
   file: "US_XV_Corps_SSI.png"
   aspect: 1.0
   source: "https://commons.wikimedia.org/wiki/File:US_XV_Corps_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "first authorized on 20 April 1943, unchanged since (the Institute of Heraldry's text as Heraldry of the World gives it)"
+  checked:
+    - "https://ngw.nl/wiki/XV_Corps,_US_Army"
 xvi-corps:
   name: "XVI Corps"
   file: "XVI_Corps_SSI.png"
   aspect: 0.876
   source: "https://commons.wikimedia.org/wiki/File:XVI_Corps_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the compass rose on an olive drab shield, first approved on 3 April 1944, unchanged since (the Institute of Heraldry's text as Heraldry of the World gives it)"
+  checked:
+    - "https://www.heraldry-wiki.com/wiki/XVI_Corps,_US_Army"
 xix-corps:
   name: "XIX Corps"
   file: "XIX_Corps_SSI.png"
   aspect: 0.994
   source: "https://commons.wikimedia.org/wiki/File:XIX_Corps_SSI.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "the tomahawk on a blue disc, approved on 3 May 1944; its description was amended on 9 March 1949 to match the patch as worn overseas in the war (the Institute of Heraldry's text as Heraldry of the World gives it). The 1943 plate shows an earlier, different patch, which is not drawn: a day before 3 May 1944 gets the FM 21-30 symbol"
+  worn_from: 1944-05-03
+  checked:
+    - "https://heraldry-wiki.com/wiki/XIX_Corps,_US_Army"
+    - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 etousa:
   name: "European Theater of Operations, US Army"
   file: "ETOUSA_shoulder_sleeve_insignia.png"
   aspect: 0.718
   source: "https://commons.wikimedia.org/wiki/File:ETOUSA_shoulder_sleeve_insignia.svg"
   licence: "Public domain"
-  period: "not yet checked"
+  period: "not yet checked: the theater's patch was made in more than one pattern, and which this rendering is, and its years, was not readable"
 sos-natousa:
   name: "North African Theater of Operations, US Army"
   file: "NATOUSA_shoulder_sleeve_insignia.png"
@@ -155,4 +198,4 @@ sos-natousa:
   source: "https://commons.wikimedia.org/wiki/File:NATOUSA_shoulder_sleeve_insignia.svg"
   licence: "CC BY-SA 4.0"
   credit: "Meghdhanu, Wikimedia Commons"
-  period: "the theater's patch (NATOUSA); whether its Services of Supply wore it or their own is not yet checked"
+  period: "the theater's patch (NATOUSA); its years, and whether its Services of Supply wore it or their own, not yet checked: no source for either was readable"
