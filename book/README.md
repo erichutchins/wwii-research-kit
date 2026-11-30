@@ -48,6 +48,7 @@ scans are about 1,800 pixels wide, so about six inches is the most they can prin
 | `src/wwiibook/solid.py` | Solid colours in place of transparency in the prepared figures (an alpha mixed onto white paper) |
 | `src/wwiibook/press.py` | The print pass: page boxes, black ink, the PDF/X-3 copy, and what preflight reads back |
 | `src/wwiibook/preflight.py` | A finished PDF against the printer's specifications |
+| `src/wwiibook/punchlist.py`, `punchlist.html` | A review page for a book's proofs: every page and the cover as the book opens, notes pinned to figures |
 | `src/wwiibook/geo.py` | Coastlines (world-atlas, cached in `<cache>/geo/`, TopoJSON decoded here) and a Mercator frame |
 | `src/wwiibook/atlas/` | An atlas extent's pair of views: the period network reconstructed from IGN's 1:50,000 (`reconstruct.py`), the panorama, the oblique view, the QGIS export (`atlas/README.md`) |
 | `src/wwiibook/chain.py` | A unit's chain of command over months, on one day, or as a row of patches, from `records/army/relations.csv` |
@@ -155,6 +156,32 @@ three places.
 (soft masks, translucent graphics states, blend modes), black ink (text runs in black ink alone; any RGB or rich black),
 spot colours, and the PDF/X-3 markers and output intent. A file straight from the build fails only the last, until it
 has been through `press`.
+
+## A punch list for the proofs
+
+`wwii-book punchlist` turns a book's proof PDFs into a page for reviewing them: every page as a thumbnail, by part,
+or as spreads; a page opened beside its facing page, where a click pins a note to the figure that needs work (its kind,
+must fix or nice to have, open or done); and every note in one list, in page order. The cover is laid out as the book
+opens: the front cover alone, the inside front cover facing page 1, the last verso facing the inside back cover, the
+back cover alone. A cover PDF is read as the printers take a wrap-around cover (page 1 the outside spread, back, spine
+and front; page 2 the inside), or as four single pages.
+
+```bash
+uv run wwii-book punchlist build/book.pdf --cover build/cover.pdf -o punchlist/
+uv run wwii-book punchlist punchlist.yml -o punchlist/                    # several volumes, their parts, the words
+uv run wwii-book punchlist punchlist.yml -o punchlist/ --remap old/pages.json   # the ids whose page moved
+```
+
+The folder holds `index.html`, `pages.json` (one row a page: `id`, `vol`, `page`, `slot` for a cover panel, `label`,
+`part`, `entry`, whether it has a figure, its size, and a signature of its text) and `img/*.json`, the page images
+packed as data URLs about 3 MB at a time, so that a book of hundreds of pages is a few dozen files. The notes are kept
+in the host's document store (a claude.ai artifact's `db` capability: collection `notes`, one document a note,
+`page_id` one of `pages.json`'s ids, `status` `open` or `done`, and an optional `fix`, the answer shown under the
+note); without one the page shows the proofs and says notes can't be saved. A page's id is its volume and number
+(`book-012`, `book-front`), so a rebuild that moves pages moves ids: `--remap` matches each page of the older
+`pages.json` by its text and lists the ids that changed, for the open notes to follow. The manifest's keys are in
+`punchlist.py`'s docstring. The page itself carries nothing of any one book: its title, words and kinds of figure come
+from the manifest.
 
 ## The grid section
 
