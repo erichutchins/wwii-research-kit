@@ -116,6 +116,9 @@
 
 #let typed(body) = text(font: tokens.typed, size: 0.92em, body)
 
+// Japanese words in the Japanese face, marked as Japanese (for hyphenation and line breaking): `#ja[鬼怒川丸]`.
+#let ja(body) = text(font: tokens.ja, lang: "ja", body)
+
 #let _pending(label, height: 1.4in) = block(width: 100%, height: height, inset: 8pt,
   stroke: (paint: tokens.muted, thickness: 0.6pt, dash: "dashed"),
   align(center + horizon, text(size: 8pt, fill: tokens.muted)[pending: #raw(label)]))

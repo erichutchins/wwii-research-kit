@@ -16,6 +16,7 @@
 #import "components/torpedo-ledger.typ": *
 #import "components/basis.typ": *
 #import "components/photo-caption.typ": *
+#import "components/insignia.typ": ribbons, ribbon, ribbon-bar, rank-insignia, insignia-row, service-flag
 #import "components/ship-names.typ": ship-names, italic-ships, ships-svg, ship-asset
 #import "templates/chapter-opener.typ": *
 #import "templates/covers.typ": *
@@ -23,7 +24,7 @@
 #import "components/other-side.typ": other-side, other-side-source
 #import "components/call-to-action.typ": see-it-move, cta-mark
 #import "templates/grid.typ": on-grid, part-title, grids, note-reach, end-mark
-#import "templates/running-text.typ": running-text, across, across-all, balance, ship-line, map-frame
+#import "templates/running-text.typ": running-text, across, across-all, balance, ship-line, map-frame, outer, captioned
 #import "requests/facsimile.typ": make-facsimile
 #import "requests/records.typ": make-records
 #import "requests/qr-tag.typ": make-qr-tag, make-punch-card

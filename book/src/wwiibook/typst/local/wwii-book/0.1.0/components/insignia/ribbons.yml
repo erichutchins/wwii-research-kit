@@ -1,0 +1,63 @@
+# The service ribbons components/insignia.typ draws, each as its stripes from one edge to the other,
+# widths in 32nds of an inch (a ribbon is 1 3/8 in, 44/32, wide and 3/8 in high). Colours are the plate's as printed,
+# evened to one tone a stripe; the pattern is the regulation's, symmetric where the regulation is.
+# Bunkley 1943: J. W. Bunkley, Military and Naval Recognition Book, 4th ed. (New York: Van Nostrand, 1943), the
+# colour plates of decorations and service ribbons; archive.org MilitaryAndNavalRecognitionBook4thEd1943 (public
+# domain), leaf n322 (plate 38), n325 and n326 (plate 39). The two ribbons the 1943 book is too early for say so.
+colours:
+  brown: "#7a4a24"
+  green: "#2f6b3a"
+  white: "#f4f1e8"
+  red: "#b3262e"
+  blue: "#1d2b5c"
+  black: "#1a1a1a"
+  gold: "#e0a526"
+  maroon: "#6e1d2c"
+  purple: "#4b1f5e"
+  orange: "#e07a26"
+  yellow: "#f0d23a"
+  violet: "#5b3a8c"
+  sky: "#3d7cc9"
+ribbons:
+  purple-heart:
+    name: Purple Heart
+    source: "Bunkley 1943, plate 38 (leaf n322)"
+    stripes: [[white, 3], [purple, 38], [white, 3]]
+  army-good-conduct:
+    name: Army Good Conduct Medal
+    source: "Bunkley 1943, plate 39 (leaf n326)"
+    stripes: [[red, 3], [white, 1], [red, 1], [white, 1], [red, 1], [white, 1], [red, 28], [white, 1], [red, 1],
+              [white, 1], [red, 1], [white, 1], [red, 3]]
+  navy-good-conduct:
+    name: Navy Good Conduct Medal
+    source: "Bunkley 1943, plate 39 (leaf n325)"
+    stripes: [[maroon, 44]]
+  american-defense:
+    name: American Defense Service Medal
+    source: "Bunkley 1943, plate 39"
+    stripes: [[gold, 4], [blue, 1], [white, 1], [red, 1], [white, 1], [blue, 1], [gold, 26], [blue, 1], [white, 1],
+              [red, 1], [white, 1], [blue, 1], [gold, 4]]
+  american-campaign:
+    name: American Campaign Medal
+    source: "Bunkley 1943, plate 39 (leaf n326)"
+    stripes: [[blue, 4], [white, 1], [black, 1], [red, 1], [white, 1], [blue, 12], [white, 1], [red, 2], [white, 1],
+              [blue, 12], [white, 1], [red, 1], [black, 1], [white, 1], [blue, 4]]
+  eame:
+    name: European-African-Middle Eastern Campaign Medal
+    source: "Bunkley 1943, plate 39 (leaf n325)"
+    stripes: [[brown, 3], [green, 8], [white, 1], [red, 1], [green, 7], [blue, 1], [white, 1], [red, 1], [green, 7],
+              [white, 1], [black, 1], [white, 1], [green, 8], [brown, 3]]
+  asiatic-pacific:
+    name: Asiatic-Pacific Campaign Medal
+    source: "Bunkley 1943, plate 39 (leaf n326)"
+    stripes: [[gold, 3], [white, 1], [red, 2], [white, 1], [gold, 12], [blue, 1], [white, 1], [red, 2], [white, 1],
+              [blue, 1], [gold, 12], [white, 1], [red, 2], [white, 1], [gold, 3]]
+  victory:
+    name: World War II Victory Medal
+    source: "after the regulation's description (established 1945, after the 1943 handbook): a red centre between double rainbows, white edges"
+    stripes: [[white, 5], [red, 2], [orange, 2], [yellow, 2], [green, 2], [sky, 2], [violet, 2], [red, 10], [violet, 2],
+              [sky, 2], [green, 2], [yellow, 2], [orange, 2], [red, 2], [white, 5]]
+  navy-commendation:
+    name: Navy Commendation Ribbon
+    source: "after the regulation's description (green, a white stripe near each edge; not in the 1943 handbook)"
+    stripes: [[green, 4], [white, 3], [green, 30], [white, 3], [green, 4]]

@@ -55,6 +55,9 @@ scans are about 1,800 pixels wide, so about six inches is the most they can prin
 | `src/wwiibook/aircraft.py` | An aircraft card: a photograph of the type, its silhouettes, the recognition manual's figures (`records/air/aircraft.yml`) |
 | `aircraft/photos.yml` | The cards' photographs: Commons file, caption, credit, licence, whether a face shows and whether the editor approved it |
 | `insignia/insignia.yml` | Shoulder sleeve insignia by unit id: the Commons file, its licence and credit, what is checked of its period |
+| `src/wwiibook/wayhome.py` | A return voyage told from its evidence ("How we know"): the evidence board (a typed record strip, a clipping as typed or as its scan, links drawn by their basis, the key), the ocean map, the map ashore with the separation centre's mark, the days strip |
+| `src/wwiibook/lifelines.py` | Lifelines: a line a serviceman, 1940-1946, thin at home and a bar overseas, from his units' or ships' dated positions (`lifeline`), drawn as a full-bleed spread (`draw`) |
+| `insignia/badges.py` | The Navy rating badges as SVG, traced and drawn from the 1941 uniform regulations' Plate 65, written into the Typst package's `components/insignia/` |
 | `src/wwiibook/figures.py` | An engagement's map and timeline as SVG, from `records/engagements/<id>/engagement.json` |
 | `src/wwiibook/convoy_route.py` | A convoy's route on the lanes of the time beside its engagement's map, or alone (`zoom: false`): origin and destination named, the attack on it, held to the page |
 | `src/wwiibook/torpedoes.py` | Each torpedo of an attack as a silhouette, forward and after tubes, red where the sheet records a hit (`torpedo-salvos`) |
@@ -182,6 +185,22 @@ note); without one the page shows the proofs and says notes can't be saved. A pa
 `pages.json` by its text and lists the ids that changed, for the open notes to follow. The manifest's keys are in
 `punchlist.py`'s docstring. The page itself carries nothing of any one book: its title, words and kinds of figure come
 from the manifest.
+
+## Building blocks for a running text
+
+On the grid (`on-grid`), a captioned figure keeps one line (13 pt) from the text above and below it, so a section
+sets no spacing of its own. Beside it:
+
+- `outer(body)`: a figure set in a text column and widened over the note column beside it (the note column is on the
+  right of a recto, the left of a verso; with notes at the end the grid sets it at the full measure).
+- `captioned(picture, ours:, credit:, original:, cite:, above: 10pt, below: 12pt)`: a picture and its `photo-caption`
+  kept together, the picture centred.
+- `ja(body)`: Japanese words in the Japanese face, marked as Japanese.
+- Insignia (`components/insignia.typ`): `ribbon(id)` and `ribbon-bar(list)` drawn from their stripes
+  (`components/insignia/ribbons.yml`, each citing Bunkley's 1943 plates), `rank-insignia(grade)` (the Army's chevrons
+  to the 1943 plates' shapes; the Navy's rating badges from `insignia/badges.py`), `insignia-row(m, picture:)` (patch,
+  crest, rank and ribbons in a row with what each rests on), and `service-flag(blue:, gold:)`, the flag a family hung
+  in its window.
 
 ## The grid section
 

@@ -3,6 +3,7 @@
 #import "../core.typ": eyebrow as _eyebrow
 #import "../components/note.typ": note-counter
 #import "grid.typ": *
+#import "../components/photo-caption.typ": photo-caption
 
 // ---------------------------------------------------------------- running text
 // A chapter of running text on the grid: it opens a new page (a recto unless `recto: false`) with the chapter's head
@@ -117,3 +118,20 @@
   place(at, float: true, scope: "parent", clearance: 18pt, dx: if verso { -extra } else { 0pt },
     block(width: 100% + extra, body))
 }
+
+// A figure set in a text column and widened over the note column beside it (with notes at the end, the grid sets it
+// at the full measure): the note column is on the right of a recto and the left of a verso. `#outer(image(...))`.
+#let outer(preset: "blurb-magazine", body) = context {
+  let reach = note-reach(preset: preset)
+  let shift = if recto-at(here().page()) { 0pt } else { -reach }
+  align(left, move(dx: shift, box(width: 100% + reach, body)))
+}
+
+// A picture and its caption kept together in the text (never split across a column or a page), the picture
+// centred: `#captioned(image(...), ours: [...], credit: [...])`. The caption's arguments are `photo-caption`'s; `above`
+// and `below` are the space kept from the text either side.
+#let captioned(picture, above: 10pt, below: 12pt, original: none, ours: none, credit: none, cite: none) = block(
+  breakable: false, above: above, below: below, {
+    align(center, picture)
+    photo-caption(original: original, ours: ours, credit: credit, cite: cite)
+  })
