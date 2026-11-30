@@ -79,3 +79,18 @@ def test_the_key_runs_on_to_a_second_row_rather_than_past_the_figure_s_edge():
     key_rows = {m.group(1) for m in re.finditer(r'<text x="[0-9.]+" y="([0-9.]+)"[^>]*>(?:assigned|attached|part of|'
                                                   r'inferred|an end)', svg)}
     assert len(key_rows) == 2
+
+
+def test_a_patch_is_drawn_only_in_the_years_its_design_was_worn(monkeypatch):
+    patches = {"first-army": {"name": "First US Army", "file": "a.png", "worn_to": "1950-11-16"},
+               "xix-corps": {"name": "XIX Corps", "file": "b.png", "worn_from": "1944-05-03"},
+               "v-corps": {"name": "V Corps", "file": "c.png"}}
+    monkeypatch.setattr(chain, "insignia", lambda: patches)
+    assert chain.worn("first-army", date(1944, 6, 6)) and not chain.worn("first-army", date(1951, 1, 1))
+    assert not chain.worn("xix-corps", date(1944, 1, 1)) and chain.worn("xix-corps", date(1944, 8, 29))
+    assert chain.worn("xix-corps", date(1944, 4, 1), date(1944, 6, 1))     # a bar that runs into it
+    assert chain.worn("v-corps", date(1918, 1, 1)) and not chain.worn("x-corps", date(1944, 6, 6))
+    assert chain._patch("xix-corps", 0, 0, 20, on=(date(1944, 1, 1), date(1944, 1, 1))) == ""
+    # the notes credit only what was drawn
+    assert [p["unit"] for p in chain.patches_used([("xix-corps", date(1944, 1, 1), date(1944, 2, 1)), "v-corps"])] \
+        == ["v-corps"]

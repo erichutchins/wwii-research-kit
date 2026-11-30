@@ -10,8 +10,9 @@
              and the citation.
 
 Patches are the formations' shoulder sleeve insignia (Wikimedia Commons, public domain US Army designs), listed in
-book/insignia/insignia.yml with the file, its licence and the period it was worn; a formation without one is drawn
-with its FM 21-30 symbol's box. Unit names only: the people are the family layer's.
+book/insignia/insignia.yml with the file, its licence and the period it was worn; a formation without one, or on a
+day its patch as drawn was not yet (or no longer) the one worn, is drawn with its FM 21-30 symbol's box. Unit names
+only: the people are the family layer's.
 """
 import base64
 import csv
@@ -195,6 +196,18 @@ def insignia() -> dict:
     return yaml.safe_load(INSIGNIA.read_text()) if INSIGNIA.exists() else {}
 
 
+def worn(unit: str, d0: date, d1: date | None = None) -> bool:
+    """Whether the patch as drawn was the formation's at some time in [d0, d1]: its `worn_from` and `worn_to`
+    (insignia.yml), where the design worn before or after differed; a patch without them is drawn on any day."""
+    ins = insignia().get(unit)
+    if not ins:
+        return False
+    lo, hi = ins.get("worn_from"), ins.get("worn_to")
+    lo = date.fromisoformat(str(lo)) if lo else date.min
+    hi = date.fromisoformat(str(hi)) if hi else date.max
+    return lo <= (d1 or d0) and d0 <= hi
+
+
 KIND = {"attached_to": "attached", "part_of": "assigned", "under_command": "assigned", "reported_through": "assigned"}
 
 
@@ -304,9 +317,12 @@ def _patch_png(file: str) -> bytes | None:
     return buf.getvalue()
 
 
-def _patch(unit: str, x: float, y: float, h: float) -> str:
-    """The formation's patch as an image (h points tall), or nothing."""
+def _patch(unit: str, x: float, y: float, h: float, on: tuple[date, date] | None = None) -> str:
+    """The formation's patch as an image (h points tall), or nothing (nothing too where `on`, a day or a bar's
+    dates, falls outside the years the patch drawn was worn)."""
     ins = insignia().get(unit)
+    if ins and on and not worn(unit, *on):
+        return ""
     png = _patch_png(ins["file"]) if ins else None
     if not ins or not png:
         return ""
@@ -335,11 +351,11 @@ def fm(unit: str, name: str, lv: str) -> dict:
 
 
 def _mark(unit: str, name: str, lv: str, cx: float, cy: float, h: float, colour: str | None = None,
-          max_w: float | None = None, bare: bool = False) -> str:
+          max_w: float | None = None, bare: bool = False, on: tuple[date, date] | None = None) -> str:
     """The patch, centred on (cx, cy), h tall (and no wider than max_w), or the FM symbol where the unit wore none
-    of its own; `bare` leaves the symbol's number and letter to the name beside it."""
+    of its own (or not this one on `on`); `bare` leaves the symbol's number and letter to the name beside it."""
     ins = insignia().get(unit)
-    if ins:
+    if ins and (not on or worn(unit, *on)):
         asp = float(ins.get("aspect", 0.8))
         if max_w and h * asp > max_w:
             h = max_w / asp
@@ -357,9 +373,16 @@ def _mark(unit: str, name: str, lv: str, cx: float, cy: float, h: float, colour:
 
 
 def patches_used(units) -> list[dict]:
-    """The patches a figure drew, with their source, licence and what is checked of their period: for its notes."""
-    return [{"unit": u, **{k: insignia()[u].get(k, "") for k in ("name", "source", "licence", "credit", "period")}}
-            for u in dict.fromkeys(units) if u in insignia()]
+    """The patches a figure drew, with their source, licence and what is checked of their period: for its notes.
+    `units` are unit ids, or (unit, first day, last day) where the figure draws a patch only in the years it was
+    worn."""
+    seen = {}
+    for u in units:
+        u, on = (u[0], u[1:]) if isinstance(u, tuple) else (u, None)
+        if u in insignia() and (not on or worn(u, *on)):
+            seen.setdefault(u, None)
+    keys = ("name", "source", "licence", "credit", "period")
+    return [{"unit": u, **{k: insignia()[u].get(k, "") for k in keys}} for u in seen]
 
 
 def _text(x, y, s, size=7.0, fill=INK, anchor="start", weight="normal", family=DISPLAY, italic=False):
@@ -469,13 +492,14 @@ def timeline(base: str, start: str, end: str, width_in: float = 9.6, title: str 
                     continue
                 # the patch, then the name as printed, as far as the bar allows
                 px = x0 + 3
-                p = _patch(s.parent, px, by + 2, bar_h - 4)
+                p = _patch(s.parent, px, by + 2, bar_h - 4, on=(s.start, s.end))
                 tx = x0 + 4
                 if p and x1 - x0 > bar_h * 0.9:
                     body.append(p)
                     tx = px + (bar_h - 4) * float(insignia()[s.parent].get("aspect", 0.8)) + 3
                 elif not p and x1 - x0 > 60:            # no patch of its own: its FM 21-30 symbol, if it has one
-                    m = _mark(s.parent, s.parent_name, s.level, x0 + 13, by + bar_h / 2, 15, max_w=18, bare=True)
+                    m = _mark(s.parent, s.parent_name, s.level, x0 + 13, by + bar_h / 2, 15, max_w=18, bare=True,
+                              on=(s.start, s.end))
                     if m:
                         body.append(m)
                         tx = x0 + 30
@@ -547,7 +571,7 @@ def timeline(base: str, start: str, end: str, width_in: float = 9.6, title: str 
              "links": [{"unit": s.child, "relation": RELATION[s.relation], "parent": s.parent_name,
                         "from": s.start.isoformat(), "to": s.end.isoformat(), "basis": s.basis, "page": s.page}
                        for s in ss],
-             "patches": patches_used(s.parent for s in ss)}
+             "patches": patches_used((s.parent, s.start, s.end) for s in ss)}
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{H:.1f}pt" viewBox="0 0 {W:.1f} '
            f'{H:.1f}">{"".join(body)}</svg>')
     return halo.split(svg), notes
@@ -564,7 +588,7 @@ def ladder(base: str, on: str, width_in: float = 3.0) -> tuple[str, dict]:
     y = 6.0
     base_name = _names().get(base, base)
     for s in steps:
-        body.append(_mark(s.parent, s.parent_name, s.level, 19, y + 17, 34, max_w=34, bare=True))
+        body.append(_mark(s.parent, s.parent_name, s.level, 19, y + 17, 34, max_w=34, bare=True, on=(d, d)))
         tx = 44
         body.append(_text(tx, y + 11, s.parent_name, 8, INK, weight="bold"))
         if s.own_start is None:
@@ -575,14 +599,15 @@ def ladder(base: str, on: str, width_in: float = 3.0) -> tuple[str, dict]:
         body.append(_text(tx, y + 30, s.page, 5.8, MUTED, family=SERIF, italic=True))
         y += row
     body.append(f'<line x1="2" y1="{y - 4:.1f}" x2="{W - 2:.1f}" y2="{y - 4:.1f}" stroke="{RULE}" stroke-width="0.6"/>')
-    body.append(_mark(base, base_name, level(base, base_name), 19, y + 15, 30, colour="#a3241b", max_w=34, bare=True))
+    body.append(_mark(base, base_name, level(base, base_name), 19, y + 15, 30, colour="#a3241b", max_w=34, bare=True,
+                      on=(d, d)))
     body.append(_text(44, y + 12, base_name, 8.4, "#a3241b", weight="bold"))
     body.append(_text(44, y + 22, f"its chain on {d.day} {d:%B %Y}", 6.4, MUTED))
     H = y + 34
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{H:.1f}pt" viewBox="0 0 {W:.1f} '
            f'{H:.1f}">{"".join(body)}</svg>')
     return halo.split(svg), {"on": on, "steps": [s.parent_name for s in steps],
-                             "patches": patches_used(s.parent for s in steps)}
+                             "patches": patches_used((s.parent, d, d) for s in steps)}
 
 
 def strip(base: str, on: str, width_in: float = 6.0) -> tuple[str, dict]:
@@ -607,7 +632,7 @@ def strip(base: str, on: str, width_in: float = 6.0) -> tuple[str, dict]:
     for i, (unit, name, lv, rel) in enumerate(items):
         cx = x_left + i * cell + cell / 2
         red = "#a3241b" if rel == "self" else None
-        body.append(_mark(unit, name, lv, cx, 2 + ph / 2, ph, colour=red, max_w=cell * 0.8))
+        body.append(_mark(unit, name, lv, cx, 2 + ph / 2, ph, colour=red, max_w=cell * 0.8, on=(d, d)))
         shown = next((x for x in short(name, lv) if len(x) * 7 * 0.45 <= cell - 8), short(name, lv)[-1])
         body.append(_text(cx, ph + 14, shown, 7, red or INK, anchor="middle", weight="bold"))
         sub = f"{d.day} {d:%B %Y}" if rel == "self" else WORDS[lv] + (" · attached" if rel == "attached_to" else "")
@@ -620,4 +645,4 @@ def strip(base: str, on: str, width_in: float = 6.0) -> tuple[str, dict]:
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{H:.1f}pt" viewBox="0 0 {W:.1f} '
            f'{H:.1f}">{"".join(body)}</svg>')
     return halo.split(svg), {"on": on, "steps": [s.parent_name for s in steps],
-                             "patches": patches_used(s.parent for s in steps)}
+                             "patches": patches_used((s.parent, d, d) for s in steps)}
