@@ -404,6 +404,7 @@ def fetch(roll, pages):
     rec = record(roll)
     d = folder(roll)
     sips = shutil.which("sips")
+    magick = shutil.which("magick") or shutil.which("convert")
     urls = {}
     path = d / "urls.txt"
     if path.exists():
@@ -427,6 +428,9 @@ def fetch(roll, pages):
         if sips:
             subprocess.run([sips, "-s", "format", "jpeg", "-s", "formatOptions", "85", str(tif), "--out", str(jpg)],
                            check=True, capture_output=True)
+            tif.unlink()
+        elif magick:   # Linux: ImageMagick in place of macOS's sips
+            subprocess.run([magick, str(tif), "-quality", "85", str(jpg)], check=True, capture_output=True)
             tif.unlink()
     path.write_text("".join(f"{n} {u}\n" for n, u in sorted(urls.items())))
     print(f"{rec['title']}: {len(pages)} pages -> {rel(d)}")
