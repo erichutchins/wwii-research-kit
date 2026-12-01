@@ -95,7 +95,7 @@ FM = {"title", "short", "eyebrow", "theater", "clock", "window", "participants",
       "relief", "roads", "fronts"}
 STEP = {"view", "when"}      # a step's framing and its words; its time and entries come from events.yml
 VIEW = {"name", "box"}       # a named framing of the map
-PART = {"id", "name", "of", "kind", "sil", "hull", "co", "track", "convoy", "unit", "basis", "note"}
+PART = {"id", "name", "of", "kind", "sil", "hull", "co", "track", "context", "convoy", "unit", "basis", "note"}
 EVENT = {"at", "placed", "of", "actor", "kind", "to", "from", "title", "words", "original", "lang", "translation", "source",
          "ref", "pos", "step", "basis", "note"}
 CLAIM = {"question", "answer", "weight", "source", "ref", "note"}
@@ -491,6 +491,8 @@ class Build:
                     p["alias"] = y["dir"].name
                 except SystemExit as e:
                     self.bad(w, str(e))
+            if "context" in p and (p["context"] is not True or not p.get("track")):
+                self.bad(w, "`context: true` goes on a participant with a `track`")
             if p.get("basis") and p["basis"] not in BASIS:
                 self.bad(w, f"basis {p['basis']!r} is not one of {', '.join(sorted(BASIS))}")
             if p.get("unit") and p["unit"] not in ARMY_UNITS:
@@ -519,7 +521,9 @@ class Build:
         own = sorted({p["of"] for p in parts if p["followed"] and p.get("of") and not p["opposed"]})
         # our side's ships and boats with a track take the page's categorical colours, in order (colour follows the boat);
         # the other side's (an escort followed through her own diary) is drawn in its side's ink, as every opposed mark is
-        coloured = [p for p in parts if p.get("track") and not p["opposed"]]
+        # a ship followed for context (`context: true`: the rest of a task group around the subject) is drawn in her
+        # side's ink too, so a group of any size can move on the map without a fourth hue
+        coloured = [p for p in parts if p.get("track") and not p["opposed"] and not p.get("context")]
         if len(coloured) > MAX_BOATS:
             self.bad(where, f"{len(coloured)} tracks; the page's colours are checked for {MAX_BOATS}: split it or check a fourth")
         for i, b in enumerate(coloured, 1):

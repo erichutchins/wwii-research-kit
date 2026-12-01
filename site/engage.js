@@ -435,7 +435,7 @@ const Engage = (() => {
     let slot = 1;
     subjects.forEach(c => {
       let n = c.participant.colour;
-      if (!n) { while (used.has(slot)) slot++; n = slot <= 3 ? slot++ : null; }
+      if (!n && !c.participant.context) { while (used.has(slot)) slot++; n = slot <= 3 ? slot++ : null; }
       c.colour = n ? `var(--c${n})` : "var(--ink)";
     });
     const others = all.filter(c => !subjects.includes(c)).sort((a, b) => a.first - b.first);
