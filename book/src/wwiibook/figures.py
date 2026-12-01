@@ -454,6 +454,34 @@ def _units(day: str) -> list[dict]:
             for x in json.loads(path.read_text())["features"] if x["properties"].get("kind") == "unit"]
 
 
+def _locator(f: geo.Frame, x0: float, H: float, cfg: dict) -> str:
+    """A panel's locator: a small map of the country round it (`box`), set in a corner of the panel (`corner`: bl, tl,
+    br, tr; `width` in points), with the panel's own frame drawn on it, and the `places` it names (name, lon, lat)."""
+    from . import cartography as carto
+    lf = geo.fit(tuple(cfg["box"]), float(cfg.get("width", 78)), pad=0.0)
+    w, h = lf.width, lf.height
+    corner = cfg.get("corner", "bl")
+    lx = x0 + 6 if corner[1] == "l" else x0 + f.width - 6 - w
+    ly = 18 if corner[0] == "t" else H - 6 - h
+    out = [f'<g transform="translate({lx:.1f},{ly:.1f})">',
+           f'<defs><clipPath id="loc{int(lx)}{int(ly)}"><rect width="{w:.1f}" height="{h:.1f}"/></clipPath></defs>',
+           f'<rect width="{w:.1f}" height="{h:.1f}" fill="{carto.SEA}"/><g clip-path="url(#loc{int(lx)}{int(ly)})">']
+    wide = (lf.lon0 - 0.5, lf.lat0 - 0.5, lf.lon1 + 0.5, lf.lat1 + 0.5)
+    for ring in geo.land_rings(wide):
+        d = carto._path(lf, 0.0, ring, tol=0.3, close=True)
+        if d:
+            out.append(f'<path d="{d}" fill="{carto.LAND}" stroke="{carto.COAST}" stroke-width="0.4"/>')
+    (ax, ay), (bx, by) = lf.xy(f.lon0, f.lat1), lf.xy(f.lon1, f.lat0)
+    out.append(f'<rect x="{ax:.1f}" y="{ay:.1f}" width="{bx - ax:.1f}" height="{by - ay:.1f}" fill="none" '
+               f'stroke="{OWN}" stroke-width="1"/>')
+    for name, lon, lat in cfg.get("places", ()):
+        px, py = lf.xy(lon, lat)
+        out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="1" fill="{INK}"/>')
+        out.append(_text(px + 2.5, py + 2, name, 5.2, INK, halo=True))
+    out.append(f'</g><rect width="{w:.1f}" height="{h:.1f}" fill="none" stroke="{INK}" stroke-width="0.5"/></g>')
+    return "".join(out)
+
+
 def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str], fronts: list[str],
               window: list[str] | None = None, height_in: float | None = None, legs: str = "full") -> tuple[str, dict]:
     """A person's stations (his units' positions, as a JSON file a family layer supplies beside its book) on one or more
@@ -468,6 +496,7 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     admin (state and province lines), countries (whose region names to print), rivers (none unless asked: a list of the
     rivers to draw by name, where a river means something on the map; a number for every river up to that Natural
     Earth rank; "auto" by the map's scale), towns (how many to try to label), units (a date: the 12th Army Group's division boxes that day),
+    locator (a small map of the country round the panel, its frame drawn on it: box, corner, width, places),
     courses (assumed passages the records give no track for: each its points, its words and where they go, `at`,
     drawn dashed).
     Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
@@ -572,6 +601,8 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
                                 max_len=f.width / 4, anchor="end")
         over.append(bar)
         over.append(mapmarks.north(x0 + f.width - 12, 34, 0))
+        if p.get("locator"):
+            over.append(_locator(f, x0, H, p["locator"]))
     # precision rings, legs, stations
     for s, at in placed:
         if not at:

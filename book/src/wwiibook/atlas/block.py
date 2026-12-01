@@ -429,12 +429,15 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
         body.append(_txt(tx, ty + 16, f"{a['source']}: a direction, not a route", 8.4, GREY, anchor, italic=True))
         notes_arrows.append({"words": a["words"], "quote": a["quote"], "cite": a["cite"]})
 
-    # the sides, in the corners of each
-    for words, at, col in ((cfg.get("near_words"), cam.v0 + float(cfg.get("near_v", 0.22)) * (cam.v1 - cam.v0), BLUE),
-                           (cfg.get("far_words"), cam.v0 + 0.85 * (cam.v1 - cam.v0), RED)):
+    # the sides, in the corners of each: the American side blue, the German red; `near_side: german` when the view
+    # looks from the German side
+    near_c, far_c = (RED, BLUE) if cfg.get("near_side") == "german" else (BLUE, RED)
+    for words, at, col, near in ((cfg.get("near_words"), cam.v0 + float(cfg.get("near_v", 0.22)) * (cam.v1 - cam.v0),
+                                  near_c, True),
+                                 (cfg.get("far_words"), cam.v0 + 0.85 * (cam.v1 - cam.v0), far_c, False)):
         if words:
             _, sy = cam.screen(cam.u1, at, 0)
-            left = col == BLUE and cfg.get("near_left")
+            left = near and cfg.get("near_left")
             body.append(_txt(6 if left else W - 6, TOP + (oy - float(sy)) * k, words, 9.6, col,
                              "start" if left else "end", italic=True))
 

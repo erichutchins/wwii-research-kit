@@ -34,7 +34,7 @@ block:                               # the block view (atlas/block.py): the grou
   azimuth: 180                       # looking south, the way the 313th Infantry attacked on the 11th
   tilt: 30
   exaggeration: 6
-  width_in: 5.55
+  width_in: 7.25
   bbox_lonlat: [-1.714, 49.20, -1.469, 49.36]   # the company's ground and the line before it, about 18 km square
   front_ticks: north                 # the American side; the 11 July sheet (loc-12ag/ict21036) draws its ticks on the south side
   towns: [La Haye-du-Puits, Lessay, Bolleville, Angoville-sur-Ay, Saint-Germain-sur-Ay, Vesly]

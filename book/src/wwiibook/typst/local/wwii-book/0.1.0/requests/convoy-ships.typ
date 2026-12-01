@@ -58,10 +58,14 @@
       return
     }
     if "silhouettes" in parts {
-      std.figure(image(load(a.path), width: width), caption: caption)
-      block(above: 3pt, small[Plates from the kit's silhouette library (records/silhouettes: #a.silhouette_sources.join(", ")),
-        drawn for this research at one scale. *Sources:* #a.cites.map(c => if c.starts-with("jacar:") {
-          other-side-source(c, none) } else { raw(c) }).join("; ").])
+      // the plates' sources inside the figure, above its caption, so a caption the book sets in its own place never
+      // lands on them
+      std.figure({
+        image(load(a.path), width: width)
+        block(above: 3pt, width: width, align(left, small[Plates from the kit's silhouette library (records/silhouettes:
+          #a.silhouette_sources.join(", ")), drawn for this research at one scale. *Sources:* #a.cites.map(c =>
+          if c.starts-with("jacar:") { other-side-source(c, none) } else { raw(c) }).join("; ").]))
+      }, caption: caption)
     }
     if "tally" in parts {
       let t = a.tally

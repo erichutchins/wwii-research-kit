@@ -57,13 +57,13 @@ block:                               # the block view (atlas/block.py): the grou
   azimuth: 0                         # looking north, the way the Fifth Army went up the Orcia valley
   tilt: 30
   exaggeration: 2.5                  # Monte Amiata stands 1,300 m over the Orcia: more would make it an Alp
-  width_in: 5.55
-  bbox_lonlat: [11.58, 42.86, 11.86, 43.02]   # Monte Amiata and Radicofani to Castiglione d'Orcia, about 23 km by 18
+  width_in: 7.25
+  bbox_lonlat: [11.45, 42.82, 11.90, 43.08]   # the extent's whole box: Seggiano to Sarteano, Radicofani to San Quirico, about 37 km by 29
   wash_below: 0                      # no marsh ground inland
-  towns: [Campiglia d'Orcia, Castiglione d'Orcia, Radicofani, Abbadia San Salvatore, Contignano, Seggiano, Vivo d'Orcia, Bagni San Filippo]
+  towns: [Campiglia d'Orcia, Castiglione d'Orcia, Abbadia San Salvatore, Contignano, Seggiano, Vivo d'Orcia, Bagni San Filippo, San Quirico d'Orcia, Sarteano, Pienza]   # Radicofani: its stations name it
   peaks:                             # name, lon, lat, metres (OpenStreetMap's summit)
     - [Monte Amiata, 11.6233, 42.8874, 1738]
-  compass: [11.69, 42.90]             # in the near ground east of Abbadia, clear of the marks
+  compass: [11.84, 42.86]             # in the near ground south-east of Radicofani, clear of the marks
   towns_left: [Campiglia d'Orcia]
   stations:
     - unit: 67ca-h
