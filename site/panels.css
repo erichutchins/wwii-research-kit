@@ -85,3 +85,71 @@
 .dp-iso { fill: var(--sea-grid); fill-opacity: .5; }
 .dp-grad { fill: var(--ink-3); fill-opacity: .12; }
 .dp-span { fill: var(--japan); fill-opacity: .07; }
+
+/* the formation from its centre (panels/formation.js) */
+.panel-card .fm-ctl { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+.panel-card .fm-clock { font: 700 18px var(--typed); min-width: 7ch; }
+.panel-card .fm-ctl input[type=range] { flex: 1 1 200px; accent-color: var(--c1); min-height: 32px; }
+.panel-card .fm-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .panel-card .fm-grid { grid-template-columns: minmax(0, 1fr); } }
+.panel-card .fm svg { display: block; overflow: visible; }
+.panel-card .fm-ring { fill: none; stroke: var(--rule); }
+.panel-card .fm-ring-12 { stroke: var(--ink-3); stroke-dasharray: 3 3; }
+.panel-card .fm-spoke { stroke: var(--rule); stroke-width: 0.6; }
+.panel-card .fm-rl, .panel-card .fm-axis text { font: 11px var(--serif); fill: var(--ink-3); }
+.panel-card .fm-axis path, .panel-card .fm-axis line { stroke: var(--rule); }
+.panel-card .fm-core { fill: var(--wash); stroke: var(--rule); stroke-dasharray: 2 3; }
+.panel-card .fm-centre { fill: var(--ink); }
+.panel-card .fm-route { fill: none; stroke-width: 1.4; opacity: 0.8; }
+.panel-card .fm-station { stroke-width: 1.6; }
+.panel-card .fm-sline { fill: none; }
+.panel-card .fm-lbl { font: 12px var(--serif); fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.panel-card .fm-ship { font-weight: 600; }
+.panel-card .fm-small { font-size: 10.5px; }
+.panel-card .fm-cursor { stroke: var(--c1); stroke-width: 1.5; }
+.panel-card .fm-scatter svg { display: block; margin: 0 auto; }
+.panel-card .fm-scatter h3 { font-size: 15px; font-weight: 400; font-style: italic; margin: 14px 0 4px; color: var(--ink-2); }
+
+/* the attack second by second (panels/attack.js) */
+.panel-card .at { margin: 0; }
+.panel-card .at-ctl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 6px; font-size: 14.5px; }
+.panel-card .at-clock { font-weight: 700; font-size: 18px; min-width: 6ch; }
+.panel-card .at-ctl button { font: inherit; padding: 4px 14px; min-height: 36px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); border-radius: 3px; cursor: pointer; }
+.panel-card .at-ctl input[type=range] { flex: 1 1 180px; accent-color: var(--c1); min-height: 32px; }
+.panel-card .at svg { display: block; max-width: 760px; }
+.panel-card .at svg text { font: 12px var(--serif); fill: var(--ink-2); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.panel-card .at-flown { fill: none; stroke: var(--japan); stroke-width: 1.6; }
+.panel-card .at-ahead { fill: none; stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 2 3; }
+.panel-card .at-wake { fill: none; stroke: var(--c1); stroke-width: 2; opacity: 0.5; }
+.panel-card .at-rings circle { fill: none; stroke: var(--ink-3); stroke-dasharray: 2 3; opacity: 0.6; }
+.panel-card .at-fire { stroke: var(--ink-2); stroke-width: 1.2; stroke-dasharray: 1 3; }
+.panel-card .at-bomb circle { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.panel-card .at svg .at-lbl { font-weight: 600; fill: var(--ink); }
+.panel-card .at-phase { font-size: 15.5px; min-height: 3em; margin: 8px 0 2px; max-width: 80ch; }
+.panel-card .at-read { font-size: 14px; color: var(--ink-2); margin: 0; }
+.panel-card .at-det { font-size: 14.5px; color: var(--ink-2); margin-top: 8px; max-width: 90ch; }
+.panel-card .at-det summary { cursor: pointer; }
+
+/* the day's decisions beside the bulletins (panels/decisions.js) */
+.panel-card .dk { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.panel-card .dk-card { border: 1px solid var(--rule); border-radius: 4px; padding: 10px 14px 12px; }
+.panel-card .dk-at { font-size: 14px; color: var(--ink-3); }
+.panel-card .dk-at time { font-weight: 700; color: var(--ink); margin-right: 6px; }
+.panel-card .dk-card h3 { font-size: 17.5px; font-weight: 600; margin: 2px 0 2px; }
+.panel-card .dk-verdict { font-size: 15px; margin: 2px 0 8px; }
+.panel-card .dk-v { display: inline-block; border: 1px solid currentColor; border-radius: 3px; padding: 0 6px; margin-right: 6px; font-size: 13px; font-style: italic; }
+.panel-card .dk-matched { color: var(--c2); } .panel-card .dk-differed { color: var(--c1); } .panel-card .dk-unclear { color: var(--ink-3); }
+.panel-card .dk-viz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 4px 0 8px; }
+@media (max-width: 640px) { .panel-card .dk-viz { grid-template-columns: minmax(0, 1fr); } }
+.panel-card .dk-viz figure { margin: 0; border: 1px solid var(--rule); border-radius: 4px; padding: 6px 8px 8px; }
+.panel-card .dk-viz svg { display: block; width: 100%; max-width: 380px; margin: 0 auto; height: auto; overflow: visible; }
+.panel-card .dk-viz svg text { font: 11.5px var(--serif); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.panel-card .dk-viz figcaption { font-size: 13.5px; color: var(--ink-2); line-height: 1.35; }
+.panel-card .dk-viz figcaption i { display: block; color: var(--ink-3); font-size: 12.5px; }
+.panel-card .dk-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 18px; font-size: 14.5px; }
+@media (max-width: 860px) { .panel-card .dk-cols { grid-template-columns: minmax(0, 1fr); } }
+.panel-card .dk-cols > div { border-top: 1px solid var(--rule); padding-top: 6px; }
+.panel-card .dk-cols b { display: block; font-weight: 400; font-style: italic; color: var(--ink-3); font-size: 13px; }
+.panel-card .dk-cols p { margin: 0; }
+.panel-card .dk-later { color: var(--ink-2); }
+.panel-card .dk-src { color: var(--ink-3); font-size: 13px; }
