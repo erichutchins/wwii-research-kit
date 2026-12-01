@@ -26,6 +26,21 @@ console.log(E.coord("1?-21N") === null ? "ok  " : (failed++, "FAIL"), "an unread
 const [lon, lat] = E.offset(129.1667, 26.8333, 60, 12);
 near(E.nm([129.1667, 26.8333], [lon, lat]), 12, 0.05, "12 nm offset comes back as 12 nm");
 
+// The formation frame: a bearing chained to the centre comes back as itself; a bearing from a mark 12 miles 060 adds
+const FD = { clock: "I", formation: { centre: "c", span: { from: "1945-04-06T01:00Z", to: "1945-04-06T04:00Z" }, stations: { h: { at: "st", until: "1945-04-06T03:50Z", rejoined: "1945-04-06T04:30Z" } }, as: { fx: "st" } },
+  participants: [{ id: "h", name: "H" }], routes: [],
+  positions: [{ id: "c", from: "x", brg: "0", nm: "0" }, { id: "st", from: "c", brg: "60", nm: "12", basis: "reported" },
+              { id: "k", from: "c", brg: "330", nm: "29", date: "1945-04-06", time: "1056", basis: "reported" },
+              { id: "fx", kind: "fix", date: "1945-04-06", time: "1200" }, { id: "b", from: "fx", brg: "10", nm: "22", date: "1945-04-06", time: "1232", basis: "reported" }] };
+const FF = E.frame(FD), mk = id => FF.marks.find(m => m.id === id);
+near(mk("k").brg, 330, 1e-9, "frame: 330° comes back"); near(mk("k").nm, 29, 1e-9, "frame: 29 nm comes back");
+console.log(mk("b").assumed && !mk("k").assumed ? "ok  " : (failed++, "FAIL"), "frame: a bearing from a ship's fix, by `as`, is assumed; the fighter director's is not");
+console.log(!mk("fx") ? "ok  " : (failed++, "FAIL"), "frame: the fix `as` stands in for is not a mark");
+near(mk("b").nm, Math.hypot(12 * Math.sin(Math.PI / 3) + 22 * Math.sin(Math.PI / 18), 12 * Math.cos(Math.PI / 3) + 22 * Math.cos(Math.PI / 18)), 1e-9, "frame: 010° 22 from the 060° 12 station sums");
+const st = FF.stations[0], tm = h => E.toUTC("1945-04-06", h, "I");
+near(E.stationAt(st, tm("1240")).x, st.x, 1e-9, "station: on it before `until`");
+near(E.stationAt(st, tm("1310")).x, st.x / 2, 1e-9, "station: halfway in at half the time to `rejoined`");
+
 // A front's side: the 12th Army Group's front of 7 March 1945 runs south down the Rhine with the enemy on its left (east,
 // in lon/lat with north up): Bonn's east bank is the enemy's, Euskirchen (the US First Army's) the map's own
 const front = [[[6.98, 50.80], [7.02, 50.70], [7.05, 50.62]]];
@@ -303,5 +318,22 @@ near(tin3a.targets[0].course, 280, 0.01, "relative: a port track and a left gyro
 const spread = E.attackSheet([{ time: "0100", target_speed: "8", target_range: "1500", track: "90S", gyro: "2R" }, { time: "0100", target_speed: "8", target_range: "1500", track: "92S", gyro: "0" }]);
 ok(spread.targets.length === 1, "relative: a spread at different gyros, one target");
 ok(!E.attackSheet([{ time: "0100", target_speed: "8", target_range: "1500", gyro: "0" }]).relative, "relative: not without a typed track angle");
+
+// An attack fitted to an AA action form (Haynsworth's, action report enclosure (C), p. 20): the flight takes the form's
+// twenty seconds, starts at its first shot's bearing and range, ends from its last shot's bearing, and is farthest aft
+// about the 1,000 yards the war diary gives the bomb; she swings first to port and reverses as the plane's turn begins
+const hayA = { recorded: { course: { value: 20 }, speed_kn: { value: 25 }, first_shot_rel: { value: 40 }, first_shot_yd: { value: 1500 },
+  last_shot_rel: { value: 130 }, firing_s: { value: 20 }, approach_kn: { value: 280 }, turn: { value: "right" }, swing: { value: "port" }, bomb_yd: { value: 1000 } },
+  assumed: { swing_rate_dps: { value: 1.6 }, reverse_at: { value: "plane-turn" }, path: { value: "straight-turn-straight" }, bomb_at: { value: "farthest-aft" } } };
+const fit = E.attackFit(hayA);
+near(fit.tEnd, 20, 0.1, "attack: the flight takes the form's 20 s");
+near(fit.plane(0).r, 1500, 1, "attack: first shot at 1,500 yd");
+near(fit.plane(0).rb, 40, 0.5, "attack: first shot 040 relative");
+near(fit.rbIn, 130, 2, "attack: in from 130 relative");
+near(fit.bomb.r, 1000, 30, "attack: farthest aft about 1,000 yd");
+ok(fit.bomb.rb > 90 && fit.bomb.rb < 180, "attack: the bomb on her starboard quarter side");
+near(fit.tRev, fit.tTurn, 0.06, "attack: her swing reverses as the plane's turn begins");
+ok(fit.headAt(fit.tRev) < 20 && fit.headAt(fit.tEnd) > fit.headAt(fit.tRev), "attack: to port first, then to starboard");
+ok(fit.bank > 45 && fit.bank < 85, "attack: a steep bank, short of vertical");
 
 process.exit(failed ? 1 : 0);
