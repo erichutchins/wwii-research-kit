@@ -21,6 +21,7 @@
 #import "templates/covers.typ": *
 #import "components/note.typ": note, source-line, note-counter, section-sources, endnotes, part-notes
 #import "components/other-side.typ": other-side, other-side-source
+#import "components/info-box.typ": info-box, info-figures
 #import "components/call-to-action.typ": see-it-move, cta-mark
 #import "templates/grid.typ": on-grid, part-title, grids, note-reach, end-mark
 #import "templates/running-text.typ": running-text, across, across-all, balance, ship-line, map-frame

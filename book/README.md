@@ -198,6 +198,13 @@ after it, restarts the notes as the full opener does, and leaves the page its ru
 chapters of a section, which would otherwise each leave the page before them partly empty; `tests/test_column_opener.py`
 checks it.
 
+**Boxes.** `info-box(title, kind: "wider" | "machine" | "unit" | "other", label: auto)[...]` sets a short aside in
+the running text: a rule down its left, the eyebrow (*The wider war*, *The machine*, *The unit*, *The other side*, or
+`label`), the title, then the body at 8.4 pt on its own line, off the 13 pt grid. A wider-war box gives the official
+histories' view of the campaign round a unit; a machine box a weapon's or vehicle's figures from its manual, which
+`info-figures(([Weight], [...]), ...)` sets as a two-column list; an other-side box takes the other side's ink.
+Every sentence in it is cited like the text's.
+
 **Notes.** On the grid a note is numbered in the text and set in the outer column beside its call. `on-grid.with(notes:
 "end")` (or `--input notes=end` to the build, which overrides it) gives the column up: the text's two columns run across
 the whole live area (252 pt each, gutter 18 pt; the margins, folios and running heads as before), the calls stay, and
