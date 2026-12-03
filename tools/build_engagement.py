@@ -92,10 +92,24 @@ APPROACH_DAYS = 7   # a unit's stations this many days before the window are dra
 MAX_BOATS = 3   # the page's three categorical colours are checked for three boats; check again before a fourth
 
 FM = {"title", "short", "eyebrow", "theater", "clock", "window", "participants", "places", "against", "steps", "views",
-      "relief", "roads", "fronts"}
+      "relief", "roads", "fronts", "formation"}
 STEP = {"view", "when"}      # a step's framing and its words; its time and entries come from events.yml
 VIEW = {"name", "box"}       # a named framing of the map
-PART = {"id", "name", "of", "kind", "sil", "hull", "co", "track", "convoy", "unit", "basis", "note"}
+# the formation figure (site/panels/formation.js): a frame centred on a group, drawn from the bearings and ranges the
+# records give (positions.csv `from`/`brg`/`nm` chained to `centre`), not from the ships' own fixes
+FORMATION = {"centre", "name", "span", "core", "stations", "as", "note"}
+FORMATION_STATION = {"at", "until", "rejoined", "note"}
+# decisions.yml: a choice the records show made, beside what the fleet's bulletins advised (records/SCHEMA.md)
+DECISION = {"id", "at", "actor", "title", "did", "advice", "verdict", "verdict_words"}
+VERDICTS = {"matched", "differed", "unclear"}
+ADVICE_AS = {"then", "later"}
+# attack.yml: one air attack on a ship from her AA action form; what Engage.attackFit needs, recorded or assumed
+ATTACK = {"ship", "plane", "escort", "first_shot", "hit", "recorded", "assumed", "note"}
+ATTACK_RECORDED = {"course", "speed_kn", "first_shot_rel", "first_shot_yd", "first_shot_ft", "last_shot_rel", "firing_s",
+                   "tracking_s", "first_hits_s", "approach_kn", "approach_ft", "turn", "swing", "bomb_yd", "cloud_ft"}
+ATTACK_NEEDS = {"course", "speed_kn", "first_shot_rel", "first_shot_yd", "last_shot_rel", "firing_s", "approach_kn", "turn", "swing"}
+ATTACK_ASSUMED = {"swing_rate_dps": None, "reverse_at": {"plane-turn"}, "path": {"straight-turn-straight"}, "bomb_at": {"farthest-aft"}}
+PART = {"id", "name", "of", "kind", "sil", "hull", "co", "track", "context", "convoy", "unit", "basis", "note"}
 EVENT = {"at", "placed", "of", "actor", "kind", "to", "from", "title", "words", "original", "lang", "translation", "source",
          "ref", "pos", "step", "basis", "note"}
 CLAIM = {"question", "answer", "weight", "source", "ref", "note"}
@@ -491,6 +505,8 @@ class Build:
                     p["alias"] = y["dir"].name
                 except SystemExit as e:
                     self.bad(w, str(e))
+            if "context" in p and (p["context"] is not True or not p.get("track")):
+                self.bad(w, "`context: true` goes on a participant with a `track`")
             if p.get("basis") and p["basis"] not in BASIS:
                 self.bad(w, f"basis {p['basis']!r} is not one of {', '.join(sorted(BASIS))}")
             if p.get("unit") and p["unit"] not in ARMY_UNITS:
@@ -519,7 +535,9 @@ class Build:
         own = sorted({p["of"] for p in parts if p["followed"] and p.get("of") and not p["opposed"]})
         # our side's ships and boats with a track take the page's categorical colours, in order (colour follows the boat);
         # the other side's (an escort followed through her own diary) is drawn in its side's ink, as every opposed mark is
-        coloured = [p for p in parts if p.get("track") and not p["opposed"]]
+        # a ship followed for context (`context: true`: the rest of a task group around the subject) is drawn in her
+        # side's ink too, so a group of any size can move on the map without a fourth hue
+        coloured = [p for p in parts if p.get("track") and not p["opposed"] and not p.get("context")]
         if len(coloured) > MAX_BOATS:
             self.bad(where, f"{len(coloured)} tracks; the page's colours are checked for {MAX_BOATS}: split it or check a fourth")
         for i, b in enumerate(coloured, 1):
@@ -600,6 +618,7 @@ class Build:
         relief = self.relief(fm.get("relief"), where)
         roads = self.roads(fm.get("roads"), where)
         fronts = [f for f in (self.front(n, where, parts) for n in (fm.get("fronts") or [])) if f]
+        formation = self.formation(fm.get("formation"), positions, parts, fm.get("clock") or "", where)
         if [f["date"] for f in fronts] != sorted(f["date"] for f in fronts):
             self.bad(where, "`fronts` must be in date order")
 
@@ -709,6 +728,8 @@ class Build:
                 self.bad(w, f"weight {c.get('weight')!r} is not one of {', '.join(sorted(WEIGHTS))}")
             claims.append(self.tagged({**c, "cite": self.cite(c.get("ref"), w)}))
 
+        decisions = self.decisions(d, fm.get("clock") or "")
+        attack = self.attack(d, ids, fm.get("clock") or "")
         conv = {p["convoy"]: convoys[p["convoy"]] for p in parts if p.get("convoy") in convoys}
         return {"id": d.name, **{k: fm.get(k, "") for k in ("title", "short", "eyebrow", "theater", "clock")},
                 "window": {"from": iso(start), "to": iso(end)} if start else None, "gmt": bool(start),
@@ -716,7 +737,8 @@ class Build:
                 "places": fm.get("places") or [], "sections": secs, "cites": cites, "box": box,
                 "steps": steps, "relief": relief, "roads": roads, "fronts": fronts, "stations": stations,
                 "tracks": tracks, "dives": dives, "water": water, "fixes": fixes, "events": events, "claims": claims, "pairs": moments,
-                "positions": list(positions.values()), **({"routes": routes + reckoned} if routes or reckoned else {}), **({"rings": rings} if rings else {}), "convoys": conv, "sheets": sheets}
+                "positions": list(positions.values()), **({"formation": formation} if formation else {}), **({"routes": routes + reckoned} if routes or reckoned else {}), **({"rings": rings} if rings else {}),
+                **({"decisions": decisions} if decisions else {}), **({"attack": attack} if attack else {}), "convoys": conv, "sheets": sheets}
 
     # ------------------------------------------------------------------ the story's steps and the map's base
     @staticmethod
@@ -727,6 +749,162 @@ class Build:
             return all(isinstance(v, (int, float)) for v in (w, s, e, n)) and w < e and s < n
         except (TypeError, ValueError):
             return False
+
+    def formation(self, fm, positions, parts, clock, where):
+        """`formation`: the frame the formation figure is drawn in. `centre` (a position id: the group's centre the records
+        give bearings from), `name`, `span` ({from, to}: 'YYYY-MM-DD HHMM'), `core` ({nm, label}: the heavy ships' circle,
+        its size assumed), `stations` (participant id -> {at: a station position, until, rejoined: times}), `as` (position id
+        -> the in-frame position it stands for, where a record gives a bearing from a ship's own fix: Haynsworth's noon fix
+        stands for her station), `note`. Checked here; the frame itself is computed on the page (Engage.frame)."""
+        if fm is None:
+            return None
+        w = f"{where} formation"
+        if not isinstance(fm, dict):
+            self.bad(w, "`formation` is a mapping (centre, name, span, core, stations, as, note)")
+            return None
+        for k in set(fm) - FORMATION:
+            self.bad(w, f"unknown field {k!r} (known: {', '.join(sorted(FORMATION))})")
+        ids = {p["id"] for p in parts}
+
+        def pos(pid, what):
+            if pid not in positions:
+                self.bad(w, f"{what} {pid!r} is not a position in positions.csv")
+                return False
+            return True
+
+        def t(v, what):
+            if v in (None, ""):
+                return ""
+            _, u, _ = self.when(f"{v}", clock, f"{w} {what}")
+            if u is None:
+                self.bad(w, f"{what} {v!r} is not 'YYYY-MM-DD HHMM'")
+                return ""
+            return iso(u)
+        pos(fm.get("centre"), "centre")
+        span = fm.get("span") or {}
+        out = {"centre": str(fm.get("centre") or ""), "name": str(fm.get("name") or ""), "note": str(fm.get("note") or "").strip(),
+               "span": {"from": t(span.get("from"), "span.from"), "to": t(span.get("to"), "span.to")}}
+        if not (out["span"]["from"] and out["span"]["to"]):
+            self.bad(w, "`span` needs `from` and `to` ('YYYY-MM-DD HHMM')")
+        core = fm.get("core") or {}
+        if core and (num(core.get("nm")) is None or set(core) - {"nm", "label"}):
+            self.bad(w, "`core` is {nm, label}")
+        out["core"] = {"nm": num(core.get("nm")) or 0, "label": str(core.get("label") or "")} if core else None
+        out["stations"] = {}
+        for pid, st in (fm.get("stations") or {}).items():
+            if pid not in ids:
+                self.bad(w, f"station for {pid!r}, which is not a participant")
+            if not isinstance(st, dict) or set(st) - FORMATION_STATION:
+                self.bad(w, f"station {pid!r} is {{{', '.join(sorted(FORMATION_STATION))}}}")
+                continue
+            pos(st.get("at"), f"station {pid}'s `at`")
+            out["stations"][pid] = {"at": str(st.get("at")), "until": t(st.get("until"), f"{pid}.until"),
+                                    "rejoined": t(st.get("rejoined"), f"{pid}.rejoined"), "note": str(st.get("note") or "")}
+        out["as"] = {}
+        for a, b in (fm.get("as") or {}).items():
+            if pos(a, "`as`") and pos(b, "`as` target"):
+                out["as"][str(a)] = str(b)
+        return out
+
+    def decisions(self, d, clock):
+        """decisions.yml -> the choices, in time order, each with its record's citation and the bulletins' (SCHEMA.md)."""
+        path = d / "decisions.yml"
+        if not path.exists():
+            return []
+        out, seen = [], set()
+        for i, dc in enumerate(records.load_yaml(path) or [], 1):
+            w = f"{rel(path)} #{i} ({dc.get('id') if isinstance(dc, dict) else '?'})"
+            if not isinstance(dc, dict):
+                self.bad(w, "a decision is a mapping (id, at, actor, title, did, advice, verdict, verdict_words)")
+                continue
+            for k in set(dc) - DECISION:
+                self.bad(w, f"unknown field {k!r} (known: {', '.join(sorted(DECISION))})")
+            if not dc.get("id") or dc["id"] in seen:
+                self.bad(w, "every decision has an `id` of its own")
+            seen.add(dc.get("id"))
+            local, u, key = self.when(f"{dc.get('at') or ''}", clock, w)
+            if u is None:
+                self.bad(w, f"`at` {dc.get('at')!r} is not 'YYYY-MM-DD HHMM'")
+            did = dc.get("did") or {}
+            if not isinstance(did, dict) or not did.get("words") or set(did) - {"words", "source", "ref"}:
+                self.bad(w, "`did` is {words, source, ref}")
+                did = {}
+            advice = []
+            for j, a in enumerate(dc.get("advice") or [], 1):
+                if not isinstance(a, dict) or a.get("as") not in ADVICE_AS or not a.get("words") or set(a) - {"as", "words", "ref"}:
+                    self.bad(f"{w} advice #{j}", f"advice is {{as: {' or '.join(sorted(ADVICE_AS))}, words, ref}}")
+                    continue
+                advice.append({"as": a["as"], "words": str(a["words"]).strip(), "cite": self.cite(a.get("ref"), f"{w} advice #{j}")})
+            if not advice:
+                self.bad(w, "a decision is set beside at least one bulletin's `advice`")
+            if dc.get("verdict") not in VERDICTS:
+                self.bad(w, f"verdict {dc.get('verdict')!r} is not one of {', '.join(sorted(VERDICTS))}")
+            out.append({"id": str(dc.get("id") or ""), "at": local, "utc": iso(u) if u else "", "key": key,
+                        "actor": str(dc.get("actor") or ""), "title": str(dc.get("title") or ""),
+                        "did": {"words": str(did.get("words") or "").strip(), "source": str(did.get("source") or ""),
+                                "cite": self.cite(did.get("ref"), f"{w} did")} if did else None,
+                        "advice": advice, "verdict": dc.get("verdict") or "", "verdict_words": str(dc.get("verdict_words") or "").strip()})
+        if [x["key"] for x in out] != sorted(x["key"] for x in out):
+            self.bad(rel(path), "decisions are in time order")
+        for x in out:
+            x.pop("key")
+        return out
+
+    def attack(self, d, ids, clock):
+        """attack.yml -> one air attack on a ship, the AA action form's values each cited and the fit's assumptions each
+        with its basis (SCHEMA.md); the path itself is fitted on the page (Engage.attackFit)."""
+        path = d / "attack.yml"
+        if not path.exists():
+            return None
+        a, w = records.load_yaml(path) or {}, rel(path)
+        if not isinstance(a, dict):
+            self.bad(w, "attack.yml is a mapping (ship, plane, escort, first_shot, hit, recorded, assumed, note)")
+            return None
+        for k in set(a) - ATTACK:
+            self.bad(w, f"unknown field {k!r} (known: {', '.join(sorted(ATTACK))})")
+        if a.get("ship") not in ids:
+            self.bad(w, f"ship {a.get('ship')!r} is not a participant")
+        for k in ("plane", "escort"):
+            if a.get(k) and a[k] not in SIL["aircraft"]:
+                self.bad(w, f"{k} {a[k]!r} is not an aircraft in silhouettes.yml")
+        out = {"ship": str(a.get("ship") or ""), "plane": str(a.get("plane") or ""), "escort": str(a.get("escort") or ""),
+               "note": str(a.get("note") or "").strip(), "recorded": {}, "assumed": {}}
+        for k in ("first_shot", "hit"):
+            _, u, _ = self.when(f"{a.get(k) or ''}", clock, f"{w} {k}")
+            if u is None:
+                self.bad(w, f"`{k}` {a.get(k)!r} is not 'YYYY-MM-DD HHMM'")
+            out[k] = iso(u) if u else ""
+        rec = a.get("recorded") or {}
+        for k, v in rec.items():
+            if k not in ATTACK_RECORDED:
+                self.bad(w, f"recorded {k!r} is not one of {', '.join(sorted(ATTACK_RECORDED))}")
+                continue
+            if not isinstance(v, dict) or set(v) - {"value", "source", "ref"} or v.get("value") in (None, ""):
+                self.bad(w, f"recorded {k} is {{value, source, ref}}")
+                continue
+            out["recorded"][k] = {"value": v["value"], "source": str(v.get("source") or ""), "cite": self.cite(v.get("ref"), f"{w} recorded {k}")}
+        for k in sorted(ATTACK_NEEDS - set(out["recorded"])):
+            self.bad(w, f"recorded {k} is needed for the fit")
+        if (out["recorded"].get("turn") or {}).get("value") not in (None, "right", "left"):
+            self.bad(w, "recorded turn is `right` or `left`")
+        if (out["recorded"].get("swing") or {}).get("value") not in (None, "port", "starboard"):
+            self.bad(w, "recorded swing is `port` or `starboard`")
+        for k, v in (a.get("assumed") or {}).items():
+            if k not in ATTACK_ASSUMED:
+                self.bad(w, f"assumed {k!r} is not one of {', '.join(sorted(ATTACK_ASSUMED))}")
+                continue
+            if not isinstance(v, dict) or set(v) - {"value", "basis"} or not v.get("basis"):
+                self.bad(w, f"assumed {k} is {{value, basis}}: an assumption says why")
+                continue
+            allowed = ATTACK_ASSUMED[k]
+            if allowed and v.get("value") not in allowed:
+                self.bad(w, f"assumed {k} is one of {', '.join(sorted(allowed))}")
+            elif not allowed and num(v.get("value")) is None:
+                self.bad(w, f"assumed {k} is a number")
+            out["assumed"][k] = {"value": v.get("value"), "basis": str(v["basis"]).strip()}
+        for k in sorted(set(ATTACK_ASSUMED) - set(out["assumed"])):
+            self.bad(w, f"assumed {k} is needed for the fit")
+        return out
 
     def views(self, fm_views, where):
         """`views`: name -> {name: words, box: [[w, s], [e, n]]}, the map's framings the steps name."""
@@ -932,7 +1110,9 @@ class Build:
             self.bad(where, "a route needs `points`, `from` and `to`, or `to` with `course` and `drawn_km`")
         if len(pts) < 2 or any(q is None for q in pts):
             return None
+        ids = [q for q in rt.get("points") or [] if isinstance(q, str)]
         return {"id": str(rt.get("id") or ""), "label": str(rt.get("label") or ""), "of": rt.get("of") or "",
+                **({"ids": ids} if ids and len(ids) == len(rt["points"]) else {}),
                 **({"actor": str(rt["actor"])} if rt.get("actor") else {}), "by": rt.get("by"), "basis": rt.get("basis"), "arrow": bool(rt.get("arrow", True)), "time": str(rt.get("time") or ""),
                 "points": [[round(x, 4), round(y, 4)] for x, y in pts], "resolved": how,
                 "source": str(rt.get("source") or ""), "note": str(rt.get("note") or "").strip(), "cite": self.cite(rt.get("ref"), where)}
@@ -1091,7 +1271,7 @@ class Build:
         return out
 
     def depths(self, p, start, end):
-        """A boat's depth log, where transcribed: depth charges, passing depths, and orders of 300 ft or more."""
+        """A boat's depth log, where transcribed: depth charges, aircraft bombs, passing depths, and orders of 300 ft or more."""
         path = patrol_dir(p["track"]) / "depths.csv"
         out = []
         for r in csv.DictReader(open(path, encoding="utf-8")) if path.exists() else []:
@@ -1102,12 +1282,13 @@ class Build:
             # a row that counts charges is the counter-attack, whatever the depth it also logs (BANG's 80 of 19 September
             # are typed on her depth order's row)
             counted = bool(r["charges"]) and r["event"] in ("depth", "passing")
-            if start <= t <= end and (r["event"] in ("charges", "passing") or deep):
-                title = {"charges": "Depth charges", "passing": f"Passing {r['depth_ft']} ft", "depth": f"Ordered {r['depth_ft']} ft"}[r["event"]]
+            if start <= t <= end and (r["event"] in ("charges", "bombs", "passing") or deep):
+                title = {"charges": "Depth charges", "bombs": "Bombs", "passing": f"Passing {r['depth_ft']} ft",
+                         "depth": f"Ordered {r['depth_ft']} ft"}[r["event"]]
                 if counted and r["event"] == "depth":
                     title = f"Depth charges, at {r['depth_ft']} ft"
                 out.append({"origin": "depths", "of": p.get("of", ""), "actor": p["id"],
-                            "kind": "depth_charge" if r["event"] == "charges" or counted else "status",
+                            "kind": "air_attack" if r["event"] == "bombs" else "depth_charge" if r["event"] == "charges" or counted else "status",
                             "title": title + (f" ({r['charges']})" if r["charges"] else ""), "words": r["quote"],
                             "local": f"{r['date']} {r['time']} {r['zone']}", "utc": iso(t), "key": iso(t),
                             "cite": self.cite(r["page"], f"{p['track']} depths {r['date']} {r['time']}")})

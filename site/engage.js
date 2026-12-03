@@ -11,6 +11,15 @@
 //   Engage.nm(a, b)                   great-circle distance in nautical miles between [lon, lat] points
 //   Engage.posAt(pts, ms)             [lon, lat] along a track of {utc, lon, lat}, straight between fixes, never beyond
 //                                     the first or last fix (null outside them)
+//   Engage.frame(D)                   the formation figure's frame (the build's `formation`): every position whose
+//                                     bearing-and-range chain reaches the centre, as {x, y} nm east and north of it, with
+//                                     its time; the pickets' stations with their spans; the routes drawn through such
+//                                     positions, with times; nothing from a ship's own fix but where `as` names it
+//   Engage.attackFit(A)               an air attack on a ship from her AA action form (the build's `attack`): the plane's
+//                                     path and the ship's, second by second from the first shot, fitted to the form's
+//                                     bearings, range, speed and time; {ship(t), plane(t), tTurn, tBomb, tEnd, bomb, ...}
+//   Engage.fixScatter(D, ms)          each tracked ship's own fix at that moment (the pickets left out), nm east and
+//                                     north of the centre's position, and the farthest two apart: how far the ships' own reckonings disagree
 //   Engage.observedPath(points)       a convoy's path from where it was seen (other boats' contacts, the Japanese
 //                                     record's positions): sorted, one point per minute
 //   Engage.closing(track, path, n)    [{ms, nm}] from a boat's track to the convoy's path, only while both are known
@@ -435,7 +444,7 @@ const Engage = (() => {
     let slot = 1;
     subjects.forEach(c => {
       let n = c.participant.colour;
-      if (!n) { while (used.has(slot)) slot++; n = slot <= 3 ? slot++ : null; }
+      if (!n && !c.participant.context) { while (used.has(slot)) slot++; n = slot <= 3 ? slot++ : null; }
       c.colour = n ? `var(--c${n})` : "var(--ink)";
     });
     const others = all.filter(c => !subjects.includes(c)).sort((a, b) => a.first - b.first);
@@ -493,6 +502,152 @@ const Engage = (() => {
   // The minutes and nautical miles between two placed records, as tools/check_crossrefs.py prints them: `b` after `a` is
   // positive; a value either lacks (no time, no position) is null. Each is {utc, lat, lon}.
   const placed = x => !!x && x.lat != null && x.lon != null;
+  // The formation figure's frame: positions placed only by what a record gives as a bearing and range, chained to the
+  // centre (positions.csv `from`/`brg`/`nm`), summed on the flat (a few tens of miles: the error is a fraction of a
+  // mile). A position named in `as` stands for another in the frame (a bearing a ship gave from her own fix, taken from
+  // her station); it marks the mark `assumed`, as does any assumed basis along its chain.
+  function frame(D) {
+    const F = D.formation;
+    if (!F) return null;
+    const byId = Object.fromEntries((D.positions || []).map(p => [p.id, p]));
+    const ms = p => p && p.date && p.time && /^\d{4}$/.test(p.time) ? toUTC(p.date, p.time, D.clock) : null;
+    const memo = {};
+    function vec(id, seen = new Set()) {
+      if (id in memo) return memo[id];
+      if (seen.has(id)) return null;
+      seen.add(id);
+      let v = null;
+      if (id === F.centre) v = { x: 0, y: 0, assumed: false };
+      else if (F.as && F.as[id]) { const b = vec(F.as[id], seen); v = b && { ...b, assumed: true }; }
+      else {
+        const p = byId[id], b = p && p.from ? vec(p.from, seen) : null, brg = p ? parseFloat(p.brg) : NaN, n = p ? parseFloat(p.nm) : NaN;
+        if (b && Number.isFinite(brg) && Number.isFinite(n)) {
+          const a = brg * Math.PI / 180;
+          v = { x: b.x + n * Math.sin(a), y: b.y + n * Math.cos(a), assumed: b.assumed || p.basis === "assumed" || p.basis === "derived" };
+        }
+      }
+      memo[id] = v;
+      return v;
+    }
+    const polar = v => ({ ...v, nm: Math.hypot(v.x, v.y), brg: (Math.atan2(v.x, v.y) * 180 / Math.PI + 360) % 360 });
+    const stationIds = new Set(Object.values(F.stations || {}).map(s => s.at));
+    // a ship's own fix that `as` places in the frame lends its bearing to another mark, and is not a mark itself
+    const marks = (D.positions || []).filter(p => p.id !== F.centre && !stationIds.has(p.id) && !(F.as && F.as[p.id] && p.kind === "fix") && vec(p.id))
+      .map(p => ({ id: p.id, label: p.label, kind: p.kind, of: p.of, opposed: p.opposed, basis: p.basis, note: p.note, cite: p.cite,
+                   ms: ms(p) ?? (F.as && F.as[p.id] ? ms(byId[p.id]) : null), ...polar(vec(p.id)) }))
+      .filter(m => m.ms != null);
+    const parts = Object.fromEntries((D.participants || []).map(p => [p.id, p]));
+    const stations = Object.entries(F.stations || {}).filter(([, s]) => vec(s.at)).map(([pid, s]) => ({
+      participant: pid, name: parts[pid] ? parts[pid].name : pid, at: s.at, label: (byId[s.at] || {}).label, cite: (byId[s.at] || {}).cite,
+      until: s.until ? T(s.until) : null, rejoined: s.rejoined ? T(s.rejoined) : null, note: s.note, ...polar(vec(s.at)) }));
+    const routes = (D.routes || []).filter(r => r.ids && r.ids.every(id => vec(id)))
+      .map(r => ({ id: r.id, label: r.label, actor: r.actor, of: r.of, opposed: r.opposed, basis: r.basis, cite: r.cite,
+                   pts: r.ids.map(id => ({ id, ms: id === F.centre ? null : ms(byId[id]), ...polar(vec(id)) })) }));
+    return { centre: F.centre, name: F.name, note: F.note, core: F.core, from: T(F.span.from), to: T(F.span.to), marks, stations, routes };
+  }
+  // A station's place at a moment: on it until `until`, then straight in to the centre by `rejoined` (assumed), then null
+  function stationAt(st, t) {
+    if (st.until == null || t <= st.until) return { x: st.x, y: st.y, on: true };
+    if (st.rejoined != null && t < st.rejoined) { const f = (t - st.until) / (st.rejoined - st.until); return { x: st.x * (1 - f), y: st.y * (1 - f), on: false }; }
+    return st.rejoined != null ? { x: 0, y: 0, on: false } : null;
+  }
+  // A route through the frame at a moment: straight between its timed points (an untimed point, the centre a vector
+  // leaves from, takes the next point's time), null outside them
+  function routeAt(r, t) {
+    const pts = r.pts.map((p, i) => ({ ...p, ms: p.ms ?? (r.pts.slice(i + 1).find(q => q.ms != null) || {}).ms })).filter(p => p.ms != null);
+    if (pts.length < 2 || t < pts[0].ms || t > pts[pts.length - 1].ms) return null;
+    for (let i = 0; i < pts.length - 1; i++) if (t <= pts[i + 1].ms) {
+      const f = (t - pts[i].ms) / ((pts[i + 1].ms - pts[i].ms) || 1);
+      return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * f, y: pts[i].y + (pts[i + 1].y - pts[i].y) * f };
+    }
+    return null;
+  }
+  // Each tracked ship's own fix at a moment (a fix within a minute of it), nm east and north of the centre's own position
+  function fixScatter(D, t) {
+    const F = D.formation, c = F && (D.positions || []).find(p => p.id === F.centre);
+    if (!c || c.lat == null) return null;
+    const k = Math.cos(c.lat * Math.PI / 180);
+    // the ships of the formation itself: a picket is 12 miles out by her orders, not by a disagreement
+    const ships = (D.participants || []).filter(p => !(F.stations || {})[p.id]).map(p => {
+      const f = ((D.tracks || {})[p.id] || []).find(q => Math.abs(T(q.utc) - t) < 60e3);
+      return f ? { id: p.id, name: p.name, x: (f.lon - c.lon) * 60 * k, y: (f.lat - c.lat) * 60, cite: f.cite } : null;
+    }).filter(Boolean);
+    let far = null;
+    ships.forEach((a, i) => ships.slice(i + 1).forEach(b => { const d = Math.hypot(a.x - b.x, a.y - b.y); if (!far || d > far.nm) far = { a: a.id, b: b.id, nm: d }; }));
+    return { ships, far };
+  }
+  // An air attack on a ship, fitted to her AA action form (the build's `attack`; records/SCHEMA.md). Yards and seconds
+  // from the first shot, x east and y north of where the ship was then. The ship holds her speed and swings first to
+  // the side the form gives at the assumed rate, reversing when the plane's turn in begins. The plane holds the approach
+  // speed: from the first shot's bearing and range it runs straight for `run` yards, turns at radius `radius` until it
+  // points at where the ship will be at `firing_s`, and runs in. The run, the radius and its heading at the first shot
+  // are fitted, the widest turn that fits preferred, so that the flight takes the form's first-to-last-shot time, its bearing two seconds out is the last
+  // shot's, and its farthest point aft (where the form's sketch drops the bomb) is `bomb_yd` out.
+  const YD_KN = 2025.37 / 3600;   // yards a second at one knot
+  function attackFit(A) {
+    const rec = k => (A.recorded[k] || {}).value, ass = k => (A.assumed[k] || {}).value;
+    const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI, n360 = a => ((a % 360) + 360) % 360;
+    const course = +rec("course"), vs = +rec("speed_kn") * YD_KN, rate = +ass("swing_rate_dps") || 0;
+    const first = rec("swing") === "starboard" ? 1 : -1, side = rec("turn") === "left" ? -1 : 1;
+    const vj = +rec("approach_kn") * YD_KN, T = +rec("firing_s"), r0 = +rec("first_shot_yd"), b0 = +rec("first_shot_rel");
+    const last = +rec("last_shot_rel"), bombYd = +rec("bomb_yd") || null, dt = 0.05;
+    // the ship, tabulated every dt for a given reversal time
+    function shipTable(tRev) {
+      const tab = [{ x: 0, y: 0, h: course }];
+      for (let i = 1; i * dt <= T + 4 + 1e-9; i++) {
+        const p = tab[i - 1], u = (i - 1) * dt, h = p.h + (u < tRev ? first : -first) * rate * dt;
+        tab.push({ x: p.x + Math.sin(rad(p.h)) * vs * dt, y: p.y + Math.cos(rad(p.h)) * vs * dt, h });
+      }
+      return t => { const i = Math.max(0, Math.min(tab.length - 1, Math.round(t / dt))); return tab[i]; };
+    }
+    const start = [Math.sin(rad(course + b0)) * r0, Math.cos(rad(course + b0)) * r0];
+    function fly(ship, h0, run, radius, keep = true) {
+      const aim = ship(T), turn = deg(vj / radius) * dt * side;
+      let p = start.slice(), h = course + h0, t = 0, tTurn = null, tOut = null;
+      const path = [{ t, x: p[0], y: p[1], h }];
+      const step = () => { p = [p[0] + Math.sin(rad(h)) * vj * dt, p[1] + Math.cos(rad(h)) * vj * dt]; t += dt; if (keep) path.push({ t, x: p[0], y: p[1], h }); };
+      while (t < run / vj - 1e-9) step();
+      tTurn = t;
+      for (let n = 0; n < 2000; n++) {
+        const want = deg(Math.atan2(aim.x - p[0], aim.y - p[1])), off = n360((want - h) * side);
+        if (off < Math.abs(turn) * 1.01 || off > 350) break;
+        h += turn; step();
+      }
+      tOut = t;
+      const d = Math.hypot(aim.x - p[0], aim.y - p[1]);
+      h = deg(Math.atan2(aim.x - p[0], aim.y - p[1]));
+      while (t < tOut + d / vj - dt / 2) step();
+      return { path, tTurn, tOut, tEnd: tOut + d / vj, h0, run, radius };
+    }
+    const rel = (ship, q) => { const s = ship(q.t), dx = q.x - s.x, dy = q.y - s.y; return { r: Math.hypot(dx, dy), rb: n360(deg(Math.atan2(dx, dy)) - s.h), along: Math.hypot(dx, dy) * Math.cos(Math.atan2(dx, dy) - rad(s.h)) }; };
+    function score(ship, f) {
+      const q = f.path[Math.max(0, f.path.length - 1 - Math.round(2 / dt))], rbIn = rel(ship, q).rb;
+      let aft = null; f.path.forEach(x => { if (x.t > f.tOut) return; const r = rel(ship, x); if (!aft || r.along < aft.along) aft = { ...x, ...r }; });
+      const e = ((f.tEnd - T) / 0.5) ** 2 + ((((rbIn - last) % 360) + 540) % 360 - 180) ** 2 / 9 + (bombYd ? ((aft.r - bombYd) / 50) ** 2 : 0)
+        + (300 / f.radius) ** 2;   // of the paths that fit, the widest turn: the gentlest bank that meets the record
+      return { e, rbIn, aft };
+    }
+    // for a heading and a run, the radius that makes the flight take the form's time (wider is longer), or null. The
+    // ship's swing reverses as the turn begins, at the end of the run
+    function timed(h0, run) {
+      const ship = shipTable(run / vj);
+      let lo = 200, hi = 3000;
+      if (fly(ship, h0, run, lo, false).tEnd > T || fly(ship, h0, run, hi, false).tEnd < T) return null;
+      for (let n = 0; n < 12; n++) { const m = (lo + hi) / 2; if (fly(ship, h0, run, m, false).tEnd > T) hi = m; else lo = m; }
+      return { ship, f: fly(ship, h0, run, (lo + hi) / 2) };
+    }
+    let best = null;
+    const tryOne = (h0, run) => { if (run < 0) return; const c = timed(h0, run); if (!c) return; const s = score(c.ship, c.f); if (!best || s.e < best.s.e) best = { ...c, s }; };
+    for (let h0 = 110; h0 <= 210; h0 += 10) for (let run = 0; run <= 1800; run += 150) tryOne(h0, run);
+    for (let m = 5, n = 0; n < 5; m /= 2, n++) { const c = best.f; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) tryOne(c.h0 + i * m, c.run + j * m * 15); }
+    const ship = best.ship, tRev = best.f.tTurn;
+    const f = best.f, path = f.path;
+    const plane = t => { const i = Math.max(0, Math.min(path.length - 1, Math.round(t / dt))); return { ...path[i], ...rel(ship, path[i]) }; };
+    const g = 9.80665, vms = +rec("approach_kn") * 0.514444, rm = f.radius * 0.9144;
+    return { ship, plane, tRev, tTurn: f.tTurn, tOut: f.tOut, tEnd: f.tEnd, tBomb: best.s.aft.t, bomb: { x: best.s.aft.x, y: best.s.aft.y, r: best.s.aft.r, rb: best.s.aft.rb },
+             h0: f.h0, run: f.run, radius: f.radius, bank: deg(Math.atan(vms * vms / (g * rm))), rbIn: best.s.rbIn,
+             start: { x: start[0], y: start[1] }, headAt: t => n360(ship(t).h) };
+  }
   function apart(a, b) {
     const ta = a && a.utc ? T(a.utc) : null, tb = b && b.utc ? T(b.utc) : null;
     return { minutes: ta != null && tb != null ? Math.round((tb - ta) / 60000) : null,
@@ -651,6 +806,6 @@ const Engage = (() => {
   return { peakPressure, seaPressure, DC_SETTINGS, HULL_CURVES, hullRange, frontSide, zoneHours, toUTC, T, coord, offset, nm, posAt, observedPath, closing, fireControl, apparentSize, sky, localNoon, light, story, hhmm, day,
            gyroOf, coursesOf, offsetOf, firingTimes, torpedoKnots, attackSheet, attackAt, tdcAt,
            tempo, chronologyRows, chronologyColumns, recordWords, hitKind, head, nation, sourceKindWord, columnChip,
-           apart, pairMoments, claimMoments, badge };
+           apart, pairMoments, claimMoments, badge, frame, stationAt, routeAt, fixScatter, attackFit };
 })();
 if (typeof module !== "undefined") module.exports = Engage;

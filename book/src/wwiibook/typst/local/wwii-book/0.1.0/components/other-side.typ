@@ -16,10 +16,21 @@
 #let other-side(entries, heading: [The other side's record], intro: none) = {
   // each part (the heading, then every record) carries the box's shading and rule itself, so a column break between
   // records never leaves an empty piece of box behind; the parts sit flush and read as one box
-  let part(top: 4pt, bottom: 4pt, breakable: true, sticky: false, body) = block(width: 100%, breakable: breakable,
-    sticky: sticky, above: 0pt, below: 0pt, inset: (x: 8pt, top: top, bottom: bottom), fill: tokens.other.lighten(40%),
-    stroke: (left: 1.6pt + tokens.other-ink), body)
-  block(above: 10pt, below: 10pt, {
+  // On the baseline grid (core.typ) every part takes whole lines, the last less the leading, so wherever the box
+  // breaks between records the text beside and after it keeps the grid.
+  let part(top: 4pt, bottom: 4pt, breakable: true, sticky: false, last: false, body) = context {
+    let box-of(height) = block(width: 100%, breakable: breakable, sticky: sticky, above: 0pt, below: 0pt,
+      height: height, inset: (x: 8pt, top: top, bottom: bottom), fill: tokens.other.lighten(40%),
+      stroke: (left: 1.6pt + tokens.other-ink), body)
+    if not _on-grid.get() { box-of(auto) } else {
+      block(width: 100%, breakable: breakable, sticky: sticky, above: 0pt, below: 0pt, layout(size => {
+        let h = measure(block(width: size.width, box-of(auto))).height
+        box-of(if last { grid-height(h) } else { calc.ceil(h / grid-step - 0.001) * grid-step })
+      }))
+    }
+  }
+  context block(above: if _on-grid.get() { grid-lead + grid-step } else { 10pt },
+                below: if _on-grid.get() { grid-lead + grid-step } else { 10pt }, {
     // the heading and its introduction kept together, and with the first record
     part(top: 7pt, breakable: false, sticky: true, {
       text(font: tokens.display, weight: "bold", size: 8.5pt, heading)
@@ -27,7 +38,7 @@
     })
     for (k, e) in entries.enumerate() {
       // the record's number and time as written, the original, then our translation under it and its page
-      part(top: 4pt, bottom: if k == entries.len() - 1 { 7pt } else { 4pt }, {
+      part(top: 4pt, bottom: if k == entries.len() - 1 { 7pt } else { 4pt }, last: k == entries.len() - 1, {
         // the record's header kept with the lines under it, never alone at the foot of a column
         block(sticky: true, below: 0pt, text(font: tokens.display, weight: "semibold", size: 7.6pt)[#e.record#if e.local != none [ · #e.local]])
         if e.original != none {

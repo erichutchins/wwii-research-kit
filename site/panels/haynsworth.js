@@ -1,8 +1,8 @@
 // USS Haynsworth (DD-700), 6 April 1945: the figures of her engagement (panels.js registers them for
 // engagement.html?e=haynsworth-1945-04-06, after the story). The drawing is the former story page's, mounted into a host
 // element by each panel instead of into the page's own ids: the last five minutes as the action report tells them, in
-// schematic panels; the Judy beside the ship to scale at 100 and 150 ft; an estimated path for the last half-minute,
-// with the assumptions as controls; where she was hit, by frame; TG 58.3 and its pickets as the 6 April records name
+// schematic panels; the Judy beside the ship to scale at 100 and 150 ft (the last half-minute from above is attack.js's,
+// fitted to her AA action form); where she was hit, by frame; TG 58.3 and its pickets as the 6 April records name
 // them; and the aircraft, from the recognition plates. Silhouettes come from records/silhouettes/silhouettes.yml
 // through silhouettes.js (SHIPS, AIRCRAFT, hullPlan); nothing here is drawn from memory. Colours are the page's
 // (engage.css): the US side slot 1, US aircraft slot 3, the Japanese side ink, the hit red; anything assumed is hatched
@@ -40,7 +40,7 @@ window.HaynsworthPanels = (() => {
       { n: "after 1245", cap: `A Judy <q>appeared out of the clouds in a very steep dive</q> with a Corsair on each side. All three <q>pulled up sharply short of the water</q>; the Corsairs went back into the cloud and the Judy <q>headed away from the ship</q>. Where, the report doesn't say; it is drawn on the side it came back from.`,
         draw: g => { planeAt(g, "corsair", polar(82, 58), HDG + 150, 22, "fill-air"); planeAt(g, "corsair", polar(118, 62), HDG + 150, 22, "fill-air"); planeAt(g, "judy", polar(100, 64), HDG + 120, 26, "fill-jp");
           label(g, add2(polar(100, 64), [C, C + 34]), "position not recorded", "middle", true); } },
-      { n: "1250", cap: `Fire opened at 1,500 yards, altitude 150 ft. The Judy turned to starboard, <q>winged over</q> into the ship. Its bomb, <q>released or ... knocked off in the turn</q>, fell 1,000 yards abeam (the side isn't stated). <q>Striking at 1250 Item</q> abaft the bridge.`,
+      { n: "1250", cap: `Fire opened at 1,500 yards on her starboard bow, 040° relative, the plane at 150 ft (her AA action form). The Judy turned to starboard, <q>winged over</q> into the ship. Its bomb, <q>released or ... knocked off in the turn</q>, fell about 1,000 yards abeam, on the starboard side by the form's sketch. <q>Striking at 1250 Item</q> abaft the bridge.`,
         draw: g => { arrowCurve(g, polar(52, 80), polar(40, 46), add2(hitPt, polar(70, 8))); planeAt(g, "judy", polar(52, 86), HDG + 230, 24, "fill-jp"); splash(g, polar(92, 92)); label(g, add2(polar(92, 92), [C + 8, C + 18]), "bomb, 1,000 yd abeam", "end");
           g.append("circle").attr("cx", hitPt[0]).attr("cy", hitPt[1]).attr("r", 6).attr("class", "fill-hit"); } },
     ];
@@ -80,7 +80,7 @@ window.HaynsworthPanels = (() => {
       ru.append("text").attr("x", left - 34).attr("y", Y(f) + 3.5).attr("text-anchor", "end").text(f + " ft");
     }
     ru.append("line").attr("x1", left - 27).attr("x2", left - 27).attr("y1", Y(0)).attr("y2", Y(175));
-    [[100, "100 ft (Irons)"], [150, "150 ft when fire opened at 1,500 yd (action report)"]].forEach(([f, t]) => {
+    [[100, "100 ft (Irons)"], [150, "150 ft when fire opened at 1,500 yd (AA action form)"]].forEach(([f, t]) => {
       svg.append("line").attr("class", "ht-line").attr("x1", left - 24).attr("x2", W - 20).attr("y1", Y(f)).attr("y2", Y(f));
       svg.append("text").attr("class", "callout").attr("x", left - 18).attr("y", Y(f) - 5).text(t);
     });
@@ -108,123 +108,6 @@ window.HaynsworthPanels = (() => {
     svg.append("path").attr("d", j.profile.d).attr("class", "sil").attr("transform", `translate(${px},${Y(100) - j.profile.h * ps * 0.6}) scale(${ps})`);
     svg.append("text").attr("class", "callout").attr("x", px + j.length * k / 2).attr("y", Y(100) + 22).attr("text-anchor", "middle").text("side view, 33′7″");
     svg.append("text").attr("class", "frame-lab").attr("x", left).attr("y", 16).text("All heights and lengths in feet at one scale. Horizontal placement of the aircraft is for comparison only.");
-  }
-
-  // ---------- to scale: an estimated path
-  function path(host) {
-    const KT = 1.68781, G = 32.174, VS = 25 * KT, L = SHIPS.sumner.length, BEAM = 41;
-    // hit point in ship coordinates (x to starboard, y forward of amidships), ft
-    const hitOff = [BEAM / 2, FRAME(HIT_FRAME) - L / 2];
-    const h = d3.select(host);
-    const card = h.append("div").attr("class", "card path-card");
-    card.append("div").attr("class", "path-ctl").html(`
-        <label>Speed in the turn <input type="range" data-p="vturn" min="150" max="320" step="10" value="220"> <output data-o="vturn"></output></label>
-        <label>Bank in the turn <select data-p="bank"><option value="45">45°</option><option value="60" selected>60°</option><option value="70">70°</option></select></label>
-        <label>Speed on the run in <input type="range" data-p="vfinal" min="200" max="360" step="10" value="300"> <output data-o="vfinal"></output></label>
-        <label>Where it was when fire opened <select data-p="start"><option value="90" selected>abeam (090° relative)</option><option value="60">on the starboard bow (060°)</option><option value="120">on the starboard quarter (120°)</option></select></label>`);
-    const ui = Object.fromEntries(["vturn", "bank", "vfinal", "start"].map(k => [k, card.select(`[data-p="${k}"]`).node()]));
-    const out = Object.fromEntries(["vturn", "vfinal"].map(k => [k, card.select(`[data-o="${k}"]`)]));
-    const W = 1000, H = 640;
-    const svg = card.append("svg").attr("class", "wide").attr("viewBox", `0 0 ${W} ${H}`).attr("role", "img").attr("aria-label", "Plan view, to scale, of an estimated path of the Judy from 1,500 yards to the hit");
-    const read = card.append("div").attr("class", "path-read");
-
-    function solve() {
-      const vT = +ui.vturn.value * KT, vF = +ui.vfinal.value * KT, bank = +ui.bank.value * Math.PI / 180;
-      const r = vT * vT / (G * Math.tan(bank));
-      const rel = +ui.start.value * Math.PI / 180;            // relative bearing of the plane from amidships at t = 0
-      const R0 = 4500;                                         // 1,500 yd
-      const P0 = [R0 * Math.sin(rel), R0 * Math.cos(rel)];
-      const hdg0 = rel;                                        // heading directly away
-      // right turn: centre to the right of the heading
-      const C = [P0[0] + r * Math.cos(hdg0), P0[1] - r * Math.sin(hdg0)];
-      const th0 = Math.atan2(P0[1] - C[1], P0[0] - C[0]);
-      let tHit = 30, best = null;
-      for (let it = 0; it < 40; it++) {
-        const Hp = [hitOff[0], VS * tHit + hitOff[1]];
-        let prev = null, found = null;
-        for (let dth = 0; dth <= 2 * Math.PI; dth += 0.002) {
-          const th = th0 - dth, T = [C[0] + r * Math.cos(th), C[1] + r * Math.sin(th)], d = [Math.sin(th), -Math.cos(th)];
-          const w = [Hp[0] - T[0], Hp[1] - T[1]], cr = d[0] * w[1] - d[1] * w[0], dot = d[0] * w[0] + d[1] * w[1];
-          if (prev !== null && Math.sign(cr) !== Math.sign(prev) && dot > 0) { found = { dth, T, w }; break; }
-          prev = cr;
-        }
-        if (!found) break;                                      // the hit point is inside the turn: no straight run
-        const arc = r * found.dth, straight = Math.hypot(...found.w);
-        const t = arc / vT + straight / vF;
-        best = { r, C, th0, dth: found.dth, T: found.T, Hp, arc, straight, tArc: arc / vT, t, vT, vF, P0 };
-        if (Math.abs(t - tHit) < 0.01) break;
-        tHit = t;
-      }
-      return best;
-    }
-
-    function draw() {
-      out.vturn.text(ui.vturn.value + " kn");
-      out.vfinal.text(ui.vfinal.value + " kn");
-      svg.selectAll("*").remove();
-      const s = solve();
-      if (!s) { svg.append("text").attr("x", 20).attr("y", 30).attr("class", "callout").text("No path: the turn is wider than the room it had. Try a lower speed or more bank."); read.html(""); return; }
-      // the path, sampled with times
-      const pts = [];
-      for (let a = 0; a <= s.dth; a += 0.01) { const th = s.th0 - a; pts.push({ p: [s.C[0] + s.r * Math.cos(th), s.C[1] + s.r * Math.sin(th)], t: a * s.r / s.vT }); }
-      const n = 40;
-      for (let i = 1; i <= n; i++) { const f = i / n; pts.push({ p: [s.T[0] + (s.Hp[0] - s.T[0]) * f, s.T[1] + (s.Hp[1] - s.T[1]) * f], t: s.tArc + f * s.straight / s.vF }); }
-      // where it was 1,000 yd from the ship, coming back in (the bomb fell about 1,000 yd abeam)
-      let far = 0, bomb = null;
-      pts.forEach(q => { const d = Math.hypot(q.p[0], q.p[1] - VS * q.t); if (d > far) far = d; else if (!bomb && d <= 3000) bomb = q; });
-      // fit everything to the view, one scale both ways
-      const ext = [...pts.map(q => q.p), [0, 0], [0, VS * s.t], [-600, 0]];
-      const xs = ext.map(p => p[0]), ys = ext.map(p => p[1]);
-      const [x0, x1, y0, y1] = [Math.min(...xs) - 700, Math.max(...xs) + 700, Math.min(...ys) - 600, Math.max(...ys) + 700];
-      const k = Math.min(W / (x1 - x0), H / (y1 - y0));
-      const ox = (W - (x1 - x0) * k) / 2, oy = (H - (y1 - y0) * k) / 2;
-      const P = ([x, y]) => [ox + (x - x0) * k, H - oy - (y - y0) * k];
-      // 1,000 ft grid
-      for (let gx = Math.ceil(x0 / 1000) * 1000; gx <= x1; gx += 1000) { const a = P([gx, y0]), b = P([gx, y1]); svg.append("line").attr("class", "grid-ft").attr("x1", a[0]).attr("x2", b[0]).attr("y1", a[1]).attr("y2", b[1]); }
-      for (let gy = Math.ceil(y0 / 1000) * 1000; gy <= y1; gy += 1000) { const a = P([x0, gy]), b = P([x1, gy]); svg.append("line").attr("class", "grid-ft").attr("x1", a[0]).attr("x2", b[0]).attr("y1", a[1]).attr("y2", b[1]); }
-      // 1,500 yd from the ship when fire opened
-      const c0 = P([0, 0]);
-      svg.append("circle").attr("cx", c0[0]).attr("cy", c0[1]).attr("r", 4500 * k).attr("class", "ring");
-      const rl = P([4500 * Math.sin(-2.3), 4500 * Math.cos(-2.3)]);
-      svg.append("text").attr("class", "mk-label small").attr("x", Math.min(W - 130, Math.max(8, rl[0]))).attr("y", Math.min(H - 40, Math.max(30, rl[1] - 6))).text("1,500 yd: fire opened");
-      // the ship, to scale, when fire opened and at the hit, and her track
-      const ship = (y, cls) => { const [x, yy] = P([0, y]); return svg.append("path").attr("d", hullPlan(BEAM / L)).attr("class", cls).attr("transform", `translate(${x},${yy}) scale(${L * k})`).attr("stroke-width", 1.4 / (L * k)); };
-      const a0 = P([0, 0]), a1 = P([0, VS * s.t]);
-      svg.append("line").attr("x1", a0[0]).attr("x2", a1[0]).attr("y1", a0[1]).attr("y2", a1[1]).attr("class", "stroke-us").attr("stroke-dasharray", "2 3");
-      ship(0, "ghost-us"); ship(VS * s.t, "fill-us");
-      svg.append("text").attr("class", "mk-label small").attr("x", a0[0] - 12).attr("y", a0[1] + 4).attr("text-anchor", "end").text("Haynsworth when fire opened");
-      svg.append("text").attr("class", "mk-label").attr("x", a1[0] - 12).attr("y", a1[1] - 14).attr("text-anchor", "end").text(`at the hit, ${Math.round(VS * s.t).toLocaleString()} ft on`);
-      // the plane's path, time ticks every 5 s
-      svg.append("path").attr("class", "jpath").attr("d", d3.line()(pts.map(q => P(q.p))));
-      for (let t = 5; t < s.t; t += 5) {
-        const q = pts.reduce((b, x) => Math.abs(x.t - t) < Math.abs(b.t - t) ? x : b), [x, y] = P(q.p);
-        svg.append("circle").attr("cx", x).attr("cy", y).attr("r", 2.6).attr("class", "tick-dot");
-        svg.append("text").attr("class", "tick-lab").attr("x", x + 6).attr("y", y - 5).text(t + " s");
-      }
-      // aircraft, enlarged so they can be seen (true size is the ship's scale)
-      const ENL = 4, sp = AIRCRAFT.judy.span * k * ENL;
-      const hdgAt = (p, q) => Math.atan2(q[0] - p[0], q[1] - p[1]) * 180 / Math.PI;
-      const s0 = P(s.P0); planeAt(svg, "judy", s0, hdgAt(pts[0].p, pts[1].p), sp, "fill-jp");
-      svg.append("text").attr("class", "mk-label small").attr("x", s0[0] + 14).attr("y", s0[1] + 4).text("0 s, 150 ft, heading away");
-      const last = pts[pts.length - 6], lp = P(last.p); planeAt(svg, "judy", lp, hdgAt(last.p, s.Hp), sp, "fill-jp");
-      if (bomb) {
-        const [bx, by] = P(bomb.p);
-        svg.append("path").attr("d", `M${bx - 7},${by}Q${bx - 3},${by - 10} ${bx},${by - 2}Q${bx + 3},${by - 10} ${bx + 7},${by}`).attr("class", "stroke-jp").attr("fill", "none").attr("stroke-width", 1.4);
-        svg.append("text").attr("class", "mk-label small").attr("x", bx + 10).attr("y", by + 14).text("1,000 yd off: about where the bomb fell");
-      }
-      const hp = P(s.Hp);
-      svg.append("circle").attr("cx", hp[0]).attr("cy", hp[1]).attr("r", 5).attr("class", "fill-hit");
-      svg.append("text").attr("class", "mk-label").attr("x", hp[0] + 9).attr("y", hp[1] + 18).text(`hit at ${Math.round(s.t)} s, starboard, frame ~${HIT_FRAME}`);
-      // scale bar and heading
-      const sb0 = [16, H - 18], sbl = 3000 * k;
-      svg.append("line").attr("x1", sb0[0]).attr("x2", sb0[0] + sbl).attr("y1", sb0[1]).attr("y2", sb0[1]).attr("stroke", "var(--ink-2)").attr("stroke-width", 2);
-      svg.append("text").attr("class", "tick-lab").attr("x", sb0[0]).attr("y", sb0[1] - 6).text("1,000 yd (3,000 ft)");
-      svg.append("text").attr("class", "tick-lab").attr("x", W - 16).attr("y", 18).attr("text-anchor", "end").text(`ship's heading 020° is up · grid 1,000 ft · aircraft drawn ×${ENL}`);
-      read.html(`<span>Turn radius <b>${Math.round(s.r).toLocaleString()} ft</b></span><span>Fire opened to hit <b>${Math.round(s.t)} s</b></span><span>Ship's advance <b>${Math.round(VS * s.t).toLocaleString()} ft</b> (${(VS * s.t / L).toFixed(1)} ship lengths)</span><span>Run in, straight <b>${Math.round(s.straight).toLocaleString()} ft</b></span>`);
-    }
-    Object.values(ui).forEach(el => el.addEventListener("input", draw));
-    draw();
-    note(h, `Recorded: course 020°, 25 knots (war diary); fire opened at 1,500 yards with the plane at 150 ft heading away; it turned to starboard; the bomb fell about 1,000 yards abeam; it hit the starboard side abaft the bridge banked 45° (action report p. 3); 100 ft and 300+ knots (Irons). Assumed: the plane's bearing from the ship when fire opened; a level turn at constant speed and bank (a real "wing over" climbs and slows at the top, which tightens it); a straight run from the end of the turn to the hit; the hit at frame ${HIT_FRAME}, within the frames the damage report names. The bomb mark is where the path is 1,000 yards from the ship coming back in; the bomb carried forward some distance after release, and the report doesn't say which side it fell on. Altitude isn't modelled here.`);
   }
 
   // ---------- where she was hit: the damage profile by frame
@@ -300,14 +183,11 @@ window.HaynsworthPanels = (() => {
 
   return [
     { id: "sequence", heading: "1245 to 1250: the attack, as the action report tells it",
-      intro: "Haynsworth's action report (9 April 1945, p. 3) describes the last five minutes in order but gives only two times, 1245 and 1250. These panels follow its wording. They are schematic: the ship's heading (020°) and the directions are from the report, but the distances are not to scale and the aircraft's exact paths are not recorded.",
+      intro: "Haynsworth's action report (9 April 1945, p. 3) describes the last five minutes in order but gives only two times, 1245 and 1250; its antiaircraft action form (pp. 20-21) adds the bearings and ranges of the first and last shots. These panels follow its wording. They are schematic: the ship's heading (020°) and the directions are from the report, but the distances are not to scale and the aircraft's exact paths are not recorded.",
       mount: sequence },
     { id: "scale100", heading: "To scale: 100 feet",
-      intro: "Irons has the Judy coming in at 100 ft and over 300 knots; the action report has it at 150 ft when the ship opened fire at 1,500 yards. Here are both heights beside Haynsworth, everything in feet at one scale, seen from her starboard beam, the side it hit. Head-on, as the starboard 40 mm crews saw it, the plane is drawn over the frame where it struck.",
+      intro: "Irons has the Judy coming in at 100 ft and over 300 knots; her antiaircraft action form (action report, p. 20) has it at 150 ft when she opened fire at 1,500 yards, and its approach at 100 ft. Here are both heights beside Haynsworth, everything in feet at one scale, seen from her starboard beam, the side it hit. Head-on, as the starboard 40 mm crews saw it, the plane is drawn over the frame where it struck.",
       mount: scale100 },
-    { id: "path", heading: "To scale: an estimated path for the last half-minute",
-      intro: "Seen from above, to scale. What is recorded: the ship on 020° at 25 knots; the Judy heading away from her when she opened fire at 1,500 yards; its turn to starboard; the bomb falling about 1,000 yards abeam; the hit on her starboard side abaft the bridge, wings banked 45°. What isn't: where the plane was relative to the ship, how fast it turned, and how tightly. Those are the controls below, and the path follows from them: a turn's radius is fixed by speed and bank (r = v² / g·tan bank).",
-      mount: path },
     { id: "damage", heading: "Where she was hit",
       intro: "The damage report (airmailgram 090010, action report pp. 7-9) and the war diary locate the hit by frame number: frames 65-88 of the main deckhouse, the radio transmitter room, Main Radio and CIC; the starboard bulwark at frames 70-79 \"completely destroyed\"; the twin 40 mm mount 41 \"wrecked\".",
       mount: damage },
