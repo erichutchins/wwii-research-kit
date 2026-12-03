@@ -43,3 +43,11 @@ nodes:
   w-etw: {name: east of Formosa, lon: 122.55, lat: 24.6, assumed: "up Formosa's east coast, west of Yonaguni"}
   w-izu: {name: off the Izu Islands, lon: 139.5, lat: 33.5, assumed: "south along the Izu Islands"}
   w-bonin: {name: toward the Bonins, lon: 137.9, lat: 29.3, assumed: "south toward the Bonins, by BANG's attack position"}
+  sishan: {name: Sishan anchorage (泗礁山), lon: 122.46, lat: 30.72, port: true, source: hand-placed}
+  mako: {name: Mako, lon: 119.57, lat: 23.56, port: true, source: hand-placed}
+  w-jeju-s: {name: south of Cheju, lon: 126.5, lat: 32.9, assumed: "west from the Genkai Sea, passing south of Cheju Island toward the Yellow Sea, where HI-81 lost Mayasan Maru at 33-17N 124-45E (jacar:C08030141700 p48)"}
+  w-yangtze: {name: off the Yangtze mouth, lon: 123.6, lat: 33.0, assumed: "where HI-81 lost Shinyo at 32-59N 123-38E on its way to the Sishan anchorage (jacar:C08030141700 p49)"}
+  w-ecs-n: {name: East China Sea (north), lon: 125.95, lat: 31.5, assumed: "MOMA-07's losses at 31-30N 125-57E on the crossing to the Sishan anchorage (jacar:C08030141700 p48)"}
+  w-zhoushan: {name: east of the Zhoushan islands, lon: 122.9, lat: 30.0, assumed: "south from the Sishan anchorage, outside the Zhoushan islands"}
+  w-chekiang: {name: off Chekiang, lon: 122.0, lat: 28.0, assumed: "down the China coast outside the islands, toward the Formosa Strait"}
+  w-annam: {name: off Annam, lon: 109.92, lat: 16.0, assumed: "HI-81's line on the November chart carries a mark at N16-00 E109-55 on 30 November (jacar:C08030141700 p52)"}
