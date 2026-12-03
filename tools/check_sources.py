@@ -44,6 +44,7 @@ CITES = {
     "convoys/escort-months.csv": ["source"],   # and its month's totals
     "convoys/sailings.csv": ["source"],        # every convoy on its route charts and convoy tables
     "convoys/marks.csv": ["source"],           # the attacks and losses its charts and tables mark
+    "convoys/attacked-ships.csv": ["source"],  # the Navy General Staff's daily summary of ships attacked
     "army/actions.csv": ["page"],
     "army/places.csv": ["source"],
     "roads/oss967-gcps.csv": ["source"],
