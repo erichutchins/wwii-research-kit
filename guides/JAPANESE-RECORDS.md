@@ -33,6 +33,13 @@ route charts mark each attack with time and position. Local convoys off Formosa 
 Shoto (TAKA-, KATA-) are in the 4th Surface Escort Division's diary and in the war diaries and
 battle reports of the individual escorts.
 
+The 1st Surface Escort Division's diaries run from April 1942 to March 1945 (`jacar:C08030137700` to
+`C08030142200`; December 1943 survives only in part, and December 1944 is not among them). Each month holds a
+statistics table of its routes, a chart of each route with every convoy's number, escort and ships, and
+notes of the month's losses and submarine claims. They are transcribed, every convoy and every mark, in
+`records/convoys/` (`escort-routes.csv`, `escort-months.csv`, `sailings.csv`, `marks.csv`; fields in
+`records/SCHEMA.md`): look there first for a trunk convoy's name, escort and losses before opening the diary.
+
 ### A ship sailing alone
 
 A ship with no convoy and no escort has no escort diary. She is in the diaries of the ships sent
