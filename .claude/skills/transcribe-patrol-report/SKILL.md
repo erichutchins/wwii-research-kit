@@ -37,6 +37,10 @@ end is the density layers. Note which pages hold what.
 - Check each table's header for its zone: tables are often GCT (Z) while the narrative is local.
 - Ship contacts are the **target's** position: `on_track=no`.
 - Never fix while typing. Corrections come later, in the `*_fix` columns.
+- The enemy's anti-submarine effort, for every patrol: each aircraft contact as an `air` row (the (G) table, or the
+  narrative's sightings where (G) is prose), and every depth charge and bomb in the whole narrative as a `depths.csv`
+  `charges` or `bombs` row, checked against the anti-submarine section; then the patrol's `antisub` in the inventory
+  names the pages read (`records/SCHEMA.md`, depths.csv).
 - Optional, for a full record like BANG's: `depths.csv` (every dive, depth order and depth
   charge in the narrative, quoted), `layers.csv` (the density-layer table).
 - The attack sheets: `attacks.csv` (one row per torpedo: own and target data, track, gyro, hit, as typed) and
