@@ -227,6 +227,18 @@ after it, restarts the notes as the full opener does, and leaves the page its ru
 chapters of a section, which would otherwise each leave the page before them partly empty; `tests/test_column_opener.py`
 checks it.
 
+**The baseline grid.** On the grid every line of the text stands on one of the page's 13 pt lines, level across the
+two columns and across facing pages, however many figures, boxes and heads come between. A paragraph's lines are 13 pt
+apart and it is spaced from what is next to it by the 3 pt leading; anything else in the flow keeps the text after it
+on the grid by taking a whole number of lines (`core.typ`'s `snap`: its height rounded up to n lines less the leading,
+spaced by the leading). Figures, tables, display maths, captions, record quotes, the other side's boxes, the call to
+action, punch cards and facsimiles do it themselves; a photograph set at its natural height and at least an inch tall
+is cropped to the nearest line (at most 6.5 pt), anything else is given the white to the next line. Floats
+(`across`, `across-all`, the chapter opener) round their height with their clearance (`float-on-grid`). A section's own
+block goes in `snap(...)` (`lines-above:`/`lines-below:` for a blank line round it, `breakable: true` for one that may
+break, padded at its foot) and a section's own float in `float-on-grid(clearance, ...)`; a bare `v(...)` between blocks
+puts what follows off the grid.
+
 **Notes.** On the grid a note is numbered in the text and set in the outer column beside its call. `on-grid.with(notes:
 "end")` (or `--input notes=end` to the build, which overrides it) gives the column up: the text's two columns run across
 the whole live area (252 pt each, gutter 18 pt; the margins, folios and running heads as before), the calls stay, and

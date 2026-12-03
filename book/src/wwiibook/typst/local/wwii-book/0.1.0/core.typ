@@ -122,3 +122,35 @@
 
 #let _request(kind, key, args) = [#metadata((kind: kind, key: key, ..args)) <wwii-request>]
 #let _warn(message) = [#metadata((message: message)) <wwii-warning>]
+
+// ---------------------------------------------------------------- the baseline grid
+// On the grid (`on-grid`, templates/grid.typ) the text's lines fall every 13 pt, a 10 pt line box and 3 pt of leading,
+// and a paragraph is spaced from what is next to it by that leading, so every text line in a column and on a page
+// stands on one of the grid's lines. Anything else set in the flow (a figure, a photograph, its caption, a box, a
+// quotation) keeps the text after it on the grid by taking a whole number of lines: its height is rounded up to
+// n lines less the leading, and it is spaced by the leading too, so it starts where a line's box would and the text
+// resumes on the next line. `snap` does that to any block; the components do it to themselves on the grid.
+#let grid-step = 13pt
+#let grid-lead = 3pt
+#let _on-grid = state("wwii-on-grid", false)
+
+// the whole-line height for something `h` tall in the flow, with at least `gap` of white under it
+#let grid-height(h, gap: 0pt) = calc.max(1, calc.ceil((h + gap + grid-lead) / grid-step - 0.001)) * grid-step - grid-lead
+
+// `body` in a block a whole number of lines tall, the slack under it; `lines-above`/`lines-below` add blank lines
+// round it. Off the grid it is the body as it was.
+#let snap(body, gap: 0pt, lines-above: 0, lines-below: 0, breakable: false) = context {
+  if not _on-grid.get() { return body }
+  // `layout` sets its result as a block of the default spacing, so the spacing is that of a block round it
+  block(width: 100%, above: grid-lead + lines-above * grid-step, below: grid-lead + lines-below * grid-step,
+        breakable: breakable, layout(size => {
+    let h = measure(block(width: size.width, body)).height
+    // a block that may break across columns is padded at its foot instead (exact when it does not break)
+    if breakable { block(width: 100%, breakable: true, { body; v(grid-height(h, gap: gap) - h) }) }
+    else { block(width: 100%, height: grid-height(h, gap: gap), body) }
+  }))
+}
+
+// A float (`place(float: true)`) at the top or foot of a column or page, `clearance` from the text: its height
+// rounded up so that with the clearance it takes whole lines and the text beside it keeps the grid.
+#let grid-float-height(h, clearance) = calc.ceil((h + clearance) / grid-step - 0.001) * grid-step - clearance

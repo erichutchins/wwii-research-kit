@@ -36,9 +36,9 @@
     let key = "punch:" + url + ":" + fields.join("|") + ":" + heads.join("|") + ":" + repr(ratio) + ":" + caption
     _request("qr", key, (url: url, style: "punch", fields: fields, heads: heads, ratio: ratio, caption: caption))
     let a = get(key)
-    // centred in its column, with a little air above and below
-    block(width: 100%, above: 10pt, below: 10pt, align(center,
-      if a == none { _pending("punch card · " + url, height: width * 0.66) } else { image(load(a.path), width: width) }))
+    // centred in its column, with a little air above and below (on the baseline grid, a whole number of lines)
+    snap(gap: 4pt, block(width: 100%, above: 10pt, below: 10pt, align(center,
+      if a == none { _pending("punch card · " + url, height: width * 0.66) } else { image(load(a.path), width: width) })))
   }
   punch-card
 }
