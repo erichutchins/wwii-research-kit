@@ -76,9 +76,9 @@ work repeatable across boats:
 | (A) Prologue, (B) Narrative | Day-by-day log with times and zone letters | Dives, surfacings, depth orders, depth charges, weather, the captain's words |
 | (C) Weather, (D) Tidal information | Summaries | Context |
 | (E) Navigational aids, (F) Ship contacts | Table: time, **position of the target**, type, range | Positions (marked as the target's, not BANG's) |
-| (G) Aircraft contacts | Table: time, **BANG's position**, plane type, range, BANG's speed and course | Positions |
+| (G) Aircraft contacts | Table: time, **BANG's position**, plane type, range, BANG's speed and course; in many 1945 reports a paragraph instead, the sightings left to the narrative | Positions, and every contact as an `air` row (from the narrative where (G) is prose) |
 | (H) Attack data sheets | One per torpedo attack: time, position, torpedoes, target, and the firing solution set on the Torpedo Data Computer (TDC) | Attack positions |
-| (I)–(N) Mines, anti-sub measures, major defects, radio, radar, sound | Text | Radar-intercept logs give positions (Patrols 4–6) |
+| (I)–(N) Mines, anti-sub measures, major defects, radio, radar, sound | Text | Radar-intercept logs give positions (Patrols 4–6); the anti-submarine section is the check on the depth charges and bombs read from the narrative |
 | **(O) Density layers** | The table of bathythermograph readings (the instrument that traced water temperature against depth as the boat dived): time, position, isothermal depth and temperature, negative-gradient depth and temperature | Daily positions **and** water temperature by depth |
 | (P)–(R) Health, personnel, miles and fuel | Text and tables | Cross-checks (fuel table has distances) |
 
@@ -117,6 +117,21 @@ typed into CSV, one table at a time. OCR only finds pages.
    `fix_note`. If a fix contradicts its neighbours and the error can't be
    identified, set `on_track=no`. It stays on the map as a dashed ring but
    is left off the track line.
+6. **Read the enemy's anti-submarine effort.** Every patrol, whatever else
+   is entered: each aircraft contact as a `positions.csv` `air` row, and
+   every depth charge and bomb in the narrative as a `depths.csv` row
+   (`charges` from ships or heard, `bombs` from aircraft), read through
+   every day of the narrative, not only the summary, and checked against
+   the anti-submarine section. Where (G) is prose, each sighting comes from
+   the narrative, numbered in order, with a position only where the
+   narrative types one. Charges aimed at another boat are entered too,
+   their quote opening "(Not at this boat: ...)". A patrol without BANG's
+   full depth log gets a `depths.csv` of these rows alone. The inventory's
+   `antisub` names the pages read, so a patrol with it and no `depths.csv`
+   logged none, and comparisons across patrols and years stand on the same
+   reading. Where (G) is a table it usually lists enemy planes only, while
+   the narrative's sightings include friendly ones, marked "friendly" in
+   the note: a count across patrols filters them first.
 
 What was transcribed:
 

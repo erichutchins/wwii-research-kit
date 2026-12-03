@@ -1271,7 +1271,7 @@ class Build:
         return out
 
     def depths(self, p, start, end):
-        """A boat's depth log, where transcribed: depth charges, passing depths, and orders of 300 ft or more."""
+        """A boat's depth log, where transcribed: depth charges, aircraft bombs, passing depths, and orders of 300 ft or more."""
         path = patrol_dir(p["track"]) / "depths.csv"
         out = []
         for r in csv.DictReader(open(path, encoding="utf-8")) if path.exists() else []:
@@ -1282,12 +1282,13 @@ class Build:
             # a row that counts charges is the counter-attack, whatever the depth it also logs (BANG's 80 of 19 September
             # are typed on her depth order's row)
             counted = bool(r["charges"]) and r["event"] in ("depth", "passing")
-            if start <= t <= end and (r["event"] in ("charges", "passing") or deep):
-                title = {"charges": "Depth charges", "passing": f"Passing {r['depth_ft']} ft", "depth": f"Ordered {r['depth_ft']} ft"}[r["event"]]
+            if start <= t <= end and (r["event"] in ("charges", "bombs", "passing") or deep):
+                title = {"charges": "Depth charges", "bombs": "Bombs", "passing": f"Passing {r['depth_ft']} ft",
+                         "depth": f"Ordered {r['depth_ft']} ft"}[r["event"]]
                 if counted and r["event"] == "depth":
                     title = f"Depth charges, at {r['depth_ft']} ft"
                 out.append({"origin": "depths", "of": p.get("of", ""), "actor": p["id"],
-                            "kind": "depth_charge" if r["event"] == "charges" or counted else "status",
+                            "kind": "air_attack" if r["event"] == "bombs" else "depth_charge" if r["event"] == "charges" or counted else "status",
                             "title": title + (f" ({r['charges']})" if r["charges"] else ""), "words": r["quote"],
                             "local": f"{r['date']} {r['time']} {r['zone']}", "utc": iso(t), "key": iso(t),
                             "cite": self.cite(r["page"], f"{p['track']} depths {r['date']} {r['time']}")})
