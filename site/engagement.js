@@ -106,12 +106,15 @@
   const evColour = e => byId[e.actor] ? colour(e.actor) : inkOf(e);
   const nameOf = a => byId[a]?.name || a;
   const TRACKED = PARTS.filter(p => (D.tracks[p.id] || []).length);
+  // a ship followed for context (`context: true`: the rest of the group) moves on the map in her side's ink, thinner,
+  // and keeps no lane of her own: her entries go to her nationality's
+  const LANED = TRACKED.filter(p => !p.context);
   // one timeline lane per tracked ship or boat, then one per nationality for everyone else, named as the records name it
   // (E.nation: Japanese, German), never as a bloc; the press its own, and radio intelligence its own under its name
   // (FRUPAC): a source about the other side, not a subject, so never in a followed subject's lane
-  const laneOf = e => byId[e.actor] && TRACKED.includes(byId[e.actor]) ? e.actor : e.source_kind === "press" ? "press"
+  const laneOf = e => byId[e.actor] && LANED.includes(byId[e.actor]) ? e.actor : e.source_kind === "press" ? "press"
     : e.source_kind === "intelligence" ? "intel:" + (e.actor || "") : "of:" + (e.of || "");
-  const LANES = [...TRACKED.map(p => ({ id: p.id, name: p.name, colour: colour(p.id) })),
+  const LANES = [...LANED.map(p => ({ id: p.id, name: p.name, colour: colour(p.id) })),
     ...[...new Set(D.events.map(e => laneOf(e)).filter(l => l === "press" || l.startsWith("of:") || l.startsWith("intel:")))].map(l => (l === "press"
       ? { id: l, name: "Press", colour: "var(--ink-3)" } : l.startsWith("intel:") ? { id: l, name: l.slice(6), colour: "var(--ink-3)" }
       : { id: l, name: E.nation(l.slice(3)), colour: opposedOf(l.slice(3)) ? "var(--japan)" : "var(--ink-2)" }))];
@@ -133,6 +136,7 @@
     let slot = 1;
     return Object.fromEntries(PARTS.map(p => {
       if (p.colour) return [p.id, `var(--c${p.colour})`];
+      if (p.context) return [p.id, null];   // her side's ink (colour())
       if (colsOf[p.id]) return [p.id, colsOf[p.id]];
       if (!(p.track || p.unit || ROUTED.has(p.id))) return [p.id, null];
       while (used.has(slot)) slot++;
@@ -241,7 +245,8 @@
       `<span class="boat">${KEY_AIR("var(--japan)")}${esc(E.nation(of))} aircraft</span>`),
     ...[...new Set(D.positions.filter(r => r.opposed && r.lat != null).map(r => r.of))].map(of =>
       `<span class="boat"><svg width="10" height="10" viewBox="-5 -5 10 10"><rect x="-3.5" y="-3.5" width="7" height="7" fill="var(--japan)"/></svg>${esc(E.nation(of))}: a place or a unit on the ground (its ink)</span>`),
-    ...TRACKED.map(p => `<span class="boat"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="${colour(p.id)}" stroke-width="2.5"/></svg>${esc(p.name)}</span>`),
+    ...LANED.map(p => `<span class="boat"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="${colour(p.id)}" stroke-width="2.5"/></svg>${esc(p.name)}</span>`),
+    TRACKED.some(p => p.context) && `<span class="boat"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--ink-2)" stroke-width="1.2"/></svg>${esc(TRACKED.filter(p => p.context).map(p => p.name).join(", "))}: straight between their own fixes</span>`,
     has(e => e.kind === "attack") && `<span>${EV.legendMark.attack("var(--ink-2)")}Torpedo attack</span>`,
     D.fixes.some(f => f.on_track) && `<span><svg width="10" height="10" viewBox="-5 -5 10 10"><circle r="3.5" fill="var(--ink-2)"/></svg>Reported position</span>`,
     D.fixes.some(f => f.kind === "ship") && `<span>${EV.legendMark.sighted("var(--ink-2)")}Ship sighted (the target's position)</span>`,
@@ -762,7 +767,7 @@
         const times = [...new Set(cuts)].sort((a, b) => a - b);
         d3.pairs(times).forEach(([a, b]) => {
           const st = stateAt(p.id, a), under = st && st.state === "submerged";
-          rows.push({ id: p.id, cls: (PLAYS && a >= t ? "ahead" : "past") + (under ? " under" : "") + (p.reckoned ? " reckoned" : ""), pts: [E.posAt(pts, a), E.posAt(pts, b)] });
+          rows.push({ id: p.id, cls: (PLAYS && a >= t ? "ahead" : "past") + (under ? " under" : "") + (p.reckoned ? " reckoned" : "") + (p.context ? " context" : ""), pts: [E.posAt(pts, a), E.posAt(pts, b)] });
         });
         if (now && PLAYS) nows.push({ p, now, st: stateAt(p.id, t) });   // the "now" dot is the clock's
       });
@@ -785,15 +790,15 @@
       drawMessages();
       const ng = gNow.selectAll("g").data(nows, d => d.p.id).join(enter => {
         const g = enter.append("g");
-        g.append("circle").attr("r", 10).attr("fill", d => colour(d.p.id)).attr("opacity", 0.22);
-        g.append("circle").attr("class", "dot").attr("r", 5).attr("stroke-width", 2);
+        g.append("circle").attr("r", d => d.p.context ? 0 : 10).attr("fill", d => colour(d.p.id)).attr("opacity", 0.22);
+        g.append("circle").attr("class", "dot").attr("r", d => d.p.context ? 3.5 : 5).attr("stroke-width", d => d.p.context ? 1.5 : 2);
         return g;
       });
       // open while she is down (her depth log), filled on the surface
       ng.select("circle.dot").attr("fill", d => d.st && d.st.state === "submerged" ? "var(--surface)" : colour(d.p.id))
         .attr("stroke", d => d.st && d.st.state === "submerged" ? colour(d.p.id) : "var(--surface)");
       ng.attr("transform", d => `translate(${P(...d.now).map(v => v.toFixed(1))})`);
-      gNowName.selectAll("text").data(nows, d => d.p.id).join("text").attr("class", "now-name")
+      gNowName.selectAll("text").data(nows, d => d.p.id).join("text").attr("class", d => "now-name" + (d.p.context ? " context" : ""))
         .text(d => d.p.name + (d.st ? d.st.state === "submerged" ? ` · down${d.st.depth ? ", " + d.st.depth : ""}` : " · surfaced" : ""))
         .attr("x", d => P(...d.now)[0] + 11).attr("y", d => P(...d.now)[1] - 9);
     }
@@ -1198,7 +1203,7 @@
     // who: one row per participant, the followed subjects in their colours (the chronology's: the build's or the next
     // free of the three checked ones), the other side dashed; the hull, kind and CO as the JSON gives them; the
     // silhouette at the library's one scale, as the order of battle draws it
-    const barOf = p => SUBJECT_COLOUR[p.id];
+    const barOf = p => SUBJECT_COLOUR[p.id] || (p.context ? colour(p.id) : null);   // a ship followed for context: her side's ink, thin
     const convoyWords = p => { const c = D.convoys[p.convoy]; return c ? [[c.from, ...(c.via || []), c.to].filter(Boolean).join(" → "), c.sailed && `sailed ${c.sailed}`, c.ships.length && `${n(c.ships.length, "ship")} named in its record`].filter(Boolean).join("; ") : ""; };
     // each subject's own page (subject.html?s=…, guides/OPERATIONS-VIEWER.md 5.2): a boat at the patrol, a unit on the day
     const first = d3.utcFormat("%Y-%m-%d")(new Date(t0));
@@ -1214,7 +1219,7 @@
       const sil = p.sil ? EV.sil(p.sil, bar || "var(--ink-3)", { ftPx: 0.42, fit: true }) : "";
       const own = journey(p);
       const name = own ? `<a href="${own}" title="${esc(p.name)}: its own page, before and after this">${esc(p.name)}</a>` : esc(p.name);
-      return `<div class="subj"><span class="bar${bar ? "" : " dash"}" style="${bar ? `--bar:${bar}` : ""}"></span><span class="n"><b>${name}</b> <i>${esc(words.filter(Boolean).join(" · "))}</i></span>${sil}</div>`;
+      return `<div class="subj"><span class="bar${bar ? (p.context ? " thin" : "") : " dash"}" style="${bar ? `--bar:${bar}` : ""}"></span><span class="n"><b>${name}</b> <i>${esc(words.filter(Boolean).join(" · "))}</i></span>${sil}</div>`;
     }).join("");
     // when: the window (GMT where the records give a zone) and its length; the Clocks section's first paragraph under it
     const fmt = d3.utcFormat(t1 - t0 > 3 * 86400e3 || !CLOCKED ? "%-d %B %Y" : "%-d %B %H%M"), hours = Math.round((t1 - t0) / 3600e3);

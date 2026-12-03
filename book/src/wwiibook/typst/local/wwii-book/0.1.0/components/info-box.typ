@@ -11,16 +11,17 @@
 
 #let info-box(title, kind: "wider", label: auto, body) = {
   let other = kind == "other"
-  block(width: 100%, breakable: false, above: 12pt, below: 12pt, inset: (x: 9pt, y: 8pt),
+  // on the grid the box takes a whole number of lines with a blank line round it, so the text after it stays level
+  snap(lines-above: 1, lines-below: 1, block(width: 100%, breakable: false, above: 12pt, below: 12pt, inset: (x: 9pt, y: 8pt),
     fill: if other { tokens.other.lighten(40%) } else { tokens.paper },
     stroke: (left: 1.6pt + if other { tokens.other-ink } else { tokens.rule }), {
-    set text(size: 8.4pt, top-edge: 0.78em, bottom-edge: -0.22em)   // the box's own line: off the 13 pt grid
+    set text(size: 8.4pt, top-edge: 0.78em, bottom-edge: -0.22em)   // the box's own tighter line inside it
     set par(first-line-indent: 0pt, justify: false, leading: 2.8pt, spacing: 5pt)
     let head = if label == auto { _info-labels.at(kind) } else { label }
     if head != none { eyebrow(head) }
     block(above: 3pt, below: 5pt, sticky: true, text(font: tokens.display, weight: "bold", size: 10pt, title))
     body
-  })
+  }))
 }
 
 // Figures as a manual printed them: a two-column table of (label, value) pairs, the value in the record's words.
