@@ -14,14 +14,15 @@ Three names, three things: the **WWII research kit** (this repository: the tools
 [**WWII unit records**](https://github.com/erichutchins/wwii-unit-records) (the transcriptions, as data), and
 [***Charting WWII History***](https://erichutchins.github.io/wwii-research-kit/), the site that puts the two together.
 
-[![Convoy TAMA-17, 29–30 April 1944: three US submarines' reported positions and attacks, the Japanese record of the two ships sunk, and the radio-intelligence estimates, on one map and one clock](.github/readme/tama-17.png)](https://erichutchins.github.io/wwii-research-kit/engagement.html?e=tama-17-1944-04-29)
+[![Convoy TAMA-17, 29–30 April 1944: three US submarines' reported positions and attacks, the Japanese record of the two ships sunk, and the radio-intelligence estimates, on one map and one clock](.github/readme/tama-17.png)](https://erichutchins.github.io/wwii-research-kit/site/engagement.html?e=tama-17-1944-04-29)
 
 *Convoy TAMA-17 west of Luzon, 29–30 April 1944: three submarines' war patrol reports, the Japanese record of the
 two ships sunk, and US radio intelligence's estimates, on one map and one GMT clock. Each mark opens its page.*
 
 **[Open *Charting WWII History*](https://erichutchins.github.io/wwii-research-kit/)** ·
-[About, method and limits](https://erichutchins.github.io/wwii-research-kit/about.html) ·
-[Researching a relative](https://erichutchins.github.io/wwii-research-kit/relatives.html) ·
+[The records, catalogued](https://erichutchins.github.io/wwii-research-kit/site/catalogue/) ·
+[About, method and limits](https://erichutchins.github.io/wwii-research-kit/site/about.html) ·
+[Researching a relative](https://erichutchins.github.io/wwii-research-kit/site/relatives.html) ·
 [The data](https://github.com/erichutchins/wwii-unit-records) ·
 [The guides](guides/README.md)
 
@@ -81,13 +82,13 @@ most likely to help someone else, and each says plainly what is established, wha
   stretches, and the unit symbols read as drawn. [SITUATION-MAPS](guides/SITUATION-MAPS.md).
 
 The site's explainers show the same things worked through on real entries:
-[time zones](https://erichutchins.github.io/wwii-research-kit/zones.html),
-[the US Army's map grids](https://erichutchins.github.io/wwii-research-kit/grids.html),
-[the Japanese grid](https://erichutchins.github.io/wwii-research-kit/jgrid.html),
-[the German grids](https://erichutchins.github.io/wwii-research-kit/german.html),
-[torpedo fire control](https://erichutchins.github.io/wwii-research-kit/torpedo.html),
-[the Torpedo Data Computer](https://erichutchins.github.io/wwii-research-kit/tdc.html) and
-[depth charges](https://erichutchins.github.io/wwii-research-kit/depthcharge.html).
+[time zones](https://erichutchins.github.io/wwii-research-kit/site/zones.html),
+[the US Army's map grids](https://erichutchins.github.io/wwii-research-kit/site/grids.html),
+[the Japanese grid](https://erichutchins.github.io/wwii-research-kit/site/jgrid.html),
+[the German grids](https://erichutchins.github.io/wwii-research-kit/site/german.html),
+[torpedo fire control](https://erichutchins.github.io/wwii-research-kit/site/torpedo.html),
+[the Torpedo Data Computer](https://erichutchins.github.io/wwii-research-kit/site/tdc.html) and
+[depth charges](https://erichutchins.github.io/wwii-research-kit/site/depthcharge.html).
 
 ## Made with Claude
 
@@ -171,7 +172,7 @@ python3 tools/grid_ref.py lambert2 J-762365         # an Army grid reference -> 
 ```
 
 To work on your own ship or unit, point the tools at your own records folder with `WWII_RECORDS=/path/to/records`.
-[Researching a relative](https://erichutchins.github.io/wwii-research-kit/relatives.html) says where to start.
+[Researching a relative](https://erichutchins.github.io/wwii-research-kit/site/relatives.html) says where to start.
 
 ## Corrections and contributions
 

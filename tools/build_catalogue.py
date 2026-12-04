@@ -1,0 +1,1093 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pyyaml"]
+# ///
+"""The catalogue: the records as plain pages a researcher (or a search engine) can read without running a map.
+
+One page for every subject the records follow (a boat, a ship, an Army unit, a Seabee battalion, a convoy, a command)
+and every engagement: what it was, the dates the records cover, what has been transcribed and how far along it is,
+its files to download, the archive items it cites (each linked to the archive's own page), and how to cite it. Then
+the indexes (by kind, by year, by kind of record, by archive), the collections (the other side's records in the
+original and in translation, the traced fronts, the silhouettes, the book's insignia) and a sitemap.
+
+Everything is written from the committed records: subjects.json, engagements/index.json, SOURCES.yml, citations.json,
+inventory.yml through subjects.json, the files in each subject's folder, and book/insignia/insignia.yml. The pages are
+plain HTML (no script but a filter on the index), each with schema.org Dataset markup, so they are read without a
+browser. Nothing is written into records/.
+
+The output is generated, never committed (`site/catalogue/` is git-ignored): the deploy builds it
+(.github/workflows/pages.yml), and so does the smoke test before it loads the pages.
+
+  uv run tools/build_catalogue.py                      -> site/catalogue/
+  uv run tools/build_catalogue.py --out DIR --sitemap _site/sitemap.xml
+"""
+import argparse
+import csv
+import html
+import json
+import re
+import shutil
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+import records
+from build_subjects import SOURCE_WORDS
+from records import KIT, RECORDS, load_yaml
+
+BASE = "https://erichutchins.github.io/wwii-research-kit/"   # the published site: site/, records/, reference/
+SITE_URL = BASE + "site/"
+CAT_URL = SITE_URL + "catalogue/"
+REPO = "https://github.com/erichutchins/wwii-unit-records"
+KIT_REPO = "https://github.com/erichutchins/wwii-research-kit"
+REC_HREF = "../../records/"   # the records, from a catalogue page (site/catalogue/ -> records/)
+DATASET_ID = CAT_URL + "#dataset"
+LICENSE = "https://creativecommons.org/licenses/by/4.0/"
+
+csv.field_size_limit(sys.maxsize)
+e = html.escape
+
+KINDS = [   # the index's sections, in order: subjects.json kind -> heading, one of them
+    ("boat", "Submarines", "a submarine"),
+    ("ship", "Surface ships", "a ship"),
+    ("unit", "Army units", "an Army unit"),
+    ("battalion", "Seabee battalions", "a Seabee battalion"),
+    ("convoy", "Japanese convoys", "a convoy"),
+    ("command", "Commands", "a command"),
+]
+THEATRES = {"pacific": "Pacific", "atlantic": "Atlantic", "mediterranean": "Mediterranean", "europe": "Europe",
+            "home": "United States"}
+OF = {"us": "American", "jp": "Japanese", "de": "German", "uk": "British", "it": "Italian", "fr": "French"}
+LANG = {"jp": "ja", "de": "de", "it": "it", "fr": "fr"}
+STATUS = {   # inventory.yml's vocabulary, in words
+    "not-searched": "not looked for yet", "missing": "looked for, not found", "found": "found, not transcribed",
+    "available": "found, not transcribed", "in-progress": "being transcribed", "partial": "partly transcribed",
+    "transcribed": "transcribed", "mapped": "transcribed and mapped", "verified": "checked by a second reader",
+}
+COUNTS = {   # subjects.json `records` keys, in words; the modern datasets (seafloor, weather) are left out
+    "positions": "positions", "attack_sheets": "torpedo attack data sheets", "attacks": "torpedoes and gun attacks",
+    "claims": "claims paired with losses", "japanese": "entries from the Japanese record", "depths": "depth entries",
+    "layers": "density layers", "frupac": "FRUPAC radio-intelligence map notes", "dives": "dive logs",
+    "stations": "stations", "placed": "stations placed on the map", "actions": "actions", "ships": "ships sailed in",
+    "routes": "route legs", "relations": "dated relations to other units", "reported": "convoy ships named",
+    "route": "route legs", "stops": "ports of call", "sightings": "sightings", "hits": "hits", "secondary":
+    "from secondary sources", "voyages": "voyages", "logged_voyages": "logged voyages", "parts": "parts",
+    "projects": "construction projects", "changes": "changes", "disposition": "dispositions", "log": "log entries",
+    "task_organization": "task organization entries",
+}
+FILES = {   # a file's name -> what it holds, in a line
+    "positions.csv": "positions as typed, with any correction beside them",
+    "depths.csv": "depths, dives, depth charges and bombs", "layers.csv": "density layers",
+    "attacks.csv": "torpedoes fired and gun attacks", "attack_sheets.yml": "torpedo attack data sheets, as typed",
+    "japanese.yml": "the Japanese record of the attacks, in the original and in translation",
+    "claims.yml": "claims paired with the losses recorded", "frupac.yml": "FRUPAC radio-intelligence map notes",
+    "ship.yml": "the ship: class, hull, patrols, commanding officers", "README.md": "notes on the transcription",
+    "decklog.csv": "deck-log positions (copied by hand at the archive)", "dives.yml": "dives and their context",
+    "track.geojson": "the track (generated)", "tracks.geojson": "every track (generated)",
+    "dives.json": "the dives (generated)", "seafloor.csv": "seafloor depth under each position (modern dataset)",
+    "weather.csv": "reanalysis weather at each position (modern dataset)", "convoy.md": "the convoy: route, ships, sources",
+    "engagement.md": "the engagement: what happened, from each side", "events.yml": "every dated entry, from either side",
+    "engagement.json": "the engagement page's data (generated)", "log.yml": "the ship's own log, in the original and in translation",
+    "stations.csv": "stations, as typed, each with its page", "actions.csv": "actions", "ships.csv": "ships sailed in",
+    "routes.csv": "route legs between stations", "relations.csv": "dated relations to other units",
+    "places.csv": "the places named, with coordinates", "voyages.csv": "voyages", "voyage_positions.csv": "positions at sea",
+    "parts.csv": "the battalion's parts", "units.csv": "the unit's name and note",
+}
+SKIP_FILES = {"units.yml", "leads.yml"}
+
+
+# ── citations ──────────────────────────────────────────────────────────────
+
+def source_resolver(sources):
+    pats = [(sid, re.compile(s["match"])) for sid, s in sources.items() if isinstance(s, dict) and "match" in s]
+
+    def resolve(c):
+        for sid, pat in pats:
+            m = pat.match(c)
+            if m:
+                return sid, m
+        return None, None
+    return resolve
+
+
+def link_for(sources, sid, m):
+    t = (sources.get(sid) or {}).get("link")
+    if not t:
+        return ""
+    return re.sub(r"\{(\d+)\}", lambda g: (m.group(int(g[1])) or "").strip() if int(g[1]) <= (m.re.groups or 0) else "", t)
+
+
+class Cites:
+    """The citations a set of files makes, grouped by source and item: {sid: {item: {pages}}}"""
+
+    def __init__(self, resolve):
+        self.resolve = resolve
+        self.by = defaultdict(lambda: defaultdict(set))
+        self.match = {}
+
+    def add(self, c, page=None):
+        c = (c or "").strip()
+        if not c:
+            return
+        sid, m = self.resolve(c)
+        if not sid:
+            return
+        if sid == "nara-catalog":
+            item, pg = m.group(2), m.group(3)
+        elif sid == "jacar":
+            item, pg = m.group(1), (m.group(2) or "").strip().lstrip("p") or (page or "").lstrip("p")
+        else:
+            item, pg = c, None
+        self.by[sid][item]
+        if pg:
+            self.by[sid][item].add(pg)
+        self.match.setdefault((sid, item), m)
+
+    def __bool__(self):
+        return bool(self.by)
+
+
+CITE_KEYS = {"source", "ref", "map", "page", "cite", "sources", "pages"}
+
+
+def cites_in_yaml(data, cites, sources):
+    def walk(x):
+        if isinstance(x, dict):
+            src = x.get("source")
+            page = x.get("page") if isinstance(x.get("page"), str) else None
+            for k, v in x.items():
+                if k in CITE_KEYS:
+                    for s in (v if isinstance(v, list) else [v]):
+                        if isinstance(s, str):
+                            for part in re.split(r"\s*;\s*", s):
+                                if part in sources:   # a SOURCES.yml id (a `sources:` list)
+                                    cites.by[part]
+                                elif k == "source" and isinstance(src, str):
+                                    cites.add(part, page)
+                                else:
+                                    cites.add(part)
+                else:
+                    walk(v)
+        elif isinstance(x, list):
+            for v in x:
+                walk(v)
+    walk(data)
+
+
+def csv_cite_cols(header):
+    return [c for c in ("page", "ref", "source", "map", "frames", "frame", "section_frame") if c in header]
+
+
+def cites_in_rows(header, rows, cites):
+    for col in csv_cite_cols(header):
+        for r in rows:
+            for c in re.split(r"[;\s]+(?=https?://)|\s*;\s*", r.get(col) or ""):
+                cites.add(c)
+
+
+def read_csv(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        rd = csv.DictReader(f)
+        return rd.fieldnames or [], list(rd)
+
+
+def file_cites(path, cites, sources):
+    try:
+        if path.suffix == ".csv" and path.name not in ("seafloor.csv", "weather.csv"):
+            header, rows = read_csv(path)
+            cites_in_rows(header, rows, cites)
+        elif path.suffix == ".yml":
+            cites_in_yaml(load_yaml(path), cites, sources)
+        elif path.suffix == ".md":
+            t = path.read_text(encoding="utf-8")
+            if t.startswith("---"):
+                cites_in_yaml(records.load_yaml_text(t.split("---", 2)[1], str(path)), cites, sources)
+            for m in re.finditer(r"\(((?:rg\d+-\d+/p\d+|jacar:C\d{11})[^)]*)\)", t):
+                for c in re.split(r"[;,]\s*", m.group(1)):
+                    cites.add(c.split(" ")[0] if c.startswith("rg") else c)
+    except (OSError, ValueError, csv.Error):
+        pass
+
+
+# ── page parts ─────────────────────────────────────────────────────────────
+
+CSS = """/* The catalogue's own few rules (tools/build_catalogue.py writes this file); the rest is home.css and chapter.css. */
+.mast h1 { font: 400 clamp(34px, 4.6vw, 54px)/1.1 var(--serif); letter-spacing: 0; }   /* Special Elite is the front page's alone */
+.mast { padding-top: 36px; }
+.cat { max-width: 980px; padding-bottom: 48px; }
+.cat h2 { font-weight: 400; font-style: italic; font-size: 30px; margin: 44px 0 8px; }
+.cat h3 { font-weight: 400; font-size: 23px; margin: 26px 0 6px; }
+.cat p, .cat li { max-width: 70ch; }
+.cat .facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 20px; margin: 8px 0 0; font-size: 19.5px; }
+.cat .facts dt { font-style: italic; color: var(--ink-3); }
+.cat .facts dd { margin: 0; }
+.cat table { width: 100%; border-collapse: collapse; font-size: 18px; margin-top: 8px; }
+.cat th { text-align: left; font-weight: 400; font-style: italic; color: var(--ink-3); padding: 0 14px 5px 0;
+          border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+.cat td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.cat td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cat .muted, .cat .what { color: var(--ink-2); }
+.cat .small { font-size: 16.5px; }
+.cat .typed, .cat code { font-family: var(--typed); font-size: .86em; }
+.cat [lang="ja"] { font-family: var(--ja); }
+.cat .cite { border-left: 2px solid var(--rule); padding: 4px 0 4px 16px; font-size: 18px; color: var(--ink-2); }
+.cat .browse { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 19.5px; padding: 0; list-style: none; }
+.cat .search { font: inherit; font-size: 19px; width: 100%; max-width: 32em; padding: 6px 10px; color: var(--ink);
+               background: var(--surface); border: 1px solid var(--rule); border-radius: 3px; }
+.cat .count { color: var(--ink-3); font-size: 16.5px; margin-left: 8px; }
+@media (max-width: 640px) {
+  .cat table, .cat tbody, .cat tr, .cat td { display: block; width: auto; }
+  .cat thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cat tr { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .cat td { padding: 0; border: 0; }
+  .cat td.n { text-align: left; }
+  .cat td[data-label]::before { content: attr(data-label) ": "; font-style: italic; color: var(--ink-3); }
+  .cat .facts { grid-template-columns: 1fr; gap: 0; }
+  .cat .facts dd { margin-bottom: 6px; }
+}
+"""
+
+
+def page(name, title, description, crumb, body, ld=None, lede=""):
+    """A catalogue page: the kit's navigation bar and breadcrumb, a masthead, the body; schema.org markup in the head"""
+    trail = " / ".join([*(f'<a href="{e(h)}">{e(t)}</a>' for h, t in crumb), f'<span aria-current="page">{e(title)}</span>'])
+    ld_json = json.dumps(ld, ensure_ascii=False).replace("</", "<\\/") if ld else ""
+    ld_tag = f'<script type="application/ld+json">{ld_json}</script>\n' if ld else ""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>{e(title)}: Charting WWII History</title>
+<meta name="description" content="{e(description)}">
+<link rel="canonical" href="{e(CAT_URL + name)}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500&display=swap">
+<link rel="stylesheet" href="../chapter.css">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="catalogue.css">
+<!-- Generated by tools/build_catalogue.py from the records: never edit by hand. -->
+{ld_tag}</head>
+<body>
+<div class="page">
+  <nav class="nav" aria-label="The kit" data-nav></nav>
+  <script src="../nav.js"></script>
+  <nav class="crumb" id="crumb" aria-label="Where this is in the kit"><div class="trail">{trail}</div></nav>
+  <header class="mast">
+    <h1>{e(title)}</h1>
+    {f'<p class="lede">{lede}</p>' if lede else ""}
+  </header>
+  <main class="cat">
+{body}
+  </main>
+</div>
+<script src="../footer.js"></script>
+</body>
+</html>
+"""
+
+
+def cap(s):
+    return s[:1].upper() + s[1:] if s else s
+
+
+def fmt_date(d):
+    m = re.match(r"(\d{4})-(\d{2})(?:-(\d{2}))?", d or "")
+    if not m:
+        return d or ""
+    months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    y, mo, dd = m.group(1), months[int(m.group(2)) - 1], m.group(3)
+    return f"{int(dd)} {mo} {y}" if dd else f"{mo} {y}"
+
+
+def span_words(a, b):
+    a, b = fmt_date(a), fmt_date(b)
+    return a if not b or a == b else f"{a} – {b}"
+
+
+def counts_words(rec, kind=""):
+    words = {**COUNTS, "ships": "ships in the convoy"} if kind == "convoy" else COUNTS
+    parts = [f"{n:,} {words.get(k, k.replace('_', ' '))}" for k, n in rec.items() if n and k not in ("seafloor", "weather")]
+    return "; ".join(parts)
+
+
+def rows_in(path):
+    try:
+        if path.suffix == ".csv":
+            with open(path, encoding="utf-8", newline="") as f:
+                return max(sum(1 for _ in csv.reader(f)) - 1, 0)
+        if path.suffix == ".yml":
+            d = load_yaml(path)
+            return len(d) if isinstance(d, (list, dict)) else None
+    except (OSError, ValueError, csv.Error):
+        return None
+    return None
+
+
+def files_table(entries):
+    """entries: (href to download, records path shown, github path or None, what, rows)"""
+    if not entries:
+        return ""
+    trs = []
+    for href, shown, gh, what, n in entries:
+        gh_link = f' · <a href="{e(REPO)}/blob/main/{e(gh)}">on GitHub</a>' if gh else ""
+        trs.append(f'<tr><td><a href="{e(href)}" download><code>{e(shown)}</code></a>{gh_link}</td>'
+                   f'<td class="what" data-label="Holds">{e(what)}</td>'
+                   f'<td class="n" data-label="Rows">{"" if n is None else f"{n:,}"}</td></tr>')
+    return ('<table><thead><tr><th>File (download)</th><th>Holds</th><th class="n">Rows</th></tr></thead><tbody>\n'
+            + "\n".join(trs) + "\n</tbody></table>")
+
+
+def pages_words(pages):
+    ns = sorted({int(p) for p in pages if str(p).isdigit()})
+    if not ns:
+        return ""
+    runs, start, prev = [], ns[0], ns[0]
+    for n in ns[1:] + [None]:
+        if n is not None and n == prev + 1:
+            prev = n
+            continue
+        runs.append(f"{start}" if start == prev else f"{start}–{prev}")
+        if n is not None:
+            start = prev = n
+    return ("p. " if len(ns) == 1 else "pp. ") + ", ".join(runs)
+
+
+def sources_html(cites, sources, nara_titles, limit=40):
+    if not cites:
+        return '<p class="muted">No citation found in these files.</p>'
+    out = []
+    order = sorted(cites.by, key=lambda s: (-(len(cites.by[s])), s))
+    for sid in order:
+        s = sources.get(sid) or {}
+        items = cites.by[sid]
+        title = s.get("title") or sid
+        held = s.get("held") or ""
+        rights = s.get("rights") or ""
+        url = s.get("url")
+        head = f'<a href="{e(url)}">{e(title)}</a>' if url else e(title)
+        lis = []
+        for item in sorted(items)[:limit]:
+            m = cites.match.get((sid, item))
+            pages = items[item]
+            if sid == "nara-catalog":
+                t = nara_titles.get(item, {})
+                label = f'{e(t.get("title") or "National Archives item")} <span class="muted">(NAID {e(item)}' + \
+                        (f', {e(t["series"])}' if t.get("series") else "") + ")</span>"
+                href = f"https://catalog.archives.gov/id/{item}"
+            elif sid == "jacar":
+                label = f'<code>jacar:{e(item)}</code>'
+                href = f"https://www.jacar.archives.go.jp/das/image/{item}"
+            else:
+                label = f"<code>{e(item)}</code>"
+                href = link_for(sources, sid, m) if m else ""
+            pw = pages_words(pages)
+            a = f'<a href="{e(href)}">{label}</a>' if href else label
+            pws = f' <span class="muted">{e(pw)}</span>' if pw else ""
+            lis.append(f"<li>{a}{pws}</li>")
+        more = f'<li class="muted">and {len(items) - limit} more</li>' if len(items) > limit else ""
+        sub = f'<span class="muted small">{e(held)}{" · " + e(rights) if rights else ""}</span>' if held or rights else ""
+        out.append(f'<h3>{head}</h3>{sub}\n<ul class="small">{"".join(lis)}{more}</ul>')
+    return "\n".join(out)
+
+
+def cite_block(name, path):
+    return (f'<p class="cite">{e(name)}, in Eric Hutchins, with Claude (Anthropic), <i>WWII unit records</i> (dataset), '
+            f'<a href="{e(REPO)}">{e(REPO)}</a>{(", " + e(path)) if path else ""}, the commit or date read. CC BY 4.0. '
+            f'For a value you use, cite its original record as well: each row\'s citation is listed above.</p>')
+
+
+def dataset_ld(name, description, url, first=None, last=None, box=None, downloads=(), keywords=()):
+    d = {"@context": "https://schema.org", "@type": "Dataset", "name": name, "description": description[:4900],
+         "url": url, "license": LICENSE, "isAccessibleForFree": True,
+         "creator": [{"@type": "Person", "name": "Eric Hutchins"}],
+         "isPartOf": {"@type": "Dataset", "@id": DATASET_ID, "name": "WWII unit records", "url": CAT_URL},
+         "keywords": ["World War II", *keywords]}
+    if first or last:
+        d["temporalCoverage"] = f"{(first or '..')[:10]}/{(last or '..')[:10]}"
+    if box and len(box) == 4:
+        w, s, ea, n = box
+        d["spatialCoverage"] = {"@type": "Place", "geo": {"@type": "GeoShape", "box": f"{s} {w} {n} {ea}"}}
+    if downloads:
+        d["distribution"] = [{"@type": "DataDownload", "contentUrl": u, "encodingFormat": f} for u, f in downloads[:50]]
+    return d
+
+
+MIME = {".csv": "text/csv", ".yml": "application/yaml", ".md": "text/markdown", ".geojson": "application/geo+json",
+        ".json": "application/json"}
+
+
+# ── the build ──────────────────────────────────────────────────────────────
+
+class Build:
+    def __init__(self, out):
+        self.out = out
+        self.sources = load_yaml(RECORDS / "SOURCES.yml")
+        self.resolve = source_resolver(self.sources)
+        cj = RECORDS / "citations.json"
+        self.nara = {str(k): v for k, v in (json.loads(cj.read_text(encoding="utf-8")) if cj.exists() else {}).items()}
+        self.subjects = json.loads((RECORDS / "subjects.json").read_text(encoding="utf-8"))
+        self.engagements = json.loads((RECORDS / "engagements" / "index.json").read_text(encoding="utf-8"))
+        self.listed = [s for s in self.subjects if s.get("records") or any(
+            isinstance(p, dict) and p.get("status") in ("mapped", "transcribed", "partial") for p in s.get("periods", []))]
+        self.ids = {s["id"] for s in self.listed}
+        self.written = []          # page names, for the sitemap
+        self.subject_cites = {}    # id -> Cites
+        self.subject_files = {}    # id -> [kinds of file]
+        self.problems = []
+
+    def write(self, name, text):
+        p = self.out / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        if name.endswith(".html"):
+            self.written.append(name)
+
+    def href(self, sid):
+        return f"{sid}.html" if sid in self.ids else None
+
+    # files of a subject: its folder's, or its rows of the shared tables (an Army unit, a battalion)
+    def folder_of(self, s):
+        k = s["kind"]
+        base = {"boat": "boats", "ship": "ships", "convoy": "convoys", "command": "commands"}.get(k)
+        if not base:
+            return None
+        p = RECORDS / base / s["id"]
+        return p if p.is_dir() else None
+
+    def subject_files_of(self, s, cites):
+        entries, downloads = [], []
+        folder = self.folder_of(s)
+        if folder:
+            for p in sorted(folder.rglob("*")):
+                if not p.is_file() or p.name in SKIP_FILES or p.name.startswith("."):
+                    continue
+                rel = p.relative_to(RECORDS).as_posix()
+                file_cites(p, cites, self.sources)
+                what = FILES.get(p.name, "")
+                if p.parent != folder:
+                    what = f"{p.parent.relative_to(folder).as_posix().replace('patrol-', 'patrol ')}: {what}".rstrip(": ")
+                entries.append((REC_HREF + rel, rel, rel, what, rows_in(p)))
+                downloads.append((BASE + "records/" + rel, MIME.get(p.suffix, "text/plain")))
+            return entries, downloads
+        table_dir = {"unit": "army", "battalion": "seabees"}.get(s["kind"])
+        if not table_dir:
+            return entries, downloads
+        places_used = set()
+        for p in sorted((RECORDS / table_dir).glob("*.csv")):
+            if p.name in ("places.csv", "seafloor.csv", "weather.csv"):
+                continue
+            header, rows = read_csv(p)
+            if "unit" not in header:
+                continue
+            mine = [r for r in rows if r.get("unit") == s["id"]]
+            if not mine:
+                continue
+            places_used |= {r.get("place") for r in mine if r.get("place")}
+            cites_in_rows(header, mine, cites)
+            name = f"data/{s['id']}/{p.name}"
+            self.write_csv(name, header, mine)
+            entries.append((name, f"{table_dir}/{p.name}, its rows", f"{table_dir}/{p.name}",
+                            FILES.get(p.name, ""), len(mine)))
+            downloads.append((CAT_URL + name, "text/csv"))
+        if places_used:
+            header, rows = read_csv(RECORDS / table_dir / "places.csv")
+            mine = [r for r in rows if r.get("place") in places_used]
+            cites_in_rows(header, mine, cites)
+            name = f"data/{s['id']}/places.csv"
+            self.write_csv(name, header, mine)
+            entries.append((name, f"{table_dir}/places.csv, the places these rows name", f"{table_dir}/places.csv",
+                            FILES["places.csv"], len(mine)))
+            downloads.append((CAT_URL + name, "text/csv"))
+        return entries, downloads
+
+    def write_csv(self, name, header, rows):
+        p = self.out / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "w", encoding="utf-8", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=header, lineterminator="\n")
+            w.writeheader()
+            w.writerows(rows)
+
+    def periods_html(self, s):
+        k, ps = s["kind"], [p for p in s.get("periods", []) if isinstance(p, dict)]
+        if not ps:
+            return ""
+        if k == "boat":
+            trs = []
+            for p in ps:
+                nara = ", ".join(f'<a href="https://catalog.archives.gov/id/{n}">{n}</a>' for n in p.get("nara", []))
+                trs.append(f'<tr><td>{e(p.get("name") or "Patrol " + str(p.get("n")))}</td>'
+                           f'<td data-label="Dates">{e(p.get("dates") or span_words(p.get("from"), p.get("to")))}</td>'
+                           f'<td data-label="Area">{e(p.get("area") or "")}</td>'
+                           f'<td data-label="Status">{e(STATUS.get(p.get("status"), p.get("status") or ""))}</td>'
+                           f'<td data-label="Transcribed" class="small">{e(", ".join(p.get("files", [])))}</td>'
+                           f'<td data-label="Report (NAID)" class="small">{nara}</td></tr>')
+            return ("<h2>The war patrols</h2>\n<table><thead><tr><th>Patrol</th><th>Dates</th><th>Area</th><th>Status</th>"
+                    "<th>Transcribed</th><th>Report (NAID)</th></tr></thead><tbody>\n" + "\n".join(trs) + "</tbody></table>")
+        if k in ("ship", "command"):
+            months = [m for p in ps for m in (p.get("months") or ([p] if p.get("month") else []))]
+            if not months:
+                return ""
+            trs = []
+            for m in months:
+                nara = ", ".join(f'<a href="https://catalog.archives.gov/id/{n}">{n}</a>' for n in m.get("nara", []))
+                trs.append(f'<tr><td>{e(fmt_date(m.get("month")))}</td>'
+                           f'<td data-label="Status">{e(STATUS.get(m.get("status"), m.get("status") or ""))}</td>'
+                           f'<td data-label="Transcribed" class="small">{e(", ".join(m.get("files", [])))}</td>'
+                           f'<td data-label="War diary (NAID)" class="small">{nara}</td>'
+                           f'<td data-label="Note" class="small muted">{e(m.get("note") or "")}</td></tr>')
+            return ("<h2>The war diary, month by month</h2>\n<table><thead><tr><th>Month</th><th>Status</th><th>Transcribed</th>"
+                    "<th>War diary (NAID)</th><th>Note</th></tr></thead><tbody>\n" + "\n".join(trs) + "</tbody></table>")
+        if k in ("unit", "battalion"):
+            trs = []
+            for m in ps:
+                if not m.get("month"):
+                    continue
+                places = list(dict.fromkeys(m.get("places") or []))
+                trs.append(f'<tr><td>{e(fmt_date(m["month"]))}</td>'
+                           f'<td class="n" data-label="Stations">{m.get("stations", "")}</td>'
+                           f'<td data-label="Places">{e(", ".join(places))}</td>'
+                           f'<td data-label="From" class="small">{e("; ".join(SOURCE_WORDS.get(x, x) for x in (m.get("sources") or [m.get("source") or ""])))}'
+                           f'{" (assumed)" if m.get("assumed") else ""}</td></tr>')
+            if not trs:
+                return ""
+            return ("<h2>Month by month</h2>\n<p class=\"small muted\">The stations each month, the places they name, and the "
+                    "record they come from (where that is a larger unit's, the unit's own place is assumed).</p>\n"
+                    "<table><thead><tr><th>Month</th><th class=\"n\">Stations</th><th>Places</th><th>From</th></tr></thead><tbody>\n"
+                    + "\n".join(trs) + "</tbody></table>")
+        if k == "convoy":
+            p = ps[0]
+            stops = p.get("stops") or []
+            lis = "".join(f'<li><span class="typed">{e(str(x.get("at", "")))}</span> {e(str(x.get("place") or x.get("port") or ""))}</li>'
+                          for x in stops)
+            return (f'<h2>The voyage</h2>\n<p>{e(s.get("route_words") or "")} · {e(span_words(p.get("from"), p.get("to")))}</p>'
+                    + (f'<ul class="small">{lis}</ul>' if lis else ""))
+        return ""
+
+    def relations_html(self, s):
+        rel = s.get("relations") or []
+        if not rel:
+            return ""
+        lis = []
+        for r in rel[:60]:
+            other = r.get("other") or ""
+            h = self.href(other)
+            name = r.get("other_name") or other
+            who = f'<a href="{e(h)}">{e(name)}</a>' if h else e(name)
+            when = span_words(str(r.get("from") or "").lstrip("."), str(r.get("to") or "").lstrip("."))
+            lis.append(f'<li>{e(str(r.get("relation", "")).replace("_", " "))} {"of" if r.get("dir") == "of" else "with"} '
+                       f'{who} <span class="muted small">{e(when)} · {e(r.get("basis") or "")}</span></li>')
+        more = f'<li class="muted">and {len(rel) - 60} more</li>' if len(rel) > 60 else ""
+        return f"<h2>Relations</h2>\n<ul class=\"small\">{''.join(lis)}{more}</ul>"
+
+    def subject(self, s):
+        cites = Cites(self.resolve)
+        entries, downloads = self.subject_files_of(s, cites)
+        self.subject_cites[s["id"]] = cites
+        rec = s.get("records") or {}
+        self.subject_files[s["id"]] = [k for k, n in rec.items() if n and k not in ("seafloor", "weather")]
+        name = s["name"]
+        plain = s.get("plain") or ""
+        kind_word = s.get("vessel") or dict((k, w) for k, _, w in KINDS).get(s["kind"], s["kind"])
+        facts = [("What", cap(kind_word) + (f", {s['class']} class" if s.get("class") else "")
+                  + (f" ({s['hull']})" if s.get("hull") else "")),
+                 ("Side", OF.get(s.get("of"), s.get("of") or "")),
+                 ("Theatre", THEATRES.get(s.get("theatre"), "")),
+                 ("In the records", span_words(s.get("first"), s.get("last"))),
+                 ("Status", STATUS.get(s.get("status"), s.get("status") or "")),
+                 ("Transcribed", counts_words(rec, s["kind"]))]
+        if s.get("name_ja"):
+            facts.insert(1, ("In Japanese", f'<span lang="ja">{e(s["name_ja"])}</span>'))
+        dl = "".join(f"<dt>{e(a)}</dt><dd>{b if a == 'In Japanese' else e(b)}</dd>" for a, b in facts if b)
+        engs = s.get("engagements") or []
+        eng_html = ""
+        if engs:
+            eng_html = "<h2>Engagements</h2>\n<ul>" + "".join(
+                f'<li><a href="engagement-{e(x["id"])}.html">{e(x["title"])}</a> · '
+                f'<a class="small" href="../engagement.html?e={e(x["id"])}">on the map</a></li>' for x in engs) + "</ul>"
+        note = f'<h2>Note</h2>\n<p class="small">{e(s["note"])}</p>' if s.get("note") else ""
+        folder = self.folder_of(s)
+        path = folder.relative_to(RECORDS).as_posix() + "/" if folder else ""
+        body = f"""<dl class="facts">{dl}</dl>
+<p><a href="../subject.html?s={e(s['id'])}">See {e(s.get('short') or name)} on the map and timeline</a> ·
+<a href="{e(REPO)}{('/tree/main/' + e(path)) if path else ''}">the records on GitHub</a></p>
+{self.periods_html(s)}
+{eng_html}
+<h2>Files</h2>
+{files_table(entries) or '<p class="muted">No files of its own.</p>'}
+{self.relations_html(s)}
+<h2>Sources cited</h2>
+<p class="small muted">Every archive item these files cite, each linked to the archive's own copy; the pages are the
+items' scan pages as the rows cite them.</p>
+{sources_html(cites, self.sources, self.nara)}
+{note}
+<h2>How to cite</h2>
+{cite_block(name, path)}"""
+        desc = f"{name}: {plain}. Transcribed from its wartime records, every row citing its page" + \
+               (f" ({counts_words(rec)})" if rec else "") + "."
+        ld = dataset_ld(f"{name}: WWII records transcribed", desc, CAT_URL + s["id"] + ".html", s.get("first"),
+                        s.get("last"), s.get("box"), downloads,
+                        [x for x in (kind_word, s.get("class"), s.get("hull"), THEATRES.get(s.get("theatre"))) if x])
+        kind_title = dict((k, t) for k, t, _ in KINDS).get(s["kind"], "")
+        self.write(f"{s['id']}.html", page(f"{s['id']}.html", name, desc[:300],
+                                           [("index.html", "The records"), (f"index.html#{s['kind']}", kind_title)],
+                                           body, ld, e(cap(plain)) + "."))
+
+    def engagement(self, g):
+        folder = RECORDS / "engagements" / g["id"]
+        cites = Cites(self.resolve)
+        entries, downloads = [], []
+        for p in sorted(folder.glob("*")):
+            if p.is_file():
+                rel = p.relative_to(RECORDS).as_posix()
+                file_cites(p, cites, self.sources)
+                entries.append((REC_HREF + rel, rel, rel, FILES.get(p.name, ""), rows_in(p)))
+                downloads.append((BASE + "records/" + rel, MIME.get(p.suffix, "text/plain")))
+        self.subject_cites["engagement-" + g["id"]] = cites
+        subs = "".join("<li>" + (f'<a href="{e(self.href(x["id"]))}">{e(x["name"])}</a>' if self.href(x["id"]) else e(x["name"]))
+                       + "</li>" for x in g.get("subjects", []))
+        other = g.get("other_side")
+        other_words = ("the other side's own record is entered" if other else
+                       "the other side's record is still to find") if other is not None else ""
+        facts = [("When", span_words(g.get("from"), g.get("to"))), ("Theatre", THEATRES.get(g.get("theater"), "")),
+                 ("Followed", ", ".join(g.get("participants") or [])), ("Other side", other_words),
+                 ("Languages", ", ".join(g.get("languages") or []) if isinstance(g.get("languages"), list) else "")]
+        dl = "".join(f"<dt>{e(a)}</dt><dd>{e(b)}</dd>" for a, b in facts if b)
+        path = f"engagements/{g['id']}/"
+        body = f"""<dl class="facts">{dl}</dl>
+<p><a href="../engagement.html?e={e(g['id'])}">See it on the map and clock</a> ·
+<a href="{e(REPO)}/tree/main/{e(path)}">the records on GitHub</a></p>
+{f'<h2>Subjects</h2><ul>{subs}</ul>' if subs else ''}
+<h2>Files</h2>
+{files_table(entries)}
+<h2>Sources cited</h2>
+{sources_html(cites, self.sources, self.nara)}
+<h2>How to cite</h2>
+{cite_block(g['title'], path)}"""
+        desc = f"{g['title']}: {g.get('lede') or ''}"
+        ld = dataset_ld(f"{g['title']}: WWII records from both sides", desc, CAT_URL + f"engagement-{g['id']}.html",
+                        g.get("from"), g.get("to"), g.get("box"), downloads, ["engagement", THEATRES.get(g.get("theater"), "")])
+        self.write(f"engagement-{g['id']}.html", page(f"engagement-{g['id']}.html", g["title"], desc[:300],
+                                                       [("index.html", "The records"), ("index.html#engagements", "Engagements")],
+                                                       body, ld, e(g.get("lede") or "")))
+
+    # ── collections ──
+
+    def other_side(self):
+        """Every entry the records keep in its original language with a translation beside it"""
+        groups = []
+        for p in sorted(RECORDS.rglob("*.yml")):
+            if p.name in ("SOURCES.yml",) or "fronts" in p.parts:
+                continue
+            t = p.read_text(encoding="utf-8")
+            if "original:" not in t or "translation:" not in t:
+                continue
+            data = load_yaml(p)
+            rows = []
+
+            def walk(x):
+                if isinstance(x, dict):
+                    if x.get("original") and x.get("translation"):
+                        rows.append(x)
+                    for v in x.values():
+                        walk(v)
+                elif isinstance(x, list):
+                    for v in x:
+                        walk(v)
+            walk(data)
+            if rows:
+                groups.append((p, rows))
+        total = sum(len(r) for _, r in groups)
+        langs = Counter()
+        out = []
+        for p, rows in groups:
+            rel = p.relative_to(RECORDS)
+            parts = rel.parts
+            sid = parts[1] if parts[0] in ("boats", "ships") else None
+            s = next((x for x in self.listed if x["id"] == sid), None)
+            if parts[0] == "engagements":
+                g = next((x for x in self.engagements if x["id"] == parts[1]), None)
+                title = g["title"] if g else parts[1]
+                link = f"engagement-{parts[1]}.html"
+            else:
+                title = (s["name"] if s else sid or "") + (f", {parts[2].replace('patrol-', 'war patrol ')}" if len(parts) > 3 else "")
+                link = f"{sid}.html" if s else None
+            trs = []
+            for r in rows:
+                orig = str(r["original"]).strip()
+                lang = "ja" if re.search(r"[぀-ヿ一-鿿]", orig) else LANG.get(r.get("of"), "")
+                langs[lang or "other"] += 1
+                when = " ".join(str(r.get(k) or "") for k in ("date", "time", "zone")).strip() or str(r.get("at") or "")
+                who = r.get("ship") or r.get("actor") or r.get("unit") or r.get("by") or ""
+                src = r.get("source") or r.get("ref") or ""
+                page_ = r.get("page") or ""
+                cite = f"{src} {page_}".strip() if isinstance(src, str) else ""
+                sid_, m = self.resolve(src) if isinstance(src, str) else (None, None)
+                href = ""
+                if sid_ == "jacar" and m:
+                    href = f"https://www.jacar.archives.go.jp/das/image/{m.group(1)}"
+                elif sid_ and m:
+                    href = link_for(self.sources, sid_, m)
+                cite_html = f'<a href="{e(href)}"><code>{e(cite)}</code></a>' if href else f"<code>{e(cite)}</code>"
+                lang_attr = f' lang="{lang}"' if lang else ""
+                trs.append(f'<tr><td class="small"><span class="typed">{e(when)}</span><br>{e(str(who))}</td>'
+                           f'<td data-label="Original"{lang_attr}>{e(orig)}</td>'
+                           f'<td data-label="Translation">{e(str(r["translation"]).strip())}</td>'
+                           f'<td data-label="Source" class="small">{cite_html}</td></tr>')
+            head = f'<a href="{e(link)}">{e(title)}</a>' if link else e(title)
+            out.append(f'<h3>{head} <span class="count">{len(rows)} entries · <a href="{REC_HREF}{e(rel.as_posix())}" download><code>{e(rel.as_posix())}</code></a></span></h3>\n'
+                       '<table><thead><tr><th>When, who</th><th>Original</th><th>Translation</th><th>Source</th></tr></thead><tbody>\n'
+                       + "\n".join(trs) + "</tbody></table>")
+        tables = []
+        for name, what in (("escort-routes.csv", "the 1st Surface Escort Division's routes"),
+                           ("escort-months.csv", "each month's convoy statistics by route"),
+                           ("sailings.csv", "every convoy on the division's route charts, April 1942 – March 1945"),
+                           ("marks.csv", "every attack, loss and submarine claim marked on the charts"),
+                           ("attacked-ships.csv", "ships attacked, December 1941 – February 1945, from the Navy General Staff's daily summary")):
+            p = RECORDS / "convoys" / name
+            if p.exists():
+                tables.append((REC_HREF + f"convoys/{name}", f"convoys/{name}", f"convoys/{name}", what, rows_in(p)))
+        body = f"""<p>{total:,} entries from {len(groups)} files, each as written ({langs.get('ja', 0):,} of them in Japanese),
+with the English beside it and the page it was read on. The translations are Claude's; no translator has checked them,
+and the original is here so that one can.</p>
+<h2>The Imperial Navy's escort tables</h2>
+<p class="small">Tables kept as written (values in the original, as the diaries write them), from the 1st Surface Escort
+Division's war diaries and the Navy General Staff's daily summaries on JACAR.</p>
+{files_table(tables)}
+<h2>Entries, by patrol, ship and engagement</h2>
+{"".join(out)}"""
+        desc = ("Imperial Japanese Navy war diaries, escort reports and ship's logs, and German, Italian and French records, "
+                "transcribed in the original with English translations beside them, each citing its archive page.")
+        ld = dataset_ld("WWII records of the other side, in the original and in translation", desc, CAT_URL + "other-side.html",
+                        downloads=[(BASE + "records/" + t[1], "text/csv") for t in tables],
+                        keywords=["Imperial Japanese Navy", "JACAR", "translation", "convoys"])
+        self.write("other-side.html", page("other-side.html", "The other side's records, in the original and in translation",
+                                           desc, [("index.html", "The records")], body, ld,
+                                           "The Imperial Japanese Navy's war diaries, escort reports and logs, and the German, Italian and French records, as written, with a translation beside each."))
+        return total
+
+    def fronts(self):
+        folder = RECORDS / "fronts"
+        days = sorted(p for p in folder.glob("12ag-*.yml"))
+        combined, trs = [], []
+        for y in days:
+            d = load_yaml(y) or {}
+            stem = y.stem
+            gj = folder / f"{stem}.geojson"
+            units = folder / f"{stem}-units.csv"
+            n_units = rows_in(units) if units.exists() else None
+            if gj.exists():
+                g = json.loads(gj.read_text(encoding="utf-8"))
+                for f in g.get("features", []):
+                    if (f.get("properties") or {}).get("kind") == "front":
+                        combined.append(f)
+            item = d.get("item") or ""
+            loc = f"https://www.loc.gov/resource/g5701s.{item}/" if item else ""
+            trs.append(f'<tr><td>{e(fmt_date(str(d.get("date") or stem[5:])))}</td>'
+                       f'<td data-label="As of" class="small typed">{e(str(d.get("as_of") or ""))}</td>'
+                       f'<td data-label="Sheet" class="small">{f"<a href={chr(34)}{e(loc)}{chr(34)}>{e(item)}</a>" if loc else ""}</td>'
+                       f'<td data-label="Files" class="small"><a href="{REC_HREF}fronts/{e(stem)}.geojson" download>GeoJSON</a>'
+                       f' · <a href="{REC_HREF}fronts/{e(stem)}.yml" download>YAML</a>'
+                       f'{f" · <a href={chr(34)}{REC_HREF}fronts/{e(stem)}-units.csv{chr(34)} download>units ({n_units:,})</a>" if n_units else ""}'
+                       f'</td></tr>')
+        self.write("data/fronts-1944-1945.geojson", json.dumps(
+            {"type": "FeatureCollection", "properties": {
+                "title": "HQ Twelfth Army Group's front line, as its daily situation maps drew it, traced",
+                "source": "Library of Congress, Geography and Map Division (SOURCES.yml loc-12ag); each feature's cite names its sheet",
+                "licence": "CC BY 4.0, WWII unit records", "generated_by": "tools/build_catalogue.py"},
+             "features": combined}, separators=(",", ":"), ensure_ascii=False))
+        body = f"""<p>The front line as HQ Twelfth Army Group's daily situation maps drew it, traced from the Library of
+Congress's scans and fitted to the ground by the towns on each sheet: {len(days)} days, with the unit symbols read on
+{sum(1 for y in days if (folder / f"{y.stem}-units.csv").exists())} of them. A staff's picture of each day at the map's hour,
+traced to a kilometre or two; context, not any unit's position. How it was traced and checked:
+<a href="{e(REPO)}/blob/main/fronts/README.md">fronts/README.md</a>.</p>
+<p><a href="data/fronts-1944-1945.geojson" download>Every day's front in one GeoJSON file</a>
+<span class="muted small">({len(combined):,} lines, each with its date, hour and sheet)</span> ·
+<a href="{REC_HREF}fronts/sitmaps.csv" download>the Library's list of the sheets</a></p>
+<h2>Day by day</h2>
+<table><thead><tr><th>Day</th><th>As of</th><th>Sheet</th><th>Files</th></tr></thead><tbody>
+{chr(10).join(trs)}
+</tbody></table>"""
+        desc = ("The Western Front, 6 June 1944 to 7 June 1945, traced day by day from HQ Twelfth Army Group's situation "
+                "maps (Library of Congress) as GeoJSON, with the divisions' symbols read on some days.")
+        ld = dataset_ld("Twelfth Army Group's daily front line, 1944–1945, traced", desc, CAT_URL + "fronts.html",
+                        "1944-06-06", "1945-06-07", [-5.0, 42.0, 16.0, 55.0],
+                        [(CAT_URL + "data/fronts-1944-1945.geojson", "application/geo+json")],
+                        ["situation maps", "front line", "historical GIS", "GeoJSON", "European Theater of Operations"])
+        self.write("fronts.html", page("fronts.html", "The front in Europe, day by day", desc,
+                                       [("index.html", "The records")], body, ld,
+                                       "Twelfth Army Group's daily situation maps, 1944–45, traced to GeoJSON: the front line every day, the divisions on some."))
+        return len(days)
+
+    def silhouettes(self):
+        y = load_yaml(RECORDS / "silhouettes" / "silhouettes.yml") or {}
+        out, n = [], 0
+        for group, title in (("aircraft", "Aircraft"), ("ships", "Ships"), ("vehicles", "Vehicles")):
+            items = y.get(group) or {}
+            trs = []
+            for k, v in items.items():
+                n += 1
+                srcs = ", ".join((self.sources.get(x) or {}).get("short") or (self.sources.get(x) or {}).get("title") or x
+                                 for x in v.get("sources", []))
+                trs.append(f'<tr><td>{e(v.get("name") or k)}</td>'
+                           f'<td data-label="Type" class="small">{e(str(v.get("type") or v.get("dims") or (str(v["length"]) + " ft long" if v.get("length") else "")))}</td>'
+                           f'<td data-label="Traced from" class="small muted">{e(str(v.get("plate") or v.get("source") or srcs))[:260]}</td></tr>')
+            if trs:
+                out.append(f'<h2>{title} <span class="count">{len(trs)}</span></h2>\n<table><thead><tr><th>Name</th><th>Type</th>'
+                           '<th>Traced from</th></tr></thead><tbody>\n' + "\n".join(trs) + "</tbody></table>")
+        body = f"""<p>{n} recognition silhouettes, each traced from a wartime recognition plate or drawn to its printed
+dimensions, and each citing the plate. The shapes are data (SVG path data in YAML), not pictures, so they can be
+drawn at any size. <a href="../silhouettes.html">See them drawn</a>.</p>
+{files_table([(REC_HREF + "silhouettes/silhouettes.yml", "silhouettes/silhouettes.yml", "silhouettes/silhouettes.yml", "the shapes, by hand, each with its plate", None),
+              (REC_HREF + "silhouettes/silhouettes.json", "silhouettes/silhouettes.json", "silhouettes/silhouettes.json", "the same, generated for the pages", None)])}
+{"".join(out)}"""
+        desc = ("Recognition silhouettes of WWII aircraft, ships and vehicles, traced from wartime recognition plates "
+                "(ONI, CINCPAC-CINCPOA, Journal of Recognition, War Department manuals), as SVG path data, each citing its plate.")
+        ld = dataset_ld("WWII recognition silhouettes, traced from the wartime plates", desc, CAT_URL + "silhouettes.html",
+                        downloads=[(BASE + "records/silhouettes/silhouettes.yml", "application/yaml"),
+                                   (BASE + "records/silhouettes/silhouettes.json", "application/json")],
+                        keywords=["aircraft recognition", "ship recognition", "silhouettes", "SVG"])
+        self.write("silhouettes.html", page("silhouettes.html", "Recognition silhouettes", desc,
+                                            [("index.html", "The records")], body, ld,
+                                            "Aircraft, ships and vehicles traced from the wartime recognition plates, each citing its plate."))
+        return n
+
+    def insignia(self):
+        p = KIT / "book" / "insignia" / "insignia.yml"
+        if not p.exists():
+            return 0
+        y = load_yaml(p) or {}
+        trs = []
+        for k, v in y.items():
+            if not isinstance(v, dict):
+                continue
+            period = str(v.get("period") or "")
+            checked = "not yet checked" not in period and "not checked" not in period
+            trs.append(f'<tr><td>{e(v.get("name") or k)}</td>'
+                       f'<td data-label="Rendering" class="small"><a href="{e(v.get("source") or "")}">Wikimedia Commons</a> · {e(v.get("licence") or "")}</td>'
+                       f'<td data-label="Years worn" class="small{"" if checked else " muted"}">{e(period)}</td></tr>')
+        body = f"""<p>The shoulder sleeve insignia the kit's book draws in its chain-of-command figures: {len(trs)} formations,
+each with the years its patch was worn as far as they have been checked. The renderings are Wikimedia Commons' (each
+under the licence Commons gives it), not this project's, and are linked rather than copied; the designs are the US
+Army's. Some periods are still to check, and say so. The list is the kit's
+<a href="{e(KIT_REPO)}/blob/main/book/insignia/insignia.yml"><code>book/insignia/insignia.yml</code></a>.</p>
+<table><thead><tr><th>Formation</th><th>Rendering</th><th>Years worn</th></tr></thead><tbody>
+{chr(10).join(trs)}
+</tbody></table>"""
+        self.write("insignia.html", page("insignia.html", "Shoulder sleeve insignia", "The US Army formations' shoulder "
+                                         "patches the kit's book draws, with the years each was worn as far as checked.",
+                                         [("index.html", "The records")], body, None,
+                                         "The formations' patches the book draws, and how far the years each was worn have been checked."))
+        return len(trs)
+
+    # ── indexes ──
+
+    def index(self, collections):
+        sections, toc = [], []
+        for kind, title, _ in KINDS:
+            subs = sorted((s for s in self.listed if s["kind"] == kind), key=lambda s: (s.get("hull") or "", s.get("first") or "", s["name"]))
+            if kind == "boat":
+                subs.sort(key=lambda s: int(re.sub(r"\D", "", s.get("hull") or "0") or 0))
+            if not subs:
+                continue
+            toc.append(f'<li><a href="#{kind}">{title}</a> <span class="count">{len(subs)}</span></li>')
+            trs = []
+            for s in subs:
+                theatre = THEATRES.get(s.get("theatre"), "")
+                trs.append(f'<tr data-q="{e((s["name"] + " " + s.get("short", "") + " " + s.get("plain", "") + " " + theatre + " " + " ".join(self.subject_files.get(s["id"], []))).lower())}">'
+                           f'<td><a href="{e(s["id"])}.html">{e(s["name"])}</a></td>'
+                           f'<td data-label="What" class="small what">{e(cap(s.get("plain") or ""))}</td>'
+                           f'<td data-label="Dates" class="small">{e(span_words(s.get("first"), s.get("last")))}</td>'
+                           f'<td data-label="Theatre" class="small">{e(theatre)}</td></tr>')
+            sections.append(f'<section id="{kind}"><h2>{title} <span class="count">{len(subs)}</span></h2>\n'
+                            '<table><thead><tr><th>Name</th><th>What</th><th>In the records</th><th>Theatre</th></tr></thead><tbody>\n'
+                            + "\n".join(trs) + "</tbody></table></section>")
+        engs = sorted(self.engagements, key=lambda g: g.get("from") or "")
+        toc.append(f'<li><a href="#engagements">Engagements</a> <span class="count">{len(engs)}</span></li>')
+        trs = [f'<tr data-q="{e((g["title"] + " " + (g.get("lede") or "") + " " + " ".join(g.get("participants") or []) + " " + THEATRES.get(g.get("theater"), "")).lower())}">'
+               f'<td><a href="engagement-{e(g["id"])}.html">{e(g["title"])}</a></td>'
+               f'<td data-label="What" class="small what">{e(g.get("lede") or "")[:400]}</td>'
+               f'<td data-label="Dates" class="small">{e(span_words(g.get("from"), g.get("to")))}</td>'
+               f'<td data-label="Theatre" class="small">{e(THEATRES.get(g.get("theater"), ""))}</td></tr>' for g in engs]
+        sections.append('<section id="engagements"><h2>Engagements <span class="count">' + str(len(engs)) + '</span></h2>\n'
+                        '<table><thead><tr><th>Engagement</th><th>What</th><th>When</th><th>Theatre</th></tr></thead><tbody>\n'
+                        + "\n".join(trs) + "</tbody></table></section>")
+        n_other, n_fronts, n_sil, n_ins = collections
+        body = f"""<p>Every ship, unit and convoy the <a href="{e(REPO)}">WWII unit records</a> follow, and every engagement,
+each on a plain page: what it was, the dates its records cover, what has been transcribed and how far along it is, its
+files to download, the archive items it cites (each linked to the archive's own page) and how to cite it. The records
+are CSV and YAML under <a href="{e(LICENSE)}">CC BY 4.0</a>; the fields are in
+<a href="{e(REPO)}/blob/main/SCHEMA.md">SCHEMA.md</a>, every source in
+<a href="{e(REPO)}/blob/main/SOURCES.yml">SOURCES.yml</a>, and every report found or still to find in
+<a href="{e(REPO)}/blob/main/inventory.yml">inventory.yml</a>. The same records are drawn on maps and timelines in
+<a href="../index.html"><i>Charting WWII History</i></a>.</p>
+<h2>Collections</h2>
+<ul class="browse">
+<li><a href="other-side.html">The other side's records, in the original and in translation</a> <span class="count">{n_other:,}</span></li>
+<li><a href="fronts.html">The front in Europe, day by day</a> <span class="count">{n_fronts} days</span></li>
+<li><a href="silhouettes.html">Recognition silhouettes</a> <span class="count">{n_sil}</span></li>
+<li><a href="insignia.html">Shoulder sleeve insignia</a> <span class="count">{n_ins}</span></li>
+</ul>
+<h2>Browse</h2>
+<ul class="browse">{"".join(toc)}
+<li><a href="years.html">By year</a></li><li><a href="kinds.html">By kind of record</a></li><li><a href="archives.html">By archive</a></li></ul>
+<h2>Search</h2>
+<p><label for="q" class="small muted">A name, a hull number, a place, a theatre or a kind of record (<i>stations</i>,
+<i>positions</i>, <i>japanese</i>)</label><br><input id="q" class="search" type="search" autocomplete="off"
+placeholder="BANG, SS-385, Anzio, morning report…"></p>
+<p id="hits" class="small muted" aria-live="polite"></p>
+{chr(10).join(sections)}
+<h2>Download everything, and cite it</h2>
+<p>The whole dataset: <a href="{e(REPO)}/archive/refs/heads/main.zip">a ZIP of the repository</a>, or
+<code>git clone {e(REPO)}.git</code>. GitHub's <i>Cite this repository</i> gives the citation from
+<a href="{e(REPO)}/blob/main/CITATION.cff">CITATION.cff</a>.</p>
+{cite_block("", "")}
+<script>
+// The filter: hides the rows whose words don't hold every word typed. The page reads whole without it.
+(() => {{
+  const q = document.getElementById("q"), hits = document.getElementById("hits");
+  const rows = [...document.querySelectorAll("tr[data-q]")];
+  q.addEventListener("input", () => {{
+    const words = q.value.toLowerCase().split(/\\s+/).filter(Boolean);
+    let n = 0;
+    for (const r of rows) {{ const on = words.every(w => r.dataset.q.includes(w)); r.hidden = !on; n += on; }}
+    for (const s of document.querySelectorAll("main section")) s.hidden = !s.querySelector("tr[data-q]:not([hidden])");
+    hits.textContent = words.length ? `${{n}} of ${{rows.length}}` : "";
+  }});
+}})();
+</script>"""
+        desc = ("Transcribed WWII unit and ship records: US submarine war patrol reports, ships' war diaries, Army morning "
+                "reports, Navy muster rolls, the Imperial Japanese Navy's records in the original and in translation, "
+                "and Twelfth Army Group's daily fronts. Every row cites its archive page. CSV and YAML, CC BY 4.0.")
+        ld = {"@context": "https://schema.org", "@type": "Dataset", "@id": DATASET_ID, "name": "WWII unit records",
+              "alternateName": "Charting WWII History: the records", "description": desc, "url": CAT_URL,
+              "sameAs": REPO, "license": LICENSE, "isAccessibleForFree": True,
+              "creator": [{"@type": "Person", "name": "Eric Hutchins"}],
+              "contributor": [{"@type": "Organization", "name": "Claude (Anthropic)"}],
+              "keywords": ["World War II", "submarine war patrol reports", "war diaries", "morning reports",
+                           "muster rolls", "Imperial Japanese Navy", "JACAR", "situation maps", "historical GIS",
+                           "military history", "genealogy"],
+              "temporalCoverage": "1940-01-01/1945-12-31",
+              "distribution": [{"@type": "DataDownload", "contentUrl": f"{REPO}/archive/refs/heads/main.zip",
+                                "encodingFormat": "application/zip"}],
+              "hasPart": [{"@type": "Dataset", "name": s["name"], "url": CAT_URL + s["id"] + ".html"} for s in self.listed]}
+        self.write("index.html", page("index.html", "The records", desc, [], body, ld,
+                                      "A plain catalogue of the transcribed records: every ship, unit, convoy and engagement, its files and its sources."))
+
+    def years(self):
+        by = defaultdict(list)
+        for s in self.listed:
+            a, b = (s.get("first") or "")[:4], (s.get("last") or "")[:4]
+            if a.isdigit():
+                for y in range(int(a), int(b if b.isdigit() else a) + 1):
+                    by[y].append(s)
+        for g in self.engagements:
+            y = (g.get("from") or "")[:4]
+            if y.isdigit():
+                by[int(y)].append({"id": "engagement-" + g["id"], "name": g["title"], "kind": "engagement",
+                                   "first": g.get("from"), "last": g.get("to")})
+        secs = []
+        for y in sorted(by):
+            lis = "".join(f'<li><a href="{e(s["id"])}.html">{e(s["name"])}</a> <span class="muted small">'
+                          f'{e(span_words(s.get("first"), s.get("last")))}</span></li>'
+                          for s in sorted(by[y], key=lambda s: (s.get("first") or "", s["name"])))
+            secs.append(f'<h2 id="y{y}">{y} <span class="count">{len(by[y])}</span></h2>\n<ul class="small">{lis}</ul>')
+        body = '<ul class="browse">' + "".join(f'<li><a href="#y{y}">{y}</a></li>' for y in sorted(by)) + "</ul>\n" + "\n".join(secs)
+        self.write("years.html", page("years.html", "By year", "The ships, units and engagements in the WWII unit records, "
+                                      "by the years their records cover.", [("index.html", "The records")], body))
+
+    def kinds(self):
+        by = defaultdict(list)
+        for s in self.listed:
+            for k in self.subject_files.get(s["id"], []):
+                by[k].append(s)
+        secs = []
+        for k in sorted(by, key=lambda k: -len(by[k])):
+            lis = "".join(f'<li><a href="{e(s["id"])}.html">{e(s["name"])}</a> <span class="muted small">'
+                          f'{(s.get("records") or {}).get(k, 0):,}</span></li>' for s in sorted(by[k], key=lambda s: s["name"]))
+            secs.append(f'<h2 id="{e(k)}">{e(cap(COUNTS.get(k, k.replace("_", " "))))} <span class="count">{len(by[k])}</span></h2>\n'
+                        f'<ul class="small">{lis}</ul>')
+        body = ('<p>What has been transcribed, by kind, and for whom: each subject with its number of rows.</p>\n<ul class="browse">'
+                + "".join(f'<li><a href="#{e(k)}">{e(COUNTS.get(k, k.replace("_", " ")))}</a></li>' for k in sorted(by, key=lambda k: -len(by[k])))
+                + "</ul>\n" + "\n".join(secs))
+        self.write("kinds.html", page("kinds.html", "By kind of record", "The WWII unit records by what has been "
+                                      "transcribed: positions, attack sheets, stations, Japanese records and more.",
+                                      [("index.html", "The records")], body))
+
+    def archives(self):
+        by = defaultdict(set)
+        for sid, c in self.subject_cites.items():
+            for src in c.by:
+                by[src].add(sid)
+        names = {s["id"]: s["name"] for s in self.listed}
+        names.update({"engagement-" + g["id"]: g["title"] for g in self.engagements})
+        secs = []
+        for src in sorted(by, key=lambda x: (-len(by[x]), x)):
+            s = self.sources.get(src) or {}
+            head = f'<a href="{e(s["url"])}">{e(s.get("title") or src)}</a>' if s.get("url") else e(s.get("title") or src)
+            lis = "".join(f'<li><a href="{e(x)}.html">{e(names.get(x, x))}</a></li>' for x in sorted(by[src], key=lambda x: names.get(x, x)))
+            meta = " · ".join(x for x in (s.get("held"), s.get("kind"), s.get("rights")) if x)
+            secs.append(f'<h2 id="{e(src)}">{head} <span class="count">{len(by[src])}</span></h2>\n'
+                        f'<p class="small muted">{e(str(meta))}</p><ul class="small">{lis}</ul>')
+        body = ("<p>Every archive, series, book and site the records cite, and the subjects and engagements that cite it. "
+                f'The bibliography in full, with each source\'s terms, is <a href="{e(REPO)}/blob/main/SOURCES.yml">SOURCES.yml</a>.</p>\n'
+                + "\n".join(secs))
+        self.write("archives.html", page("archives.html", "By archive", "The archives, series and books the WWII unit "
+                                         "records cite, and which ships, units and engagements cite each.",
+                                         [("index.html", "The records")], body))
+
+    def run(self):
+        if self.out.exists():
+            shutil.rmtree(self.out)
+        self.out.mkdir(parents=True)
+        self.write("catalogue.css", CSS)
+        for s in self.listed:
+            self.subject(s)
+        for g in self.engagements:
+            self.engagement(g)
+        cols = (self.other_side(), self.fronts(), self.silhouettes(), self.insignia())
+        self.index(cols)
+        self.years()
+        self.kinds()
+        self.archives()
+
+
+def sitemap(b, path):
+    """The site's pages (a redirect and a page that needs its address's query left out; each theatre, engagement and
+    subject by its address instead) and the catalogue's, for the search engines: the site is a project page, so the
+    sitemap sits at its root (BASE) and covers everything under it"""
+    site = []
+    for p in sorted((KIT / "site").glob("*.html")):
+        t = p.read_text(encoding="utf-8")
+        if 'http-equiv="refresh"' in t or "location.replace" in t or p.name in ("engagement.html", "subject.html", "theatre.html"):
+            continue
+        site.append(SITE_URL + ("" if p.name == "index.html" else p.name))
+    site += [SITE_URL + f"theatre.html?t={t}" for t in ("pacific", "europe", "mediterranean", "atlantic")]
+    site += [SITE_URL + f"engagement.html?e={g['id']}" for g in b.engagements]
+    site += [SITE_URL + f"subject.html?s={s['id']}" for s in b.listed]
+    urls = site + [CAT_URL + ("" if n == "index.html" else n) for n in sorted(b.written)]
+    body = "".join(f"  <url><loc>{html.escape(u)}</loc></url>\n" for u in urls)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                    f"{body}</urlset>\n", encoding="utf-8")
+    return len(urls)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--out", type=Path, default=KIT / "site" / "catalogue", help="where to write the pages")
+    ap.add_argument("--sitemap", type=Path, help="also write a sitemap of the site and the catalogue here")
+    a = ap.parse_args()
+    b = Build(a.out)
+    b.run()
+    print(f"catalogue: {len(b.written)} pages ({len(b.listed)} subjects, {len(b.engagements)} engagements) -> {records.rel(a.out)}")
+    if a.sitemap:
+        print(f"sitemap: {sitemap(b, a.sitemap)} addresses -> {a.sitemap}")
+
+
+if __name__ == "__main__":
+    main()

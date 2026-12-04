@@ -286,8 +286,10 @@ the card says so.
 
 ### 5.3 The nav bar and the breadcrumb
 
-The bar on every page is the shape of §5.1 and nothing else: *Engagements* first, the four theatres, *Subjects*,
-*Reading the records*, *Researching a relative*, *About and method*. No ship, no view, no place. Its links live in `site/nav.js` alone,
+The bar on every page is the shape of §5.1 and nothing else: *Engagements* first, the four theatres, *Subjects* and
+*The records* (the plain catalogue, `catalogue/`: each subject's files and sources as a page that needs no script,
+written at deploy by `tools/build_catalogue.py`), *Reading the records*, *Researching a relative*, *About and method*.
+No ship, no view, no place. Its links live in `site/nav.js` alone,
 which fills the placeholder on each page as the page is parsed, so adding a theatre is one edit.
 
 The breadcrumb does the walking (`Chapter.trail`): *Pacific / the operation / Convoy TAMA-17*, and on a subject page

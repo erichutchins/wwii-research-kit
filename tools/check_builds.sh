@@ -59,6 +59,10 @@ uv run --quiet tools/build_engagement.py check
 uv run --quiet tools/build_subjects.py check
 uv run --quiet tools/build_glossary.py check
 python3 tools/readme_counts.py check
+# the catalogue (git-ignored, written at deploy): it builds from the committed records, into a folder thrown away
+cat_dir=$(mktemp -d)
+uv run --quiet tools/build_catalogue.py --out "$cat_dir/catalogue" > /dev/null || { rm -rf "$cat_dir"; echo "the catalogue doesn't build (build_catalogue.py)"; exit 1; }
+rm -rf "$cat_dir"
 
 out=$(uv run --quiet tools/check_attacks.py 2>&1) || { echo "$out"; exit 1; }; echo "$out" | tail -1
 node site/engage.test.js > /dev/null
