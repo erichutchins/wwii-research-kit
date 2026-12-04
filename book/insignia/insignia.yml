@@ -104,8 +104,9 @@ iii-corps:
   aspect: 1.136
   source: "https://commons.wikimedia.org/wiki/File:3_Corps_Shoulder_Sleeve_Insignia.svg"
   licence: "Public domain"
-  period: "the 1943 plate shows the triangle with its point inward, the design drawn; its approval date not yet checked"
+  period: "the blue three-pointed caltrop with a white triangle at its centre, approved by the AEF's Adjutant General on 3 December 1918 and by the War Department on 17 June 1922, with no change recorded since (the Institute of Heraldry's text as Heraldry of the World gives it); the 1943 plate shows it"
   checked:
+    - "https://www.heraldry-wiki.com/wiki/III_Corps,_US_Army"
     - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 v-corps:
   name: "V Corps"
