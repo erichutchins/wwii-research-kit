@@ -219,7 +219,8 @@ face the package doesn't ship (Typst substitutes silently, and knows some famili
 "IBM Plex Sans").
 
 **Chapter heads.** `running-text` opens a chapter on a new page (a recto unless `recto: false`) with its head across
-both text columns: the eyebrow, the title at 30 pt, the standfirst at 12 pt italic, a rule. `opener: "column"` opens
+both text columns: the eyebrow, the title at 30 pt (`title-size` sets another: 17 pt, the column opener's, for a
+lesser page such as a book's reading guide), the standfirst at 12 pt italic, a rule. `opener: "column"` opens
 it where the chapter before ends instead, with no page break: the same head scaled to one text column (the eyebrow as
 before, the title at 17 pt, a short standfirst at 10.5 pt italic, the rule), three lines of space above it, the whole
 a whole number of the grid's lines so the text after it stays on the baseline in both columns. It keeps with the text

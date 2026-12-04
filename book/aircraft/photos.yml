@@ -3,6 +3,8 @@
 # cached under the kit's sources/air-photos/ (git-ignored). `faces`: whether people are visible; any photograph with
 # a face waits for the book's editor's approval before a book prints it (`approved`). A photo shows the type, not the aircraft or
 # the unit in our story unless its caption says so.
+# Every card cuts its photograph to one shape (aircraft.py's PHOTO_RATIO), so cards side by side stand level;
+# `crop_y` (0 the top, 1 the foot, 0.5 the default) says where a photograph taller than that keeps its picture.
 
 beaufighter:
   - commons: "255 Squadron RAF Beaufighter MK II at RAF Hibaldstow Sept 1941.jpg"

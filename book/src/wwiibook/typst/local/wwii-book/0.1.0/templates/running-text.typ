@@ -56,7 +56,7 @@
 }
 
 #let running-text(title: none, eyebrow: none, standfirst: none, recto: true, restart-notes: true, opener: "page",
-                  preset: "blurb-magazine", ship: none, body) = {
+                  preset: "blurb-magazine", ship: none, title-size: 30pt, body) = {
   assert(opener in ("page", "column"), message: "opener: \"page\" or \"column\", not " + repr(opener))
   if opener == "page" { pagebreak(weak: true, to: if recto { parity("odd") } else { none }) }
   // a chapter restarts its notes at 1; a part continuing the same section (restart-notes: false) carries them on
@@ -67,7 +67,7 @@
       #if ship != none { block(below: 8pt, ship) }
       #if eyebrow != none { block(below: 10pt, _eyebrow(eyebrow)) }
       #{
-        show heading: it => block(below: 12pt, text(font: tokens.display, size: 30pt, weight: "bold",
+        show heading: it => block(below: 12pt, text(font: tokens.display, size: title-size, weight: "bold",
           top-edge: "cap-height", bottom-edge: "baseline", upper(it.body)))
         { set text(hyphenate: false); heading(level: 1, title) }
       }
