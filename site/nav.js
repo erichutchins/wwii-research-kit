@@ -3,7 +3,8 @@
 // to the bar here and nowhere else. The link to the page being read is marked aria-current="page" (the stylesheets
 // underline it); a page opened by its address (theatre.html?t=pacific) marks the link with the same query. The bar is
 // the shape of guides/OPERATIONS-VIEWER.md 5.3 and nothing else: the engagements (the
-// kit's way in), the four theatres, the subjects (every boat, ship, unit, battalion and convoy, each on its own page),
+// kit's way in), the four theatres, the subjects (every boat, ship, unit, battalion and convoy, each on its own page) and
+// the records' plain catalogue (catalogue/, tools/build_catalogue.py: each subject's files and sources, generated at deploy),
 // reading the records (the explainers), researching a relative, and what the kit is and how far to trust it (about.html); no ship, no view, no place. The breadcrumb under it
 // (chapter.css, Chapter.trail) does the walking.
 // Load it right after the placeholder: it then fills the bar before the rest of the header is parsed, so nothing shifts
@@ -17,7 +18,7 @@
     '<span class="grp"><a href="engagements.html">Engagements</a></span>' +
     '<span class="grp"><a href="theatre.html?t=pacific">Pacific</a><a href="theatre.html?t=europe">Europe</a>' +
       '<a href="theatre.html?t=mediterranean">Mediterranean</a><a href="theatre.html?t=atlantic">Atlantic</a></span>' +
-    '<span class="grp ref"><a href="subjects.html">Subjects</a></span>' +
+    '<span class="grp ref"><a href="subjects.html">Subjects</a><a href="catalogue/index.html">The records</a></span>' +
     '<span class="grp"><a class="lbl" href="index.html#reference">Reading the records</a><a href="zones.html">Time zones</a>' +
       '<span class="sub"><span class="lbl">Grids:</span><a href="jgrid.html">Japanese</a><a href="grids.html">US Army</a>' +
         '<a href="german.html">German</a></span>' +

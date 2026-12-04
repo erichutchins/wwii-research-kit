@@ -78,6 +78,8 @@ jobs:
           cache-dependency-glob: tools/*.py
       - name: Chromium for the Playwright smoke.py pins, with its system libraries
         run: uv run tools/smoke.py --install --with-deps
+      - name: The catalogue's pages (tools/build_catalogue.py; git-ignored, so built here as at deploy)
+        run: uv run tools/build_catalogue.py
       - name: Every page loads clean (part ${{ matrix.shard }} of 4)
         env:
           SHARD: ${{ matrix.shard }}
@@ -102,9 +104,15 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: tools/*.py
+      - name: The catalogue (plain pages of the records, git-ignored) and the sitemap
+        run: uv run tools/build_catalogue.py --sitemap _site/sitemap.xml
       - name: Assemble the site (no tools, no git metadata)
         run: |
-          mkdir _site
+          mkdir -p _site
           cp -r site reference records _site/
           rm -rf _site/records/.git
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/"><title>WWII research kit</title><a href="site/">WWII research kit</a>\n' > _site/index.html

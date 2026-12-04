@@ -327,12 +327,13 @@ def pages(L):
 @rule("REF001", "a page's link, script, stylesheet or image that isn't there")
 def ref_links(L):
     """Every `href` and `src` in a page that points at a file of this repository (not another site) must find it.
-    Links into the cache (`sources/`, never committed) are skipped: the pages fall back to the archive's copy."""
+    Links into the cache (`sources/`, never committed) are skipped: the pages fall back to the archive's copy. So are
+    links into the catalogue (`catalogue/`, generated at deploy by build_catalogue.py and never committed)."""
     for p in pages(L):
         t = L.text(p)
         for m in LINK.finditer(t):
             u = m.group(1)
-            if SKIP_LINK.match(u) or "${" in u or "sources/" in u:
+            if SKIP_LINK.match(u) or "${" in u or "sources/" in u or u.startswith("catalogue/"):
                 continue
             if not (p.parent / u).resolve().exists():
                 yield p, line_of(t, m.group(0)), f"links to {u}, which isn't there", u
