@@ -4,6 +4,7 @@
 [![Pages build](https://github.com/erichutchins/wwii-research-kit/actions/workflows/pages.yml/badge.svg)](https://github.com/erichutchins/wwii-research-kit/actions/workflows/pages.yml)
 [![Made with Claude](https://img.shields.io/badge/made%20with-Claude-D97757)](https://claude.com/claude-code)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Records DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24837327.svg)](https://doi.org/10.5281/zenodo.24837327)
 [![Records: CC BY 4.0](https://img.shields.io/badge/records-CC%20BY%204.0-lightgrey)](https://github.com/erichutchins/wwii-unit-records/blob/main/LICENSE)
 
 **Where was a ship or a unit of the Second World War, day by day? What did the other side write down about the same

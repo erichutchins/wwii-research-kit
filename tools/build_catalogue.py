@@ -394,10 +394,23 @@ def sources_html(cites, sources, nara_titles, limit=40):
     return "\n".join(out)
 
 
+def release():
+    """The last release's version and DOI, from records/CITATION.cff (Zenodo's archive of the tagged release)"""
+    p = RECORDS / "CITATION.cff"
+    c = load_yaml(p) if p.exists() else {}
+    return (str(c.get("version") or ""), str(c.get("doi") or "")) if isinstance(c, dict) else ("", "")
+
+
 def cite_block(name, path):
-    return (f'<p class="cite">{e(name)}, in Eric Hutchins, with Claude (Anthropic), <i>WWII unit records</i> (dataset), '
-            f'<a href="{e(REPO)}">{e(REPO)}</a>{(", " + e(path)) if path else ""}, the commit or date read. CC BY 4.0. '
-            f'For a value you use, cite its original record as well: each row\'s citation is listed above.</p>')
+    version, doi = release()
+    where = (f'version {e(version)}, Zenodo, <a href="https://doi.org/{e(doi)}">https://doi.org/{e(doi)}</a>'
+             f'{(", " + e(path)) if path else ""}' if doi else
+             f'<a href="{e(REPO)}">{e(REPO)}</a>{(", " + e(path)) if path else ""}, the commit or date read')
+    later = (f' For records newer than that release, give <a href="{e(REPO)}">the repository</a> and the commit or date read.'
+             if doi else "")
+    lead = f"{e(name)}, in " if name else ""
+    return (f'<p class="cite">{lead}Eric Hutchins, with Claude (Anthropic), <i>WWII unit records</i> (dataset), {where}. '
+            f'CC BY 4.0.{later} For a value you use, cite its original record as well: each row\'s citation is listed with it.</p>')
 
 
 def dataset_ld(name, description, url, first=None, last=None, box=None, downloads=(), keywords=()):
@@ -965,13 +978,14 @@ placeholder="BANG, SS-385, Anzio, morning report…"></p>
                 "and Twelfth Army Group's daily fronts. Every row cites its archive page. CSV and YAML, CC BY 4.0.")
         ld = {"@context": "https://schema.org", "@type": "Dataset", "@id": DATASET_ID, "name": "WWII unit records",
               "alternateName": "Charting WWII History: the records", "description": desc, "url": CAT_URL,
-              "sameAs": REPO, "license": LICENSE, "isAccessibleForFree": True,
+              "sameAs": [REPO, *([f"https://doi.org/{release()[1]}"] if release()[1] else [])], "license": LICENSE, "isAccessibleForFree": True,
               "creator": [{"@type": "Person", "name": "Eric Hutchins"}],
               "contributor": [{"@type": "Organization", "name": "Claude (Anthropic)"}],
               "keywords": ["World War II", "submarine war patrol reports", "war diaries", "morning reports",
                            "muster rolls", "Imperial Japanese Navy", "JACAR", "situation maps", "historical GIS",
                            "military history", "genealogy"],
-              "temporalCoverage": "1940-01-01/1945-12-31",
+              "temporalCoverage": "1940-01-01/1945-12-31", "version": release()[0] or None,
+              "identifier": f"https://doi.org/{release()[1]}" if release()[1] else None,
               "distribution": [{"@type": "DataDownload", "contentUrl": f"{REPO}/archive/refs/heads/main.zip",
                                 "encodingFormat": "application/zip"}],
               "hasPart": [{"@type": "Dataset", "name": s["name"], "url": CAT_URL + s["id"] + ".html"} for s in self.listed]}
