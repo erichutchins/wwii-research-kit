@@ -53,8 +53,9 @@ third-army:
   aspect: 1.025
   source: "https://commons.wikimedia.org/wiki/File:3rd_Army.svg"
   licence: "Public domain"
-  period: "the 1943 plate shows the A within an O on a disc, the design drawn; its approval date not yet checked"
+  period: "the white A within a red circle on a blue disc, originally approved for Third Army on 20 December 1922, and only redesignated since, in 1960 and 2006 (the Institute of Heraldry's text as Heraldry of the World gives it); the 1943 plate shows it"
   checked:
+    - "https://www.heraldry-wiki.com/wiki/3rd_US_Army"
     - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 seventh-army:
   name: "Seventh US Army"
