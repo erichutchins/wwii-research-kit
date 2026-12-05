@@ -1231,11 +1231,15 @@ are CSV and YAML under <a href="{e(LICENSE)}">CC BY 4.0</a>; the fields are in
 <a href="{e(REPO)}/blob/main/SOURCES.yml">SOURCES.yml</a>, and every report found or still to find in
 <a href="{e(REPO)}/blob/main/inventory.yml">inventory.yml</a>. The same records are drawn on maps and timelines in
 <a href="../index.html"><i>Charting WWII History</i></a>.</p>
+<h2>Maps</h2>
+<ul class="browse">
+<li><a href="fronts.html">The front in Europe, day by day, traced from the situation maps</a> <span class="count">{n_fronts} days</span></li>
+<li><a href="roads-oss967.html">Roads and landing places of Algeria and Tunisia, 1942 (OSS Map 967), traced</a> <span class="count">{n_roads} roads</span></li>
+</ul>
+<p class="small muted">Each boat, ship, unit and battalion also has its own map, on its page.</p>
 <h2>Collections</h2>
 <ul class="browse">
 <li><a href="other-side.html">The other side's records, in the original and in translation</a> <span class="count">{n_other:,}</span></li>
-<li><a href="fronts.html">The front in Europe, day by day, traced from the situation maps</a> <span class="count">{n_fronts} days</span></li>
-<li><a href="roads-oss967.html">Roads and landing places of Algeria and Tunisia, 1942 (OSS Map 967), traced</a> <span class="count">{n_roads} roads</span></li>
 <li><a href="silhouettes.html">Recognition silhouettes</a> <span class="count">{n_sil}</span></li>
 <li><a href="insignia.html">Shoulder sleeve insignia</a> <span class="count">{n_ins}</span></li>
 </ul>
