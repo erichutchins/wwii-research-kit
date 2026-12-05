@@ -33,6 +33,8 @@ from pathlib import Path
 
 import records
 from build_subjects import SOURCE_WORDS
+from catalogue_maps import CSS as MAP_CSS
+from catalogue_maps import Frame
 from records import KIT, RECORDS, load_yaml
 
 BASE = "https://erichutchins.github.io/wwii-research-kit/"   # the published site: site/, records/, reference/
@@ -215,6 +217,9 @@ CSS = """/* The catalogue's own few rules (tools/build_catalogue.py writes this 
 .mast h1 { font: 400 clamp(34px, 4.6vw, 54px)/1.1 var(--serif); letter-spacing: 0; }   /* Special Elite is the front page's alone */
 .mast { padding-top: 36px; }
 .cat { max-width: 980px; padding-bottom: 48px; }
+.cat .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 4px 22px; }
+.cat .months .map { margin: 6px 0 0; }
+.cat .months p { margin: 2px 0 10px; }
 .cat h2 { font-weight: 400; font-style: italic; font-size: 30px; margin: 44px 0 8px; }
 .cat h3 { font-weight: 400; font-size: 23px; margin: 26px 0 6px; }
 .cat p, .cat li { max-width: 70ch; }
@@ -288,6 +293,27 @@ def page(name, title, description, crumb, body, ld=None, lede=""):
 </body>
 </html>
 """
+
+
+def lines_of(f):
+    """A feature's lines as lists of (lon, lat): a LineString, a MultiLineString, a polygon's rings"""
+    g = f.get("geometry") or {}
+    c, t = g.get("coordinates") or [], g.get("type")
+    if t == "LineString":
+        return [c]
+    if t in ("MultiLineString", "Polygon"):
+        return c
+    if t == "MultiPolygon":
+        return [r for p in c for r in p]
+    return []
+
+
+def grow(box, lines):
+    for ln in lines:
+        for pt in ln:
+            x, y = pt[0], pt[1]
+            box = [x, y, x, y] if box is None else [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
+    return box
 
 
 def cap(s):
@@ -663,6 +689,10 @@ items' scan pages as the rows cite them.</p>
         self.subject_cites["engagement-" + g["id"]] = cites
         subs = "".join("<li>" + (f'<a href="{e(self.href(x["id"]))}">{e(x["name"])}</a>' if self.href(x["id"]) else e(x["name"]))
                        + "</li>" for x in g.get("subjects", []))
+        ej = folder / "engagement.json"
+        fdays = [str(x.get("date")) for x in (json.loads(ej.read_text(encoding="utf-8")).get("fronts") or [])] if ej.exists() else []
+        fronts_html = ("<h2>The front on these days</h2>\n<p>The situation maps traced for it: " + ", ".join(
+            f'<a href="front-{e(d)}.html">{e(fmt_date(d))}</a>' for d in fdays if d) + ".</p>") if fdays else ""
         other = g.get("other_side")
         other_words = ("the other side's own record is entered" if other else
                        "the other side's record is still to find") if other is not None else ""
@@ -675,6 +705,7 @@ items' scan pages as the rows cite them.</p>
 <p><a href="../engagement.html?e={e(g['id'])}">See it on the map and clock</a> ·
 <a href="{e(REPO)}/tree/main/{e(path)}">the records on GitHub</a></p>
 {f'<h2>Subjects</h2><ul>{subs}</ul>' if subs else ''}
+{fronts_html}
 <h2>Files</h2>
 {files_table(entries)}
 <h2>Sources cited</h2>
@@ -786,33 +817,42 @@ Division's war diaries and the Navy General Staff's daily summaries on JACAR.</p
     def fronts(self):
         folder = RECORDS / "fronts"
         days = sorted(p for p in folder.glob("12ag-*.yml"))
-        combined, trs = [], []
+        combined, trs, by_month, all_box = [], [], defaultdict(list), None
+        info = []
         for y in days:
             d = load_yaml(y) or {}
             stem = y.stem
             gj = folder / f"{stem}.geojson"
-            units = folder / f"{stem}-units.csv"
-            n_units = rows_in(units) if units.exists() else None
-            if gj.exists():
-                g = json.loads(gj.read_text(encoding="utf-8"))
-                for f in g.get("features", []):
-                    if (f.get("properties") or {}).get("kind") == "front":
-                        combined.append(f)
-            item = d.get("item") or ""
-            loc = f"https://www.loc.gov/resource/g5701s.{item}/" if item else ""
-            trs.append(f'<tr><td>{e(fmt_date(str(d.get("date") or stem[5:])))}</td>'
-                       f'<td data-label="As of" class="small typed">{e(str(d.get("as_of") or ""))}</td>'
-                       f'<td data-label="Sheet" class="small">{f"<a href={chr(34)}{e(loc)}{chr(34)}>{e(item)}</a>" if loc else ""}</td>'
-                       f'<td data-label="Files" class="small"><a href="{REC_HREF}fronts/{e(stem)}.geojson" download>GeoJSON</a>'
-                       f' · <a href="{REC_HREF}fronts/{e(stem)}.yml" download>YAML</a>'
-                       f'{f" · <a href={chr(34)}{REC_HREF}fronts/{e(stem)}-units.csv{chr(34)} download>units ({n_units:,})</a>" if n_units else ""}'
-                       f'</td></tr>')
+            g = json.loads(gj.read_text(encoding="utf-8")) if gj.exists() else {"features": []}
+            fronts = [f for f in g.get("features", []) if (f.get("properties") or {}).get("kind") == "front"]
+            combined += fronts
+            date = str(d.get("date") or stem[5:])
+            by_month[date[:7]].append((date, fronts))
+            for f in fronts:
+                all_box = grow(all_box, lines_of(f))
+            info.append((y, d, g, fronts))
+        for i, (y, d, g, fronts) in enumerate(info):
+            prev = info[i - 1][0].stem[5:] if i else None
+            nxt = info[i + 1][0].stem[5:] if i + 1 < len(info) else None
+            trs.append(self.front_day(y, d, g, fronts, prev, nxt))
         self.write("data/fronts-1944-1945.geojson", json.dumps(
             {"type": "FeatureCollection", "properties": {
                 "title": "HQ Twelfth Army Group's front line, as its daily situation maps drew it, traced",
                 "source": "Library of Congress, Geography and Map Division (SOURCES.yml loc-12ag); each feature's cite names its sheet",
                 "licence": "CC BY 4.0, WWII unit records", "generated_by": "tools/build_catalogue.py"},
              "features": combined}, separators=(",", ":"), ensure_ascii=False))
+        months = []
+        for m in sorted(by_month):
+            ds = by_month[m]
+            fr = Frame(all_box or [-5, 43, 16, 55], 420, max_height=380)
+            last = next((x for x in reversed(ds) if x[1]), None)
+            layers = [f'<path class="front faint" d="{" ".join(fr.path(ln, step=1.5) for _, fs in ds for f in fs for ln in lines_of(f))}"/>']
+            if last:
+                layers.append(f'<path class="front" d="{" ".join(fr.path(ln) for f in last[1] for ln in lines_of(f))}"/>')
+            first = ds[0][0]
+            cap_ = (f'<a href="front-{first}.html">{e(fmt_date(m))}</a>' +
+                    (f' <span class="muted">· heavy: <a href="front-{last[0]}.html">{e(fmt_date(last[0]))}</a></span>' if last else ' <span class="muted">· no front drawn</span>'))
+            months.append(f'<div>{fr.svg(layers, f"The front in {fmt_date(m)}")}<p class="small">{cap_}</p></div>')
         body = f"""<p>The front line as HQ Twelfth Army Group's daily situation maps drew it, traced from the Library of
 Congress's scans and fitted to the ground by the towns on each sheet: {len(days)} days, with the unit symbols read on
 {sum(1 for y in days if (folder / f"{y.stem}-units.csv").exists())} of them. A staff's picture of each day at the map's hour,
@@ -821,20 +861,184 @@ traced to a kilometre or two; context, not any unit's position. How it was trace
 <p><a href="data/fronts-1944-1945.geojson" download>Every day's front in one GeoJSON file</a>
 <span class="muted small">({len(combined):,} lines, each with its date, hour and sheet)</span> ·
 <a href="{REC_HREF}fronts/sitmaps.csv" download>the Library's list of the sheets</a></p>
+<h2>Month by month</h2>
+<p class="small muted">Each month's fronts, every day faint and the month's last drawn front heavy. Each day has its own
+map: open a month, or a day below.</p>
+<div class="months">{"".join(months)}</div>
 <h2>Day by day</h2>
-<table><thead><tr><th>Day</th><th>As of</th><th>Sheet</th><th>Files</th></tr></thead><tbody>
+<table><thead><tr><th>Day</th><th>As of</th><th>Sheet</th><th>Drawn</th></tr></thead><tbody>
 {chr(10).join(trs)}
 </tbody></table>"""
         desc = ("The Western Front, 6 June 1944 to 7 June 1945, traced day by day from HQ Twelfth Army Group's situation "
                 "maps (Library of Congress) as GeoJSON, with the divisions' symbols read on some days.")
         ld = dataset_ld("Twelfth Army Group's daily front line, 1944–1945, traced", desc, CAT_URL + "fronts.html",
-                        "1944-06-06", "1945-06-07", [-5.0, 42.0, 16.0, 55.0],
+                        "1944-06-06", "1945-06-07", all_box or [-5.0, 42.0, 16.0, 55.0],
                         [(CAT_URL + "data/fronts-1944-1945.geojson", "application/geo+json")],
                         ["situation maps", "front line", "historical GIS", "GeoJSON", "European Theater of Operations"])
         self.write("fronts.html", page("fronts.html", "The front in Europe, day by day", desc,
                                        [("index.html", "The records")], body, ld,
                                        "Twelfth Army Group's daily situation maps, 1944–45, traced to GeoJSON: the front line every day, the divisions on some."))
         return len(days)
+
+    def front_day(self, y, d, g, fronts, prev, nxt):
+        """One day's traced sheet on its own page: the front, the unit symbols read, the towns it was fitted to"""
+        folder = y.parent
+        stem = y.stem
+        date = str(d.get("date") or stem[5:])
+        item = d.get("item") or ""
+        loc = f"https://www.loc.gov/resource/g5701s.{item}/" if item else ""
+        units = [f for f in g.get("features", []) if (f.get("properties") or {}).get("kind") == "unit"]
+        towns = []
+        gc = folder / f"{stem}-gcps.csv"
+        if gc.exists():
+            towns = [r for r in read_csv(gc)[1] if r.get("lat") and r.get("lon")]
+        box = (g.get("properties") or {}).get("box")
+        if not box:
+            b = None
+            for f in fronts:
+                b = grow(b, lines_of(f))
+            b = grow(b, [[tuple(f["geometry"]["coordinates"]) for f in units]] if units else [])
+            box = b or [-5, 43, 16, 55]
+        fr = Frame(box, 960)
+        layers = []
+        tpts = []
+        for r in towns:
+            try:
+                x, y_ = fr.xy(float(r["lon"]), float(r["lat"]))
+            except ValueError:
+                continue
+            tpts.append(f'<circle class="town" cx="{x:.1f}" cy="{y_:.1f}" r="1.8"><title>{e(r["town"])}</title></circle>')
+        layers.append("".join(tpts))
+        if fronts:
+            layers.append(f'<path class="front" d="{" ".join(fr.path(ln, step=0.5) for f in fronts for ln in lines_of(f))}"/>')
+        up = []
+        for f in units:
+            p = f["properties"]
+            x, y_ = fr.xy(*f["geometry"]["coordinates"][:2])
+            side = "axis" if p.get("of") in ("de", "it") else "allied"
+            ech = str(p.get("echelon") or "")
+            r = 2.6 + 0.8 * max(0, len(ech) - 2)
+            label = str(p.get("label") or "")
+            tip = f'{OF.get(p.get("of"), p.get("of") or "")} {ech.upper()} {p.get("arm") or ""} {label}'.strip()
+            up.append(f'<circle class="unit {side}" cx="{x:.1f}" cy="{y_:.1f}" r="{r:.1f}"><title>{e(tip)}</title></circle>')
+            if len(ech) >= 3 and label:
+                up.append(f'<text class="unit-label" x="{x + r + 2:.1f}" y="{y_ + 3:.1f}">{e(label)}</text>')
+        layers.append("".join(up))
+        title = f"The front on {fmt_date(date)}"
+        mapsvg = fr.svg(layers, f"HQ Twelfth Army Group's situation map, {fmt_date(date)}, traced")
+        legend = ('<p class="legend">' + ('<span><i></i>the front line, as drawn</span>' if fronts else '<span>no front drawn on this sheet</span>')
+                  + ("<span><b class=\"allied\"></b>an Allied unit's symbol</span><span><b class=\"axis\"></b>a German unit's symbol</span>" if units else "")
+                  + (f'<span><b class="town"></b>the {len(tpts)} towns the sheet is fitted to</span>' if tpts else "") + "</p>")
+        nav = ('<p class="days">' + (f'<a href="front-{prev}.html" rel="prev">← {e(fmt_date(prev))}</a>' if prev else "<span></span>")
+               + (f'<a href="front-{nxt}.html" rel="next">{e(fmt_date(nxt))} →</a>' if nxt else "<span></span>") + "</p>")
+        rows = ""
+        if units:
+            order = {"xxxxxx": 0, "xxxxx": 1, "xxxx": 2, "xxx": 3, "xx": 4, "x": 5}
+            us = sorted(units, key=lambda f: (f["properties"].get("of") in ("de", "it"), order.get(f["properties"].get("echelon"), 9),
+                                             str(f["properties"].get("label"))))
+            rows = ("<h2>The unit symbols, as read</h2>\n<p class=\"small muted\">Each symbol as drawn on the sheet: its side, its "
+                    "size (XX a division, XXX a corps, XXXX an army) and its label. A symbol stands in its unit's area as the staff "
+                    "drew it, not at any unit's own position.</p>\n<table><thead><tr><th>Label</th><th>Side</th><th>Size</th><th>Arm</th></tr></thead><tbody>"
+                    + "".join(f'<tr><td class="typed">{e(str(f["properties"].get("label") or ""))}</td>'
+                              f'<td data-label="Side">{e(OF.get(f["properties"].get("of"), f["properties"].get("of") or ""))}</td>'
+                              f'<td data-label="Size" class="typed">{e(str(f["properties"].get("echelon") or "").upper())}</td>'
+                              f'<td data-label="Arm">{e(str(f["properties"].get("arm") or ""))}</td></tr>' for f in us)
+                    + "</tbody></table>")
+        fit = (g.get("properties") or {}).get("fit_km")
+        files = [(REC_HREF + f"fronts/{stem}{suf}", f"fronts/{stem}{suf}", f"fronts/{stem}{suf}", what, rows_in(folder / f"{stem}{suf}"))
+                 for suf, what in ((".geojson", "the front and the symbols, traced (generated)"), (".yml", "the sheet as read, and the trace's hand decisions"),
+                                   ("-gcps.csv", "the towns the sheet is fitted to"), ("-units.csv", "the unit symbols, as read, on the scan"))
+                 if (folder / f"{stem}{suf}").exists()]
+        fit_html = f"<dt>Fit</dt><dd>{fit} km (the towns' error, leave-one-out)</dd>" if fit is not None else ""
+        body = f"""{nav}
+<dl class="facts"><dt>The sheet</dt><dd>{f'<a href="{e(loc)}">{e(str(d.get("title") or item))}</a>' if loc else e(str(d.get("title") or ""))}</dd>
+<dt>As of</dt><dd class="typed">{e(str(d.get("as_of") or ""))}</dd>
+{fit_html}</dl>
+{mapsvg}
+{legend}
+<p class="small muted">Traced from the Library of Congress's scan of the sheet (open it above), fitted to the towns
+marked: a staff's picture of the day at the map's hour, good to a kilometre or two. Land is today's coastline (Natural
+Earth). How the front is traced and checked: <a href="{e(REPO)}/blob/main/fronts/README.md">fronts/README.md</a>.</p>
+<h2>Files</h2>
+{files_table(files)}
+{rows}
+<h2>How to cite</h2>
+{cite_block(f"HQ Twelfth Army Group's situation map of {fmt_date(date)}, traced", f"fronts/{stem}.geojson")}
+<p class="small muted">And the sheet itself: Library of Congress, Geography and Map Division, {e(item)}.</p>
+{nav}"""
+        desc = (f"The Western Front on {fmt_date(date)} as HQ Twelfth Army Group's situation map drew it, traced and fitted "
+                f"to the ground: the front line" + (f" and {len(units)} unit symbols" if units else "") + ", as GeoJSON.")
+        ld = dataset_ld(f"Twelfth Army Group's situation map, {fmt_date(date)}, traced", desc, CAT_URL + f"front-{date}.html",
+                        date, date, box, [(BASE + f"records/fronts/{stem}.geojson", "application/geo+json")],
+                        ["situation maps", "front line", "historical GIS"])
+        self.write(f"front-{date}.html", page(f"front-{date}.html", title, desc, [("index.html", "The records"),
+                                              ("fronts.html", "The front in Europe")], body, ld))
+        nu = len(units)
+        return (f'<tr><td><a href="front-{date}.html">{e(fmt_date(date))}</a></td>'
+                f'<td data-label="As of" class="small typed">{e(str(d.get("as_of") or ""))}</td>'
+                f'<td data-label="Sheet" class="small">{f"<a href={chr(34)}{e(loc)}{chr(34)}>{e(item)}</a>" if loc else ""}</td>'
+                f'<td data-label="Drawn" class="small">{"front" if fronts else "no front"}{f", {nu} symbols" if nu else ""}</td></tr>')
+
+    def roads(self):
+        """OSS Map No. 967 (1942): its primary roads and landing places, traced and fitted to its towns"""
+        folder = RECORDS / "roads"
+        gj = folder / "oss967-primary.geojson"
+        if not gj.exists():
+            return 0
+        g = json.loads(gj.read_text(encoding="utf-8"))
+        roads = g.get("features", [])
+        _, lands = read_csv(folder / "oss967-landings.csv") if (folder / "oss967-landings.csv").exists() else ([], [])
+        _, towns = read_csv(folder / "oss967-gcps.csv") if (folder / "oss967-gcps.csv").exists() else ([], [])
+        box = None
+        for f in roads:
+            box = grow(box, lines_of(f))
+        fr = Frame(box or [-2.5, 32, 11.5, 37.5], 960)
+        layers = [f'<path class="road" d="{" ".join(fr.path(ln, step=0.5) for f in roads for ln in lines_of(f))}"/>']
+        for r in lands:
+            try:
+                x, y = fr.xy(float(r["lon"]), float(r["lat"]))
+            except (ValueError, KeyError):
+                continue
+            layers.append(f'<circle class="landing {e(r.get("kind") or "")}" cx="{x:.1f}" cy="{y:.1f}" r="2.6"><title>{e(r.get("kind") or "")} landing place, {e(r.get("near") or "")}</title></circle>')
+        for r in towns:
+            try:
+                x, y = fr.xy(float(r["lon"]), float(r["lat"]))
+            except (ValueError, KeyError):
+                continue
+            layers.append(f'<circle class="town" cx="{x:.1f}" cy="{y:.1f}" r="2"/><text class="town-label" x="{x + 4:.1f}" y="{y - 3:.1f}">{e(r["town"])}</text>')
+        fit = (roads[0].get("properties") or {}).get("fit_km") if roads else None
+        n_ext = sum(1 for r in lands if r.get("kind") == "extensive")
+        legend = ('<p class="legend"><span><i class="road"></i>a primary road, as the map draws it</span>'
+                  f'<span><b class="allied"></b>a minor beach or landing place ({len(lands) - n_ext})</span>'
+                  f'<span><b class="axis"></b>an extensive beach ({n_ext})</span><span><b class="town"></b>the {len(towns)} towns the map is fitted to</span></p>')
+        files = [(REC_HREF + f"roads/{n}", f"roads/{n}", f"roads/{n}", what, rows_in(folder / n))
+                 for n, what in (("oss967-primary.geojson", "the primary roads, traced (generated)"),
+                                 ("oss967-landings.csv", "the landing places the map marks (generated)"),
+                                 ("oss967-gcps.csv", "the towns the scan is fitted to"), ("README.md", "how it was traced, and its error"))
+                 if (folder / n).exists()]
+        body = f"""<p>OSS Map No. 967, <i>Algeria and Tunisia: Principal Highways and Landing Places</i> (22 August 1942), at
+about 1:3,000,000: its primary roads and its marked beaches, traced from the scan and fitted to {len(towns)} towns
+{f"({fit} km leave-one-out error)" if fit else ""}. A sketch of the network for context, not navigation: a road is good to
+a few kilometres. The Army units' road moves in North Africa follow it where the reports give only the towns and the miles.</p>
+{fr.svg(layers, "OSS Map No. 967, 1942: primary roads and landing places, traced")}
+{legend}
+<p class="small muted">Land is today's coastline (Natural Earth). How it was traced:
+<a href="{e(REPO)}/blob/main/roads/README.md">roads/README.md</a>.</p>
+<h2>Files</h2>
+{files_table(files)}
+<h2>How to cite</h2>
+{cite_block("OSS Map No. 967 (1942), traced", "roads/")}"""
+        desc = ("The primary roads and landing places of Algeria and Tunisia as the OSS mapped them in August 1942, traced "
+                "from OSS Map No. 967 and fitted to the ground, as GeoJSON and CSV.")
+        ld = dataset_ld("OSS Map No. 967 (1942), Algeria and Tunisia: roads and landing places, traced", desc,
+                        CAT_URL + "roads-oss967.html", "1942-08-22", "1942-08-22", box,
+                        [(BASE + "records/roads/oss967-primary.geojson", "application/geo+json"),
+                         (BASE + "records/roads/oss967-landings.csv", "text/csv")],
+                        ["historical maps", "roads", "North Africa", "Operation Torch", "historical GIS"])
+        self.write("roads-oss967.html", page("roads-oss967.html", "Roads and landing places of Algeria and Tunisia, 1942",
+                                             desc, [("index.html", "The records")], body, ld,
+                                             "OSS Map No. 967, traced: the primary roads and the beaches it marks, fitted to its towns."))
+        return len(roads)
 
     def silhouettes(self):
         y = load_yaml(RECORDS / "silhouettes" / "silhouettes.yml") or {}
@@ -929,7 +1133,7 @@ Army's. Some periods are still to check, and say so. The list is the kit's
         sections.append('<section id="engagements"><h2>Engagements <span class="count">' + str(len(engs)) + '</span></h2>\n'
                         '<table><thead><tr><th>Engagement</th><th>What</th><th>When</th><th>Theatre</th></tr></thead><tbody>\n'
                         + "\n".join(trs) + "</tbody></table></section>")
-        n_other, n_fronts, n_sil, n_ins = collections
+        n_other, n_fronts, n_sil, n_ins, n_roads = collections
         body = f"""<p>Every ship, unit and convoy the <a href="{e(REPO)}">WWII unit records</a> follow, and every engagement,
 each on a plain page: what it was, the dates its records cover, what has been transcribed and how far along it is, its
 files to download, the archive items it cites (each linked to the archive's own page) and how to cite it. The records
@@ -941,7 +1145,8 @@ are CSV and YAML under <a href="{e(LICENSE)}">CC BY 4.0</a>; the fields are in
 <h2>Collections</h2>
 <ul class="browse">
 <li><a href="other-side.html">The other side's records, in the original and in translation</a> <span class="count">{n_other:,}</span></li>
-<li><a href="fronts.html">The front in Europe, day by day</a> <span class="count">{n_fronts} days</span></li>
+<li><a href="fronts.html">The front in Europe, day by day, traced from the situation maps</a> <span class="count">{n_fronts} days</span></li>
+<li><a href="roads-oss967.html">Roads and landing places of Algeria and Tunisia, 1942 (OSS Map 967), traced</a> <span class="count">{n_roads} roads</span></li>
 <li><a href="silhouettes.html">Recognition silhouettes</a> <span class="count">{n_sil}</span></li>
 <li><a href="insignia.html">Shoulder sleeve insignia</a> <span class="count">{n_ins}</span></li>
 </ul>
@@ -1058,12 +1263,12 @@ placeholder="BANG, SS-385, Anzio, morning report…"></p>
         if self.out.exists():
             shutil.rmtree(self.out)
         self.out.mkdir(parents=True)
-        self.write("catalogue.css", CSS)
+        self.write("catalogue.css", CSS + MAP_CSS)
         for s in self.listed:
             self.subject(s)
         for g in self.engagements:
             self.engagement(g)
-        cols = (self.other_side(), self.fronts(), self.silhouettes(), self.insignia())
+        cols = (self.other_side(), self.fronts(), self.silhouettes(), self.insignia(), self.roads())
         self.index(cols)
         self.years()
         self.kinds()
