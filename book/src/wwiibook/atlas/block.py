@@ -195,7 +195,8 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
     img, oy = _ground(ex, cam, g)
     lift = 170 if ex.units else 60                                 # the divisions' pins stand taller than the stations'
     lift_top = lift * cam.ex * cam.s * cam.ct * k + 30             # room above the block for the pins
-    TOP = 18 + lift_top
+    # `top_room` (points) where nothing stands tall near the far edge: only the far towns' labels need the room
+    TOP = float(cfg["top_room"]) if cfg.get("top_room") is not None else 18 + lift_top
     W = W_in * 72
     blockH = img.height * k
     highlight = highlight or ex.highlight or None
@@ -309,11 +310,14 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
         sub0 = dataclasses.replace(ex, stations=[{k2: (v if isinstance(v, dict) else str(v)) for k2, v in st.items()}
                                                  for st in cfg["stations"]])
         named = {m["place"] for m in record.marks(sub0) if m["kind"] == "station" and not m.get("offset")}
+    town_boxes: list[tuple[float, float, float, float]] = []    # where the town and peak names stand (for the stations)
     for name in cfg.get("towns", ex.towns):
         if name not in places or not inside(*places[name][:2]) or name in named:
             continue
         x, y = P(*places[name][:2])
         left = name in cfg.get("towns_left", [])                # named to the left of its point, clear of a pin
+        tw = len(ex.label(name)[0]) * 7.4 * 0.55
+        town_boxes.append((x - 3.5 - tw, y - 5, x, y + 4) if left else (x - 2, y - 5, x + 3.5 + tw, y + 4))
         body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.9" fill="#ffffff" stroke="{INK}" stroke-width="0.8"/>')
         body.append(_txt(x - 3.5 if left else x + 3.5, y + 2.6, ex.label(name)[0], 7.4, INK,
                          "end" if left else "start", weight="600"))
@@ -326,6 +330,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                     f'fill="{INK}" stroke="#ffffff" stroke-width="0.8"/>')
         body.append(_txt(x + 5, y - 2, name, 7.8, INK, italic=True, weight="600"))
         body.append(_txt(x + 5, y + 6.5, f"{int(metres):,} m", 6.6, INK, italic=True))
+        town_boxes.append((x - 4, y - 10, x + 5 + len(name) * 7.8 * 0.55, y + 8))
 
     # the divisions on pins, where the day's sheet draws each box (its area, not a headquarters)
     for u in ex.divisions(figures._units(ex.units)):
@@ -346,6 +351,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
         sub = dataclasses.replace(ex, stations=[{k2: (v if isinstance(v, dict) else str(v)) for k2, v in s.items()}
                                                 for s in cfg["stations"]])
         tags = {str(s["unit"]): s["tag"] for s in cfg["stations"] if s.get("tag")}   # which unit, on each mark
+        taken = list(town_boxes)                                       # the labels set so far, so none overlaps
         for m in record.marks(sub):
             if m["kind"] != "station" or not inside(m["lon"], m["lat"]):
                 continue
@@ -358,10 +364,32 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
             tag = tags.get(m["unit"])
             when = (f"{tag}, " if tag else "") + record.span(m)
             wide = max(len(where) * 8.6, len(when) * 7.0) * 0.52     # the longer line's width, roughly
-            left = xt + r + 2.5 + wide > W - 3                         # it would run off the block: set it to the left
-            lx, anchor = (xt - r - 2.5, "end") if left else (xt + r + 2.5, "start")
-            body.append(_txt(lx, yt - 1.2, where, 8.6, BLUE_OWN, anchor, weight="bold"))
-            body.append(_txt(lx, yt + 7.5, when, 7.0, BLUE_OWN, anchor))
+            # right of the pin, else left; then a line or two down or up, with a leader, until it clears the others
+            best = None
+            for dy in (0, 19, -19, 38, -38, 57):
+                for left in (False, True):
+                    lx = xt - r - 2.5 if left else xt + r + 2.5
+                    x0 = lx - wide if left else lx
+                    if x0 < 3 or x0 + wide > W - 3:
+                        continue
+                    box = (x0, yt + dy - 9.5, x0 + wide, yt + dy + 10)
+                    if not any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in taken):
+                        best = (lx, left, dy, box)
+                        break
+                if best:
+                    break
+            if best is None:
+                left = xt + r + 2.5 + wide > W - 3
+                lx = xt - r - 2.5 if left else xt + r + 2.5
+                best = (lx, left, 0, (lx - wide if left else lx, yt - 9.5, (lx if left else lx + wide), yt + 10))
+            lx, left, dy, box = best
+            taken.append(box)
+            anchor = "end" if left else "start"
+            if dy:
+                body.append(f'<line x1="{xt:.1f}" y1="{yt:.1f}" x2="{lx:.1f}" y2="{yt + dy - 4:.1f}" '
+                            f'stroke="{BLUE_OWN}" stroke-width="0.5"/>')
+            body.append(_txt(lx, yt + dy - 1.2, where, 8.6, BLUE_OWN, anchor, weight="bold"))
+            body.append(_txt(lx, yt + dy + 7.5, when, 7.0, BLUE_OWN, anchor))
 
     # points the extent gives by hand: a position the book assumes (open ring) or one a record gives (solid)
     for pt in cfg.get("points", []):
@@ -463,6 +491,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
             body.append(_txt(lx, ly + 3.5, nm, 11 if nm == "N" else 8.5, INK, "middle", "bold"))
 
     # under the block: the scale (true across the view), the key, and the locator with the way the view looks
+    on_block = cfg.get("locator_at") == "block"
     yb = TOP + blockH + 16
     depth = {180: "North–south", 0: "North–south", 90: "East–west", 270: "East–west"}.get(
         int(cfg.get("azimuth", 180)) % 360, "Depth along the view")
@@ -473,7 +502,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                      7.4, GREY, italic=True, halo_w=0))
     body.append(_txt(bw + 16, yb + 10.5, f"{depth} depth is shortened to {cam.st:.2g} of it; heights are drawn "
                      f"{cam.ex:g} times.", 7.4, GREY, italic=True, halo_w=0))
-    ky = yb + 40 + (11 if cfg.get("points_words") else 0)
+    ky = yb + (32 if cfg.get("locator_at") == "block" and not ex.fronts else 40) + (11 if cfg.get("points_words") else 0)
     key = [f'<line x1="6" y1="{ky:.1f}" x2="28" y2="{ky:.1f}" stroke="{INK}" stroke-width="2.4"/>'
            + "".join(f'<line x1="{x}" y1="{ky:.1f}" x2="{x}" y2="{ky + (3.5 if (tick_side == "north") == (abs(float(cfg.get("azimuth", 180)) % 360 - 180) < 90) else -3.5):.1f}" '
                      f'stroke="{INK}" stroke-width="1.2"/>' for x in (10, 17, 24))
@@ -494,18 +523,27 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                          7.4, GREY, italic=True, halo_w=0))
         body.append(_txt(6, ky + 23, "blue, American; red, German (pale, elements of a division)"
                          + (f"; {highlight_words}, heavier" if highlight_words else "") + ".", 7.4, GREY, italic=True, halo_w=0))
-    body.append(_txt(6, ky + 33, cfg.get("ground_words", "Ground: IGN's 1:50,000 (1950 series) on Copernicus GLO-30; "
+    gy = ky + 33 if (ex.units or not on_block) else ky + 13   # no divisions' lines: the ground's line under the key
+    body.append(_txt(6, gy, cfg.get("ground_words", "Ground: IGN's 1:50,000 (1950 series) on Copernicus GLO-30; "
                                          "blue wash, ground under 6 m."), 7.4, GREY, italic=True, halo_w=0))
     loc_w = float(cfg.get("locator_width", 96))
-    lx0 = W - loc_w - 2
-    loc_svg, loc_h = _locator(ex, lx0, yb - 4, loc_w)
+    # `locator_at: block` sets the locator over the block's bottom-left corner, so the strip under the block holds
+    # only the scale and the key; otherwise it stands under the block at the right
+    if on_block:
+        _, loc_h0 = _locator(ex, 0, 0, loc_w)
+        lx0, ly0 = 3.0, TOP + blockH - loc_h0 - 3
+    else:
+        lx0, ly0 = W - loc_w - 2, yb - 4
+    loc_svg, loc_h = _locator(ex, lx0, ly0, loc_w)
+    body.append(f'<rect x="{lx0 - 2:.1f}" y="{ly0 - 2:.1f}" width="{loc_w + 4:.1f}" height="{loc_h + 4:.1f}" '
+                f'fill="#ffffff" stroke="{INK}" stroke-width="0.4"/>' if on_block else "")
     body.append(loc_svg)
     # the way the view looks, an arrow onto the box from behind the camera
     a = math.radians(float(cfg.get("azimuth", 180)))
     lb = tuple(ex.locator["bbox_lonlat"])
     w, s, e, n = ex.bbox_lonlat
     cxl = lx0 + ((w + e) / 2 - lb[0]) / (lb[2] - lb[0]) * loc_w
-    cyl = yb - 4 + (lb[3] - (s + n) / 2) / (lb[3] - lb[1]) * loc_h
+    cyl = ly0 + (lb[3] - (s + n) / 2) / (lb[3] - lb[1]) * loc_h
     hx = (e - w) / (lb[2] - lb[0]) * loc_w / 2
     hy = (n - s) / (lb[3] - lb[1]) * loc_h / 2
     dx, dy = math.sin(a), -math.cos(a)
@@ -516,7 +554,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                 f'{tip[1] + dy * 5:.1f} L{tip[0] + dy * 3:.1f},{tip[1] - dx * 3:.1f} Z" fill="{INK}"/>')
     body.append(_txt(tail[0] + 4, tail[1] + 2, {0: "looking north", 90: "looking east", 180: "looking south", 270: "looking west"}.get(
         int(cfg.get("azimuth", 180)) % 360, "the view"), 6.2, INK, italic=True))
-    total = max(ky + 36, yb - 4 + loc_h + 4)
+    total = gy + 3 if on_block else max(ky + 36, yb - 4 + loc_h + 4)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{total:.1f}pt" '
            f'viewBox="0 0 {W:.1f} {total:.1f}">{"".join(body)}</svg>')
     notes = {"terrain": "Copernicus DEM GLO-30 (doi:10.5270/ESA-c5d3d65)",

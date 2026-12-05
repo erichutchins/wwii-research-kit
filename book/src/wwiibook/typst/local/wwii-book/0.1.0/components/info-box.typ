@@ -4,15 +4,16 @@
 //   kind "machine" a gun, vehicle, aircraft or ship: its figures as the period's manual printed them
 //   kind "unit"    what a company, battalion or battery was
 //   kind "other"   a person or unit of the other side, in the other side's colours
-// `label` overrides the kind's label ("The weapon", "The ship").
+// `label` overrides the kind's label ("The weapon", "The ship"). `height` sets the box to a stated height, as when it
+// stands level beside a card or photo of that height.
 #import "../core.typ": *
 
 #let _info-labels = (wider: [The wider war], machine: [The machine], unit: [The unit], other: [The other side])
 
-#let info-box(title, kind: "wider", label: auto, body) = {
+#let info-box(title, kind: "wider", label: auto, height: auto, body) = {
   let other = kind == "other"
   // on the grid the box takes a whole number of lines with a blank line round it, so the text after it stays level
-  snap(lines-above: 1, lines-below: 1, block(width: 100%, breakable: false, above: 12pt, below: 12pt, inset: (x: 9pt, y: 8pt),
+  snap(lines-above: 1, lines-below: 1, block(width: 100%, height: height, breakable: false, above: 12pt, below: 12pt, inset: (x: 9pt, y: 8pt),
     fill: if other { tokens.other.lighten(40%) } else { tokens.paper },
     stroke: (left: 1.6pt + if other { tokens.other-ink } else { tokens.rule }), {
     set text(size: 8.4pt, top-edge: 0.78em, bottom-edge: -0.22em)   // the box's own tighter line inside it

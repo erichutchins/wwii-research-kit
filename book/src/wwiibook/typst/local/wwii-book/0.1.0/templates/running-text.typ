@@ -88,10 +88,33 @@
   box(height: 14pt, align(bottom, text(font: tokens.display, size: 6.8pt, fill: tokens.muted, tracking: 0.04em,
     top-edge: "cap-height", bottom-edge: "baseline", words)))))
 
+// A layout plan (`sys.inputs.layout-plan`, JSON written by the family's layout planner from a part's layout file) can
+// move a float without editing the part: keyed by the float's `key:` or else its order in the part (a1, a2, ...), an
+// entry {"at": "top" | "bottom", "scale": 0.94} overrides where the part put it, or sets it a little smaller (the
+// whole float, caption too, centred). With no plan, nothing changes.
+#let layout-plan = json(bytes(sys.inputs.at("layout-plan", default: "{}")))
+#let _across-n = counter("wwii-across")
+#let _plan-at(p, at) = {
+  let a = p.at("at", default: none)
+  if a == "top" { top } else if a == "bottom" { bottom } else { at }
+}
+
 // Something set across both text columns, at the top or the foot of a page (a facsimile, a photograph, a wide table),
-// with the text flowing round it.
-#let across(at: top, body) = place(at, float: true, scope: "parent", clearance: 18pt,
-  float-on-grid(18pt, at: at, block(width: 100%, body)))
+// with the text flowing round it. `key:` names it for a layout plan (above).
+#let across(at: top, key: none, body) = {
+  _across-n.step()
+  context {
+    let k = if key != none { key } else { "a" + str(_across-n.get().first()) }
+    let p = layout-plan.at(k, default: (:))
+    let at = _plan-at(p, at)
+    let sc = p.at("scale", default: 1.0)
+    let body = if sc != 1.0 { align(center, scale(sc * 100%, reflow: true, body)) } else { body }
+    // one line of the grid between the figure and the text (its caption is snapped to the grid already: a clearance
+    // over a line rounds up to two, which left a gap of three or four lines under a caption)
+    place(at, float: true, scope: "parent", clearance: grid-step, float-on-grid(grid-step, at: at, block(width: 100%,
+      [#context [#metadata((key: k, page: here().page()))<wwii-across>]#body])))
+  }
+}
 
 // A short passage set in two balanced columns, across both text columns, where the columns would otherwise leave the
 // right one empty: a chapter of a few paragraphs, or the last of a chapter that ends near a page's head. The passage
