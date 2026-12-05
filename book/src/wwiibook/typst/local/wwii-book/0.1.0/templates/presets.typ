@@ -13,7 +13,8 @@
 //   preset-hero(img, caption: [...])                              two thirds of the page, across
 //   preset-plate(img, caption: [...])                             a page of its own (the text resumes after it)
 //   preset-side(img, caption: [...], size: "third")               in one column, the text beside it
-//   preset-pair((img, [caption]), (img, [caption]), across: true) two frames of one height
+//   preset-pair((img, [caption]), (img, [caption]), across: true) two frames of one height (split: (3fr, 1fr))
+//   preset-card(card)                                             a card one column wide, the same for every card
 //   preset-record(facsimile, side, caption: [...])                a record and its reading, tops level
 //   preset-gallery(((img, [caption]), ...), columns: 2)           a grid of photographs
 
@@ -37,11 +38,11 @@
 })
 
 // `body` scaled down to fit `h`, whole, centred (a record or a chart is never cropped)
-#let _contain(body, h) = layout(size => {
+#let _contain(body, h, top: false) = layout(size => {
   let w = size.width
   let nat = measure(block(width: w, body)).height
   let w2 = if nat > h { w * (h / nat) } else { w }
-  block(width: w, height: h, align(center + horizon, block(width: w2, body)))
+  block(width: w, height: h, align(if top { center + std.top } else { center + horizon }, block(width: w2, body)))
 })
 
 #let _caption(caption, credit) = if caption == none and credit == none { none } else {
@@ -49,11 +50,11 @@
 }
 
 // a picture and its caption in exactly `h`: the caption measured, the picture fitted to the rest
-#let _framed(fig, caption, credit, h, focus: (50%, 50%), fit: "cover") = layout(size => {
+#let _framed(fig, caption, credit, h, focus: (50%, 50%), fit: "cover", top: false) = layout(size => {
   let cap = _caption(caption, credit)
   let ch = if cap == none { 0pt } else { measure(block(width: size.width, cap)).height }
   block(width: 100%, height: h, spacing: 0pt, {
-    if fit == "cover" { _cover(fig, h - ch, focus) } else { _contain(fig, h - ch) }
+    if fit == "cover" { _cover(fig, h - ch, focus) } else { _contain(fig, h - ch, top: top) }
     if cap != none { cap }
   })
 })
@@ -83,17 +84,28 @@
   else { place(at, float: true, scope: "column", clearance: grid-step, block(width: 100%, height: h - grid-step + grid-lead, body)) }
 }
 
-// Two frames of one height: side by side across both columns (`across: true`), or stacked in one column.
-#let preset-pair(a, b, size: "third", across: true, at: top, focus: (50%, 50%)) = {
+// Two frames of one height: side by side across both columns (`across: true`), or stacked in one column. `split`
+// sets their widths (3:1 for a map and its locator: `split: (3fr, 1fr)`); maps and charts take `fit: "contain"`,
+// scaled whole and set level at the top, never cropped.
+#let preset-pair(a, b, size: "third", across: true, at: top, split: (1fr, 1fr), fit: "cover", focus: (50%, 50%)) = {
   if across {
     let h = _lines(size) - _clear
-    _across-frame(at, _lines(size), grid(columns: (1fr, 1fr), column-gutter: 14pt,
-      _framed(a.at(0), a.at(1, default: none), none, h, focus: focus),
-      _framed(b.at(0), b.at(1, default: none), none, h, focus: focus)))
+    _across-frame(at, _lines(size), grid(columns: split, column-gutter: 14pt,
+      _framed(a.at(0), a.at(1, default: none), none, h, focus: focus, fit: fit, top: true),
+      _framed(b.at(0), b.at(1, default: none), none, h, focus: focus, fit: fit, top: true)))
   } else {
-    preset-side(a.at(0), caption: a.at(1, default: none), size: size, focus: focus)
-    preset-side(b.at(0), caption: b.at(1, default: none), size: size, focus: focus)
+    preset-side(a.at(0), caption: a.at(1, default: none), size: size, focus: focus, fit: fit)
+    preset-side(b.at(0), caption: b.at(1, default: none), size: size, focus: focus, fit: fit)
   }
+}
+
+// A card one column wide (an aircraft card, a punch card, a ship's box): every card the same width, so they read as
+// one set. Draw the card at `preset-card-width` (`(wwii.aircraft-card)("tbf", width: preset-card-width)`); it sits in
+// the flow where it is called, or floated to its column's top or foot (`at:`), and takes whole lines.
+#let preset-card-width = 252pt          // one text column of the end-notes grid: (522 pt - 18 pt) / 2
+#let preset-card(body, at: none) = {
+  let card = block(width: 100%, breakable: false, align(center, body))
+  if at == none { snap(card) } else { place(at, float: true, scope: "column", clearance: grid-step, card) }
 }
 
 // A record and what it says, across both columns with their tops level: the facsimile whole on the left, `side` (a
