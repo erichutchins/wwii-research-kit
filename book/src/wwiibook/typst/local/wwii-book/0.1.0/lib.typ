@@ -25,6 +25,7 @@
 #import "components/call-to-action.typ": see-it-move, cta-mark
 #import "templates/grid.typ": on-grid, part-title, grids, note-reach, end-mark
 #import "templates/running-text.typ": running-text, across, across-all, balance, ship-line, map-frame, float-on-grid
+#import "templates/presets.typ": preset-band, preset-hero, preset-plate, preset-side, preset-pair, preset-record, preset-gallery, preset-sizes
 #import "requests/facsimile.typ": make-facsimile
 #import "requests/records.typ": make-records
 #import "requests/qr-tag.typ": make-qr-tag, make-punch-card
