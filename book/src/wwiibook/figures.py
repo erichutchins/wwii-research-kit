@@ -500,7 +500,8 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     locator (a small map of the country round the panel, its frame drawn on it: box, corner, width, places),
     courses (assumed passages the records give no track for: each its points, its words and where they go, `at`,
     drawn dashed), areas (names set without a dot, centred on a point: an island, or with "own" a note in the route's
-    colour). `window` is one span of dates or a list of them.
+    colour), frames (a detail map's ground outlined: west, south, east, north and its words). `window` is one span of
+    dates or a list of them.
     Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
     from . import cartography as carto
     # `window`: one span of dates (from, to), or a list of spans, as a map of two separate passages needs
@@ -657,6 +658,14 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
                 for k, line in enumerate(words.split("\n")):
                     over.append(_text(x0 + ax, ay + k * 7.5, line, 6.2 if own else 7.0, OWN if own else carto.TOWN,
                                       family=DISPLAY if own else carto.SERIF, anchor="middle", italic=True, halo=True))
+    # a panel's frames (`frames`: (west, south, east, north, words)): the ground a detail map shows, outlined
+    for f, x0, p in zip(frames, x0s, panels):
+        for fr in p.get("frames", ()):
+            (ax, ay), (bx, by) = f.xy(fr[0], fr[3]), f.xy(fr[2], fr[1])
+            marks.append(f'<rect x="{x0 + ax:.1f}" y="{ay:.1f}" width="{bx - ax:.1f}" height="{by - ay:.1f}" fill="none" '
+                         f'stroke="{INK}" stroke-width="0.6"/>')
+            if len(fr) > 4 and fr[4]:
+                over.append(_text(x0 + ax + 2, by + 7.5, fr[4], 6.2, INK, italic=True, halo=True))
     for _i, x0, f, c in courses:
         pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in c["points"]))
         marks.append(f'<polyline points="{pts}" fill="none" stroke="{OWN}" stroke-width="1" stroke-dasharray="3 2.2" '
