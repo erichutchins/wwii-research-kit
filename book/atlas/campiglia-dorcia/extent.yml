@@ -63,6 +63,7 @@ block:                               # the block view (atlas/block.py): the grou
   towns: [Campiglia d'Orcia, Castiglione d'Orcia, Abbadia San Salvatore, Contignano, Seggiano, Vivo d'Orcia, Bagni San Filippo, San Quirico d'Orcia, Sarteano, Pienza]   # Radicofani: its stations name it
   peaks:                             # name, lon, lat, metres (OpenStreetMap's summit)
     - [Monte Amiata, 11.6233, 42.8874, 1738]
+  top_room: 16                       # the pins stand low here: the far edge's town labels (Pienza) need only this
   compass: [11.84, 42.86]             # in the near ground south-east of Radicofani, clear of the marks
   towns_left: [Campiglia d'Orcia]
   stations:

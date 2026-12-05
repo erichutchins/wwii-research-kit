@@ -195,7 +195,8 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
     img, oy = _ground(ex, cam, g)
     lift = 170 if ex.units else 60                                 # the divisions' pins stand taller than the stations'
     lift_top = lift * cam.ex * cam.s * cam.ct * k + 30             # room above the block for the pins
-    TOP = 18 + lift_top
+    # `top_room` (points) where nothing stands tall near the far edge: only the far towns' labels need the room
+    TOP = float(cfg["top_room"]) if cfg.get("top_room") is not None else 18 + lift_top
     W = W_in * 72
     blockH = img.height * k
     highlight = highlight or ex.highlight or None

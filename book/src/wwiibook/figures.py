@@ -433,6 +433,14 @@ def _day(d: str | None) -> str:
 
 def _span_words(first: dict, last: dict, short: bool) -> str:
     a, b = first.get("from"), last.get("to")
+    if short and a and b:
+        # days, with the year once: "10–13 Jun 1944", "28 Jun – 5 Jul 1944"
+        ta, tb = date.fromisoformat(a), date.fromisoformat(b)
+        if ta == tb:
+            return f"{ta.day} {ta:%b} {ta.year}"
+        if (ta.year, ta.month) == (tb.year, tb.month):
+            return f"{ta.day}–{tb.day} {tb:%b} {tb.year}"
+        return f"{ta.day} {ta:%b} – {tb.day} {tb:%b} {tb.year}"
     f = _day if short else _month
     return f(a) if (f(a) == f(b) or not b) else f"{f(a)} – {f(b)}"
 
