@@ -310,11 +310,14 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
         sub0 = dataclasses.replace(ex, stations=[{k2: (v if isinstance(v, dict) else str(v)) for k2, v in st.items()}
                                                  for st in cfg["stations"]])
         named = {m["place"] for m in record.marks(sub0) if m["kind"] == "station" and not m.get("offset")}
+    town_boxes: list[tuple[float, float, float, float]] = []    # where the town and peak names stand (for the stations)
     for name in cfg.get("towns", ex.towns):
         if name not in places or not inside(*places[name][:2]) or name in named:
             continue
         x, y = P(*places[name][:2])
         left = name in cfg.get("towns_left", [])                # named to the left of its point, clear of a pin
+        tw = len(ex.label(name)[0]) * 7.4 * 0.55
+        town_boxes.append((x - 3.5 - tw, y - 5, x, y + 4) if left else (x - 2, y - 5, x + 3.5 + tw, y + 4))
         body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.9" fill="#ffffff" stroke="{INK}" stroke-width="0.8"/>')
         body.append(_txt(x - 3.5 if left else x + 3.5, y + 2.6, ex.label(name)[0], 7.4, INK,
                          "end" if left else "start", weight="600"))
@@ -327,6 +330,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                     f'fill="{INK}" stroke="#ffffff" stroke-width="0.8"/>')
         body.append(_txt(x + 5, y - 2, name, 7.8, INK, italic=True, weight="600"))
         body.append(_txt(x + 5, y + 6.5, f"{int(metres):,} m", 6.6, INK, italic=True))
+        town_boxes.append((x - 4, y - 10, x + 5 + len(name) * 7.8 * 0.55, y + 8))
 
     # the divisions on pins, where the day's sheet draws each box (its area, not a headquarters)
     for u in ex.divisions(figures._units(ex.units)):
@@ -347,6 +351,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
         sub = dataclasses.replace(ex, stations=[{k2: (v if isinstance(v, dict) else str(v)) for k2, v in s.items()}
                                                 for s in cfg["stations"]])
         tags = {str(s["unit"]): s["tag"] for s in cfg["stations"] if s.get("tag")}   # which unit, on each mark
+        taken = list(town_boxes)                                       # the labels set so far, so none overlaps
         for m in record.marks(sub):
             if m["kind"] != "station" or not inside(m["lon"], m["lat"]):
                 continue
@@ -359,10 +364,32 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
             tag = tags.get(m["unit"])
             when = (f"{tag}, " if tag else "") + record.span(m)
             wide = max(len(where) * 8.6, len(when) * 7.0) * 0.52     # the longer line's width, roughly
-            left = xt + r + 2.5 + wide > W - 3                         # it would run off the block: set it to the left
-            lx, anchor = (xt - r - 2.5, "end") if left else (xt + r + 2.5, "start")
-            body.append(_txt(lx, yt - 1.2, where, 8.6, BLUE_OWN, anchor, weight="bold"))
-            body.append(_txt(lx, yt + 7.5, when, 7.0, BLUE_OWN, anchor))
+            # right of the pin, else left; then a line or two down or up, with a leader, until it clears the others
+            best = None
+            for dy in (0, 19, -19, 38, -38, 57):
+                for left in (False, True):
+                    lx = xt - r - 2.5 if left else xt + r + 2.5
+                    x0 = lx - wide if left else lx
+                    if x0 < 3 or x0 + wide > W - 3:
+                        continue
+                    box = (x0, yt + dy - 9.5, x0 + wide, yt + dy + 10)
+                    if not any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3] for b in taken):
+                        best = (lx, left, dy, box)
+                        break
+                if best:
+                    break
+            if best is None:
+                left = xt + r + 2.5 + wide > W - 3
+                lx = xt - r - 2.5 if left else xt + r + 2.5
+                best = (lx, left, 0, (lx - wide if left else lx, yt - 9.5, (lx if left else lx + wide), yt + 10))
+            lx, left, dy, box = best
+            taken.append(box)
+            anchor = "end" if left else "start"
+            if dy:
+                body.append(f'<line x1="{xt:.1f}" y1="{yt:.1f}" x2="{lx:.1f}" y2="{yt + dy - 4:.1f}" '
+                            f'stroke="{BLUE_OWN}" stroke-width="0.5"/>')
+            body.append(_txt(lx, yt + dy - 1.2, where, 8.6, BLUE_OWN, anchor, weight="bold"))
+            body.append(_txt(lx, yt + dy + 7.5, when, 7.0, BLUE_OWN, anchor))
 
     # points the extent gives by hand: a position the book assumes (open ring) or one a record gives (solid)
     for pt in cfg.get("points", []):
