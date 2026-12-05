@@ -109,7 +109,9 @@
     let at = _plan-at(p, at)
     let sc = p.at("scale", default: 1.0)
     let body = if sc != 1.0 { align(center, scale(sc * 100%, reflow: true, body)) } else { body }
-    place(at, float: true, scope: "parent", clearance: 18pt, float-on-grid(18pt, at: at, block(width: 100%,
+    // one line of the grid between the figure and the text (its caption is snapped to the grid already: a clearance
+    // over a line rounds up to two, which left a gap of three or four lines under a caption)
+    place(at, float: true, scope: "parent", clearance: grid-step, float-on-grid(grid-step, at: at, block(width: 100%,
       [#context [#metadata((key: k, page: here().page()))<wwii-across>]#body])))
   }
 }
