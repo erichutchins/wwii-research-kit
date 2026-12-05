@@ -189,7 +189,7 @@ def _figure(req: dict, build: Path) -> dict:
         data = json.loads((build.parent / req["data"]).read_text())
         svg, notes = figures.route_map(data, req.get("width") or 5.5, req["panels"], req.get("labels") or [],
                                        req.get("fronts") or [], req.get("window"), req.get("height"),
-                                       req.get("legs") or "full")
+                                       req.get("legs") or "full", req.get("height-of"))
         name = f"{_slug(req['key'])}.svg"
         (build / name).write_text(svg)
         return {"kind": "figure", "path": f"build/{name}", **notes}

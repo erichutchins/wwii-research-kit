@@ -483,7 +483,8 @@ def _locator(f: geo.Frame, x0: float, H: float, cfg: dict) -> str:
 
 
 def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str], fronts: list[str],
-              window: list[str] | None = None, height_in: float | None = None, legs: str = "full") -> tuple[str, dict]:
+              window: list[str] | None = None, height_in: float | None = None, legs: str = "full",
+              height_of_in: float | None = None) -> tuple[str, dict]:
     """A person's stations (his units' positions, as a JSON file a family layer supplies beside its book) on one or more
     panels side by side at one height: say the United States and Europe, with the crossing between them.
 
@@ -507,6 +508,17 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     boxes = [p["box"] for p in panels]
     ratio = [(geo.fit(tuple(b), 100, pad=0).height / 100) for b in boxes]     # height per point of width
     H = height_in * 72 if height_in else (W - gap * (len(boxes) - 1)) / sum(1 / r for r in ratio)
+    if height_of_in:
+        # as tall as the map would be at `height_of_in` wide, and `width_in` wide: each panel shows more ground east
+        # and west, round its own middle, rather than growing taller (a wider page, not a bigger map)
+        H = (height_of_in * 72 - gap * (len(boxes) - 1)) / sum(1 / r for r in ratio)
+        k = (W - gap * (len(boxes) - 1)) / sum(H / r for r in ratio)
+        if k > 1:
+            boxes = [[(b[0] + b[2]) / 2 - (b[2] - b[0]) * k / 2, b[1], (b[0] + b[2]) / 2 + (b[2] - b[0]) * k / 2, b[3]]
+                     for b in boxes]
+            ratio = [(geo.fit(tuple(b), 100, pad=0).height / 100) for b in boxes]
+            for p, b in zip(panels, boxes):
+                p["box"] = b
     frames, x0s, x = [], [], 0.0
     for b, r in zip(boxes, ratio):
         w = H / r

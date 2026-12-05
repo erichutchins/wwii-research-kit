@@ -8,11 +8,12 @@
   // A person's route on one or more panels, from a stops file the family exports (data/route.json): how we know as
   // the line and the dot, how precisely as the ring; fronts are the kit's traced 12th Army Group lines for the days given.
   let route-map(data, panels: (), labels: (), fronts: (), window: none, width: 5.45in, height: none, legs: "full",
-                caption: none) = {
-    let key-id = "route:" + data + ":" + repr(panels) + repr(labels) + repr(fronts) + repr(window) + repr(width) + repr(height) + legs
+                height-of: none, caption: none) = {
+    // `height-of: 5.55in`: as tall as the map would be at that width, the panels widened east and west to `width`
+    let key-id = "route:" + data + ":" + repr(panels) + repr(labels) + repr(fronts) + repr(window) + repr(width) + repr(height) + legs + (if height-of == none { "" } else { repr(height-of) })
     _request("figure", key-id, (figure: "route", data: data, panels: panels, labels: labels, fronts: fronts,
                                 window: window, width: width / 1in, height: if height == none { none } else { height / 1in },
-                                legs: legs))
+                                legs: legs, height-of: if height-of == none { none } else { height-of / 1in }))
     let a = get(key-id)
     let img = if a == none { _pending("route map · " + data, height: 3in) } else { image(load(a.path), width: width) }
     let who = if a != none and a.at("units", default: ()).len() > 0 { unit-key(a.units) } else { none }
