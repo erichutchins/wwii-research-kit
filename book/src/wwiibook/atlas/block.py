@@ -464,6 +464,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
             body.append(_txt(lx, ly + 3.5, nm, 11 if nm == "N" else 8.5, INK, "middle", "bold"))
 
     # under the block: the scale (true across the view), the key, and the locator with the way the view looks
+    on_block = cfg.get("locator_at") == "block"
     yb = TOP + blockH + 16
     depth = {180: "North–south", 0: "North–south", 90: "East–west", 270: "East–west"}.get(
         int(cfg.get("azimuth", 180)) % 360, "Depth along the view")
@@ -474,7 +475,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                      7.4, GREY, italic=True, halo_w=0))
     body.append(_txt(bw + 16, yb + 10.5, f"{depth} depth is shortened to {cam.st:.2g} of it; heights are drawn "
                      f"{cam.ex:g} times.", 7.4, GREY, italic=True, halo_w=0))
-    ky = yb + 40 + (11 if cfg.get("points_words") else 0)
+    ky = yb + (32 if cfg.get("locator_at") == "block" and not ex.fronts else 40) + (11 if cfg.get("points_words") else 0)
     key = [f'<line x1="6" y1="{ky:.1f}" x2="28" y2="{ky:.1f}" stroke="{INK}" stroke-width="2.4"/>'
            + "".join(f'<line x1="{x}" y1="{ky:.1f}" x2="{x}" y2="{ky + (3.5 if (tick_side == "north") == (abs(float(cfg.get("azimuth", 180)) % 360 - 180) < 90) else -3.5):.1f}" '
                      f'stroke="{INK}" stroke-width="1.2"/>' for x in (10, 17, 24))
@@ -495,18 +496,27 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                          7.4, GREY, italic=True, halo_w=0))
         body.append(_txt(6, ky + 23, "blue, American; red, German (pale, elements of a division)"
                          + (f"; {highlight_words}, heavier" if highlight_words else "") + ".", 7.4, GREY, italic=True, halo_w=0))
-    body.append(_txt(6, ky + 33, cfg.get("ground_words", "Ground: IGN's 1:50,000 (1950 series) on Copernicus GLO-30; "
+    gy = ky + 33 if (ex.units or not on_block) else ky + 13   # no divisions' lines: the ground's line under the key
+    body.append(_txt(6, gy, cfg.get("ground_words", "Ground: IGN's 1:50,000 (1950 series) on Copernicus GLO-30; "
                                          "blue wash, ground under 6 m."), 7.4, GREY, italic=True, halo_w=0))
     loc_w = float(cfg.get("locator_width", 96))
-    lx0 = W - loc_w - 2
-    loc_svg, loc_h = _locator(ex, lx0, yb - 4, loc_w)
+    # `locator_at: block` sets the locator over the block's bottom-left corner, so the strip under the block holds
+    # only the scale and the key; otherwise it stands under the block at the right
+    if on_block:
+        _, loc_h0 = _locator(ex, 0, 0, loc_w)
+        lx0, ly0 = 3.0, TOP + blockH - loc_h0 - 3
+    else:
+        lx0, ly0 = W - loc_w - 2, yb - 4
+    loc_svg, loc_h = _locator(ex, lx0, ly0, loc_w)
+    body.append(f'<rect x="{lx0 - 2:.1f}" y="{ly0 - 2:.1f}" width="{loc_w + 4:.1f}" height="{loc_h + 4:.1f}" '
+                f'fill="#ffffff" stroke="{INK}" stroke-width="0.4"/>' if on_block else "")
     body.append(loc_svg)
     # the way the view looks, an arrow onto the box from behind the camera
     a = math.radians(float(cfg.get("azimuth", 180)))
     lb = tuple(ex.locator["bbox_lonlat"])
     w, s, e, n = ex.bbox_lonlat
     cxl = lx0 + ((w + e) / 2 - lb[0]) / (lb[2] - lb[0]) * loc_w
-    cyl = yb - 4 + (lb[3] - (s + n) / 2) / (lb[3] - lb[1]) * loc_h
+    cyl = ly0 + (lb[3] - (s + n) / 2) / (lb[3] - lb[1]) * loc_h
     hx = (e - w) / (lb[2] - lb[0]) * loc_w / 2
     hy = (n - s) / (lb[3] - lb[1]) * loc_h / 2
     dx, dy = math.sin(a), -math.cos(a)
@@ -517,7 +527,7 @@ def block(ex: Extent, width_in: float | None = None, highlight: str | None = Non
                 f'{tip[1] + dy * 5:.1f} L{tip[0] + dy * 3:.1f},{tip[1] - dx * 3:.1f} Z" fill="{INK}"/>')
     body.append(_txt(tail[0] + 4, tail[1] + 2, {0: "looking north", 90: "looking east", 180: "looking south", 270: "looking west"}.get(
         int(cfg.get("azimuth", 180)) % 360, "the view"), 6.2, INK, italic=True))
-    total = max(ky + 36, yb - 4 + loc_h + 4)
+    total = gy + 3 if on_block else max(ky + 36, yb - 4 + loc_h + 4)
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{total:.1f}pt" '
            f'viewBox="0 0 {W:.1f} {total:.1f}">{"".join(body)}</svg>')
     notes = {"terrain": "Copernicus DEM GLO-30 (doi:10.5270/ESA-c5d3d65)",
