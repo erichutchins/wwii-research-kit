@@ -499,10 +499,14 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     Earth rank; "auto" by the map's scale), towns (how many to try to label), units (a date: the 12th Army Group's division boxes that day),
     locator (a small map of the country round the panel, its frame drawn on it: box, corner, width, places),
     courses (assumed passages the records give no track for: each its points, its words and where they go, `at`,
-    drawn dashed).
+    drawn dashed), areas (names set without a dot, centred on a point: an island, or with "own" a note in the route's
+    colour). `window` is one span of dates or a list of them.
     Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
     from . import cartography as carto
-    stops = [s for s in data["stops"] if not window or (s["from"] or "") <= window[1] and (s["to"] or "9") >= window[0]]
+    # `window`: one span of dates (from, to), or a list of spans, as a map of two separate passages needs
+    spans = [] if not window else [window] if isinstance(window[0], str) else list(window)
+    stops = [s for s in data["stops"] if not spans or any((s["from"] or "") <= w[1] and (s["to"] or "9") >= w[0]
+                                                          for w in spans)]
     W = width_in * 72
     gap = 16.0
     boxes = [p["box"] for p in panels]
@@ -642,6 +646,17 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             for k, line in enumerate(a["words"].split("\n")):
                 over.append(_text(x0 + wx, wy + k * 7.5, line, 6.2, OWN, anchor=a.get("anchor", "middle"), italic=True,
                                   halo=True))
+    # a panel's area names (`areas`: words, lon, lat, and "own" to set them in the route's colour): an island, a sea,
+    # or a note on a place, centred on the point, without a dot
+    for f, x0, p in zip(frames, x0s, panels):
+        for a in p.get("areas", ()):
+            words, lon, lat = a[0], a[1], a[2]
+            own = len(a) > 3 and a[3] == "own"
+            if f.lon0 < lon < f.lon1 and f.lat0 < lat < f.lat1:
+                ax, ay = f.xy(lon, lat)
+                for k, line in enumerate(words.split("\n")):
+                    over.append(_text(x0 + ax, ay + k * 7.5, line, 6.2 if own else 7.0, OWN if own else carto.TOWN,
+                                      family=DISPLAY if own else carto.SERIF, anchor="middle", italic=True, halo=True))
     for _i, x0, f, c in courses:
         pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in c["points"]))
         marks.append(f'<polyline points="{pts}" fill="none" stroke="{OWN}" stroke-width="1" stroke-dasharray="3 2.2" '
