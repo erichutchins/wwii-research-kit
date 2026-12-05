@@ -316,6 +316,19 @@ def grow(box, lines):
     return box
 
 
+def shape_svg(d, detail, label):
+    """A silhouette's outline (and its detail lines), framed to its own extent: the path data uses M, L and Z alone"""
+    nums = [float(x) for x in re.findall(r"-?\d*\.?\d+(?:e-?\d+)?", d + " " + (detail or ""))]
+    xs, ys = nums[0::2], nums[1::2]
+    if not xs or not ys:
+        return ""
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    m = max(x1 - x0, y1 - y0) * 0.02
+    det = f'<path class="detail" d="{e(detail)}"/>' if detail else ""
+    return (f'<svg viewBox="{x0 - m:.2f} {y0 - m:.2f} {x1 - x0 + 2 * m:.2f} {y1 - y0 + 2 * m:.2f}" role="img" aria-label="{e(label)}">'
+            f'<path class="hull" d="{e(d)}"/>{det}</svg>')
+
+
 def cap(s):
     return s[:1].upper() + s[1:] if s else s
 
@@ -473,6 +486,8 @@ class Build:
         self.listed = [s for s in self.subjects if s.get("records") or any(
             isinstance(p, dict) and p.get("status") in ("mapped", "transcribed", "partial") for p in s.get("periods", []))]
         self.ids = {s["id"] for s in self.listed}
+        load = lambda p: json.loads((RECORDS / p).read_text(encoding="utf-8")) if (RECORDS / p).exists() else {}
+        self.army, self.seabees = load("army/army.json"), load("seabees/seabees.json")
         self.written = []          # page names, for the sitemap
         self.subject_cites = {}    # id -> Cites
         self.subject_files = {}    # id -> [kinds of file]
@@ -654,6 +669,7 @@ class Build:
         body = f"""<dl class="facts">{dl}</dl>
 <p><a href="../subject.html?s={e(s['id'])}">See {e(s.get('short') or name)} on the map and timeline</a> ·
 <a href="{e(REPO)}{('/tree/main/' + e(path)) if path else ''}">the records on GitHub</a></p>
+{self.subject_map(s)}
 {self.periods_html(s)}
 {eng_html}
 <h2>Files</h2>
@@ -1041,24 +1057,37 @@ a few kilometres. The Army units' road moves in North Africa follow it where the
         return len(roads)
 
     def silhouettes(self):
-        y = load_yaml(RECORDS / "silhouettes" / "silhouettes.yml") or {}
+        y = json.loads((RECORDS / "silhouettes" / "silhouettes.json").read_text(encoding="utf-8"))
         out, n = [], 0
         for group, title in (("aircraft", "Aircraft"), ("ships", "Ships"), ("vehicles", "Vehicles")):
             items = y.get(group) or {}
-            trs = []
-            for k, v in items.items():
+            cards = []
+            for k, v in sorted(items.items(), key=lambda kv: str(kv[1].get("name") or kv[0])):
                 n += 1
                 srcs = ", ".join((self.sources.get(x) or {}).get("short") or (self.sources.get(x) or {}).get("title") or x
                                  for x in v.get("sources", []))
-                trs.append(f'<tr><td>{e(v.get("name") or k)}</td>'
-                           f'<td data-label="Type" class="small">{e(str(v.get("type") or v.get("dims") or (str(v["length"]) + " ft long" if v.get("length") else "")))}</td>'
-                           f'<td data-label="Traced from" class="small muted">{e(str(v.get("plate") or v.get("source") or srcs))[:260]}</td></tr>')
-            if trs:
-                out.append(f'<h2>{title} <span class="count">{len(trs)}</span></h2>\n<table><thead><tr><th>Name</th><th>Type</th>'
-                           '<th>Traced from</th></tr></thead><tbody>\n' + "\n".join(trs) + "</tbody></table>")
+                if group == "aircraft":
+                    views = []
+                    for view in ("profile", "plan", "front"):
+                        vv = v.get(view)
+                        if isinstance(vv, dict) and vv.get("d"):
+                            views.append(f'<svg viewBox="-1 -1 {float(vv["w"]) + 2:g} {float(vv["h"]) + 2:g}" role="img" aria-label="{e(view)}">'
+                                         f'<path class="hull" d="{e(vv["d"])}"/></svg>')
+                    pic = f'<div class="views">{"".join(views)}</div>'
+                else:
+                    pic = shape_svg(v.get("d") or "", (v.get("detail") or {}).get("lines") if isinstance(v.get("detail"), dict) else "",
+                                    str(v.get("name") or k))
+                what = str(v.get("type") or v.get("dims") or (f'{v["length"]:g} ft long' if isinstance(v.get("length"), (int, float)) else ""))
+                plate = str(v.get("plate") or v.get("source") or srcs)
+                cards.append(f'<figure class="sil" id="{e(k)}">{pic}<figcaption>{e(v.get("name") or k)}'
+                             f'{f" <span class={chr(34)}muted{chr(34)}>· {e(what)}</span>" if what else ""}'
+                             f'<br><span class="muted" title="{e(plate)}">{e(plate[:140] + ("…" if len(plate) > 140 else ""))}</span></figcaption></figure>')
+            if cards:
+                out.append(f'<h2>{title} <span class="count">{len(cards)}</span></h2>\n<div class="sils">' + "".join(cards) + "</div>")
         body = f"""<p>{n} recognition silhouettes, each traced from a wartime recognition plate or drawn to its printed
-dimensions, and each citing the plate. The shapes are data (SVG path data in YAML), not pictures, so they can be
-drawn at any size. <a href="../silhouettes.html">See them drawn</a>.</p>
+dimensions, and each citing the plate under it. The shapes are data (SVG path data in YAML), not pictures, so they can
+be drawn at any size; each is drawn here from the file. An aircraft shows its side, top and front views; a ship its
+profile, to the scale of its own card. <a href="../silhouettes.html">See them drawn to scale against each other</a>.</p>
 {files_table([(REC_HREF + "silhouettes/silhouettes.yml", "silhouettes/silhouettes.yml", "silhouettes/silhouettes.yml", "the shapes, by hand, each with its plate", None),
               (REC_HREF + "silhouettes/silhouettes.json", "silhouettes/silhouettes.json", "silhouettes/silhouettes.json", "the same, generated for the pages", None)])}
 {"".join(out)}"""
@@ -1078,28 +1107,88 @@ drawn at any size. <a href="../silhouettes.html">See them drawn</a>.</p>
         if not p.exists():
             return 0
         y = load_yaml(p) or {}
-        trs = []
+        cards = []
         for k, v in y.items():
             if not isinstance(v, dict):
                 continue
             period = str(v.get("period") or "")
-            checked = "not yet checked" not in period and "not checked" not in period
-            trs.append(f'<tr><td>{e(v.get("name") or k)}</td>'
-                       f'<td data-label="Rendering" class="small"><a href="{e(v.get("source") or "")}">Wikimedia Commons</a> · {e(v.get("licence") or "")}</td>'
-                       f'<td data-label="Years worn" class="small{"" if checked else " muted"}">{e(period)}</td></tr>')
-        body = f"""<p>The shoulder sleeve insignia the kit's book draws in its chain-of-command figures: {len(trs)} formations,
-each with the years its patch was worn as far as they have been checked. The renderings are Wikimedia Commons' (each
-under the licence Commons gives it), not this project's, and are linked rather than copied; the designs are the US
-Army's. Some periods are still to check, and say so. The list is the kit's
+            src = str(v.get("source") or "")
+            name = src.rsplit("File:", 1)[-1] if "File:" in src else ""
+            img = (f'<img src="https://commons.wikimedia.org/wiki/Special:FilePath/{e(name)}?width=240" alt="{e(v.get("name") or k)}, '
+                   f'shoulder sleeve insignia" loading="lazy" decoding="async">') if name else ""
+            cards.append(f'<figure class="patch" id="{e(k)}">{f"<a href={chr(34)}{e(src)}{chr(34)}>{img}</a>" if img else ""}'
+                         f'<figcaption>{e(v.get("name") or k)}<span class="muted">{e(v.get("licence") or "")}, Wikimedia Commons</span>'
+                         f'<span class="muted">{e(period)}</span></figcaption></figure>')
+        body = f"""<p>The shoulder sleeve insignia the kit's book draws in its chain-of-command figures: {len(cards)} formations,
+each with the years its patch was worn as far as they have been checked; some are still to check, and say so. The
+designs are the US Army's. The pictures are Wikimedia Commons' renderings, shown from Commons under the licence each
+gives (click one for its page and credit), not copies held here. The list is the kit's
 <a href="{e(KIT_REPO)}/blob/main/book/insignia/insignia.yml"><code>book/insignia/insignia.yml</code></a>.</p>
-<table><thead><tr><th>Formation</th><th>Rendering</th><th>Years worn</th></tr></thead><tbody>
-{chr(10).join(trs)}
-</tbody></table>"""
+<div class="patches">{"".join(cards)}</div>"""
         self.write("insignia.html", page("insignia.html", "Shoulder sleeve insignia", "The US Army formations' shoulder "
                                          "patches the kit's book draws, with the years each was worn as far as checked.",
                                          [("index.html", "The records")], body, None,
                                          "The formations' patches the book draws, and how far the years each was worn have been checked."))
-        return len(trs)
+        return len(cards)
+
+    def subject_map(self, s):
+        """A subject's own map: a boat's or ship's track and attacks, a unit's or battalion's stations in date order"""
+        k = s["kind"]
+        lines, pts, attacks = [], [], []
+        if k in ("boat", "ship") and s.get("geojson") and (RECORDS / s["geojson"]).exists():
+            g = json.loads((RECORDS / s["geojson"]).read_text(encoding="utf-8"))
+            for f in g.get("features", []):
+                kind = (f.get("properties") or {}).get("kind")
+                if kind == "track":
+                    lines += lines_of(f)
+                elif kind == "attack" and (f.get("geometry") or {}).get("type") == "Point":
+                    attacks.append(f["geometry"]["coordinates"][:2])
+        elif k == "unit":
+            u = next((x for x in self.army.get("units", []) if x.get("unit") == s["id"]), None)
+            pts = [(r["lon"], r["lat"], r.get("place") or "", r.get("date") or "", False)
+                   for r in (u or {}).get("stations", []) if r.get("lat") is not None and r.get("lon") is not None]
+        elif k == "battalion":
+            pts = [(r["lon"], r["lat"], r.get("place") or "", r.get("date") or "", bool(r.get("assumed")))
+                   for r in self.seabees.get("rows", []) if r.get("unit") == s["id"] and r.get("part") == "battalion"
+                   and r.get("lat") is not None and r.get("lon") is not None]
+        if not lines and not pts:
+            return ""
+        allx = [p[0] for ln in lines for p in ln] + [p[0] for p in pts] + [a[0] for a in attacks]
+        if allx and max(allx) - min(allx) > 180:   # across the date line: count east of it from Greenwich, past 180
+            fix = lambda x: x + 360 if x < 0 else x
+            lines = [[(fix(p[0]), p[1]) for p in ln] for ln in lines]
+            pts = [(fix(p[0]), *p[1:]) for p in pts]
+            attacks = [(fix(a[0]), a[1]) for a in attacks]
+        box = grow(None, lines + [[(p[0], p[1]) for p in pts]] + [attacks])
+        w, s_, e_, n = box
+        pad = max(e_ - w, n - s_, 1.0) * 0.08
+        fr = Frame([w - pad, s_ - pad, e_ + pad, n + pad], 960, max_height=620)
+        layers = []
+        if lines:
+            layers.append(f'<path class="track" d="{" ".join(fr.path(ln, step=0.6) for ln in lines)}"/>')
+        if pts:
+            layers.append(f'<path class="leg" d="{fr.path([(p[0], p[1]) for p in pts], step=0.3)}"/>')
+            seen = set()
+            for lon, lat, place, date, assumed in pts:
+                x, y_ = fr.xy(lon, lat)
+                key = (round(x), round(y_))
+                if key in seen:
+                    continue
+                seen.add(key)
+                layers.append(f'<circle class="stop{" assumed" if assumed else ""}" cx="{x:.1f}" cy="{y_:.1f}" r="3.2"><title>{e(str(place))}, from {e(fmt_date(date))}</title></circle>')
+        for lon, lat in attacks:
+            x, y_ = fr.xy(lon, lat)
+            layers.append(f'<circle class="attack" cx="{x:.1f}" cy="{y_:.1f}" r="3"/>')
+        if lines:
+            legend = ('<p class="legend"><span><i class="track"></i>the track, from the positions in the records</span>'
+                      + ('<span><b class="attack"></b>an attack</span>' if attacks else "") + "</p>")
+        else:
+            legend = ('<p class="legend"><span><b class="stop"></b>a station</span><span><i class="leg"></i>from one station to the '
+                      'next, a straight line: not the route</span></p>')
+        return ("<h2>The map</h2>\n" + fr.svg(layers, f"{s['name']}: where the records place it") + legend +
+                f'<p class="small muted">Every position as the records give it; the full map, with each position\'s page, is '
+                f'<a href="../subject.html?s={e(s["id"])}">on the site</a>. Land is today\'s coastline (Natural Earth); the '
+                f'scale holds at the map\'s middle latitude.</p>')
 
     # ── indexes ──
 
@@ -1142,11 +1231,15 @@ are CSV and YAML under <a href="{e(LICENSE)}">CC BY 4.0</a>; the fields are in
 <a href="{e(REPO)}/blob/main/SOURCES.yml">SOURCES.yml</a>, and every report found or still to find in
 <a href="{e(REPO)}/blob/main/inventory.yml">inventory.yml</a>. The same records are drawn on maps and timelines in
 <a href="../index.html"><i>Charting WWII History</i></a>.</p>
+<h2>Maps</h2>
+<ul class="browse">
+<li><a href="fronts.html">The front in Europe, day by day, traced from the situation maps</a> <span class="count">{n_fronts} days</span></li>
+<li><a href="roads-oss967.html">Roads and landing places of Algeria and Tunisia, 1942 (OSS Map 967), traced</a> <span class="count">{n_roads} roads</span></li>
+</ul>
+<p class="small muted">Each boat, ship, unit and battalion also has its own map, on its page.</p>
 <h2>Collections</h2>
 <ul class="browse">
 <li><a href="other-side.html">The other side's records, in the original and in translation</a> <span class="count">{n_other:,}</span></li>
-<li><a href="fronts.html">The front in Europe, day by day, traced from the situation maps</a> <span class="count">{n_fronts} days</span></li>
-<li><a href="roads-oss967.html">Roads and landing places of Algeria and Tunisia, 1942 (OSS Map 967), traced</a> <span class="count">{n_roads} roads</span></li>
 <li><a href="silhouettes.html">Recognition silhouettes</a> <span class="count">{n_sil}</span></li>
 <li><a href="insignia.html">Shoulder sleeve insignia</a> <span class="count">{n_ins}</span></li>
 </ul>

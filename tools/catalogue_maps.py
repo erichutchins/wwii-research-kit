@@ -137,12 +137,13 @@ class Frame:
     def land(self):
         w, s, e, n = self.box
         parts = []
-        for (a, b, c, d), pts in land_rings():
-            if c < w or a > e or d < s or b > n:
-                continue
-            cut = clip(pts, w, s, e, n)
-            if len(cut) > 2:
-                p = self.path(cut, closed=True, step=1.2)
+        shifts = [k for k in (-360, 0, 360) if w < 180 + k and e > -180 + k]   # a Pacific frame may run past 180°
+        for (a, b, c, d), ring in land_rings():
+            for k in shifts:
+                if c + k < w or a + k > e or d < s or b > n:
+                    continue
+                cut = clip([(x + k, y) for x, y in ring] if k else ring, w, s, e, n)
+                p = self.path(cut, closed=True, step=1.2) if len(cut) > 2 else ""
                 if p:
                     parts.append(p)
         if not parts:
@@ -198,5 +199,26 @@ CSS = """
 .legend b { display: inline-block; width: 9px; height: 9px; border-radius: 50%; vertical-align: middle; margin-right: 5px; }
 .legend b.allied { background: var(--c1); } .legend b.axis { background: var(--c2); } .legend b.town { background: var(--ink-3); width: 5px; height: 5px; }
 .legend i.road { border-top-color: var(--ink-2); border-top-width: 1.4px; }
+.map .track { fill: none; stroke: var(--c1); stroke-width: 1.6; stroke-linejoin: round; }
+.map .leg { fill: none; stroke: var(--c1); stroke-width: 1; stroke-dasharray: 4 3; opacity: .7; }
+.map .stop { fill: var(--c1); stroke: var(--page); stroke-width: .8; }
+.map .stop.assumed { fill: var(--page); stroke: var(--c1); stroke-width: 1.2; }
+.map .attack { fill: var(--c2); stroke: var(--page); stroke-width: .8; }
+.legend i.track { border-top-color: var(--c1); } .legend i.leg { border-top: 1.4px dashed var(--c1); }
+.legend b.attack { background: var(--c2); } .legend b.stop { background: var(--c1); }
+.sils { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px 26px; margin-top: 12px; }
+.sil { margin: 0; }
+.sil svg { display: block; width: 100%; height: auto; }
+.sil .hull { fill: var(--ink); }
+.sil .detail { fill: none; stroke: var(--page); stroke-width: .6; vector-effect: non-scaling-stroke; }
+.sil .views { display: flex; gap: 10px; align-items: flex-end; }
+.sil .views svg { width: auto; height: 74px; flex: 0 1 auto; max-width: 48%; }
+.sil figcaption { font-size: 16.5px; margin-top: 6px; }
+.sil figcaption .muted { font-size: 14.5px; }
+.patches { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px 22px; margin-top: 12px; }
+.patch { margin: 0; text-align: center; }
+.patch img { height: 120px; width: auto; max-width: 100%; object-fit: contain; }
+.patch figcaption { font-size: 16.5px; margin-top: 6px; }
+.patch figcaption .muted { font-size: 14px; display: block; }
 .days { display: flex; justify-content: space-between; gap: 12px; font-size: 18px; margin: 8px 0; }
 """

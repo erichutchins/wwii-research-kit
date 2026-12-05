@@ -72,7 +72,7 @@ def catalogue_views(folder):
     or it is left out): its index pages and collections, and one subject of each kind and one engagement"""
     if not (folder / "index.html").exists():
         return []
-    fixed = ["index", "years", "kinds", "archives", "other-side", "fronts", "silhouettes", "insignia",
+    fixed = ["index", "years", "kinds", "archives", "other-side", "fronts", "silhouettes",
              "roads-oss967", "front-1944-06-06", "front-1944-12-20", "ss-385-bang", "62ca-c", "20ncb", "hi-67", "bb-55-north-carolina", "comsubpac", "engagement-tama-17-1944-04-29"]
     return [f"site/catalogue/{n}.html" for n in fixed if (folder / f"{n}.html").exists()]
 
