@@ -153,3 +153,27 @@ def test_the_reach_cut_by_a_section_off_the_guns_is_the_smaller_circle():
     R, off = 3200.0, 1840.0                              # a 3.2 km reach, the section 1.84 km off the guns
     r = math.sqrt(R ** 2 - off ** 2)
     assert 2600 < r < 2630
+
+
+def test_lambert_zone_one_puts_a_gsgs_4249_corner_on_its_printed_kilometre():
+    from pyproj import Transformer
+    from wwiibook.atlas.gsgs import GRIDS
+    # 6F's north-west corner, printed 1° 42' 35" W 49° 15' 08.1" N, labelled 306 m.E. and 180 m.N.
+    x, y = Transformer.from_crs("EPSG:4326", GRIDS["lambert1"], always_xy=True).transform(-1.7097222, 49.25225)
+    assert abs(x - 305_536) < 50 and abs(y - 180_359) < 50
+
+
+def test_a_grid_in_the_roads_colour_is_taken_out_and_a_winding_road_kept():
+    from wwiibook.atlas.reconstruct import _grid_lines
+    ink = np.zeros((600, 600), dtype=bool)
+    ink[:, 300] = True                                        # a grid line, the whole way down
+    t = np.arange(600)
+    ink[t, np.clip(100 + (40 * np.sin(t / 30)).astype(int), 0, 599)] = True   # a road winding beside it
+    mask = _grid_lines(ink, 250.0)
+    assert mask[:, 300].all() and not mask[300, 100 + int(40 * np.sin(10))]
+
+
+def test_a_sheets_offset_moves_its_positions_east_and_north():
+    from wwiibook.atlas.gsgs import _moved
+    lon, lat = _moved(np.array([-1.5]), np.array([49.3]), (0, -110))
+    assert abs(lon[0] + 1.5) < 1e-12 and abs((lat[0] - 49.3) * 110570 + 110) < 1e-6

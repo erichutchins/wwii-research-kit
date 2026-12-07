@@ -1,6 +1,6 @@
 {
  "extent": "la-haye-du-puits",
- "built": "2026-11-16",
+ "built": "2026-12-07",
  "sources": {
   "period_map": {
    "kind": "scan50",
@@ -54,7 +54,8 @@
   "woods": 105,
   "churches": 0,
   "junctions": 20,
-  "crossings": 30
+  "crossings": 30,
+  "wartime_roads": 1077
  },
  "roads": {
   "osm_aligned": 371,
@@ -68,5 +69,82 @@
   "shown": 82,
   "partly": 13,
   "not seen": 9
+ },
+ "wartime_check": {
+  "kind": "gsgs4249",
+  "road_ink": "magenta",
+  "road_m": 60.0,
+  "sheets": [
+   {
+    "sheet": "GSGS 4249 sheet 6E",
+    "edition": 1942
+   },
+   {
+    "sheet": "GSGS 4249 sheet 6F",
+    "edition": 1942
+   }
+  ],
+  "placing": [
+   {
+    "sheet": "6E",
+    "name": "Cherbourg-Valognes",
+    "crossings": 3658,
+    "lines": {
+     "vertical": 62,
+     "horizontal": 59
+    },
+    "shift_km": [
+     1,
+     -1
+    ],
+    "offset_m": [
+     -10.0,
+     -110.0
+    ],
+    "px_per_km": 82.8,
+    "fit_rms_m": 19.4,
+    "bounds": [
+     -1.6501,
+     49.2606,
+     -0.7431,
+     49.8081
+    ]
+   },
+   {
+    "sheet": "6F",
+    "name": "St-L\u00f4-Vire",
+    "crossings": 3886,
+    "lines": {
+     "vertical": 67,
+     "horizontal": 58
+    },
+    "shift_km": [
+     0,
+     -1
+    ],
+    "offset_m": [
+     -40.0,
+     -140.0
+    ],
+    "px_per_km": 82.4,
+    "fit_rms_m": 38.1,
+    "bounds": [
+     -1.7029,
+     48.7182,
+     -0.7237,
+     49.2684
+    ]
+   }
+  ],
+  "roads_km": {
+   "shown": 200.3,
+   "partly": 220.0,
+   "not seen": 56.7,
+   "outside": 69.9
+  },
+  "wartime_only": {
+   "roads": 1077,
+   "km": 945.3
+  }
  }
 }

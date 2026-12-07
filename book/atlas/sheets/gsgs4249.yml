@@ -1,0 +1,31 @@
+# GSGS 4249, France 1:100,000 (War Office; the Army Map Service's "Second edition - AMS 2", printed 1947, the UTM grid
+# added by AMS in 1947). The map is the wartime one: "Reduced from G.S.G.S. 4250. Roads classified from 1:200,000
+# Michelin Tourist Maps. Last revision 1938 & 39", the whole of both sheets "revised from survey photographs 8 & 9/42"
+# (6E and 6F's reliability diagrams), "Drawn at Ordnance Survey 1942". Scans: University of Texas Libraries, PCL Map
+# Collection (public domain). Read by eye on 7 Dec 2026: each sheet's first labelled easting and northing, and two
+# opposite corners of its frame, which the sheet prints in degrees from Greenwich.
+#
+# Two grids are printed: the 1 km Lambert Zone I grid in thin black lines, numbered in magenta ("purple numbered grid
+# lines indicate the 1000 meter Lambert Zone I grid"), and the 10 km UTM grid (International spheroid, zone 30) in
+# magenta. Roads are magenta too. The sheet is placed by the Lambert grid; its frame is a rectangle on it.
+#
+# offset_m: the drawing sits 110-150 m north of where its own grid puts it on today's ground. The shift is measured
+# against OpenStreetMap's main roads (`python -m wwiibook.atlas.gsgs offset gsgs4249 <sheet> europe/france/basse-normandie`,
+# whole sheet). The comment gives the share of those roads on the sheet's road ink before and after the shift.
+series: GSGS 4249
+source: ams-france-100k        # records/SOURCES.yml
+title: France 1:100,000
+grid: lambert1
+ink: black
+roads: magenta
+overprint_grid_km: 10         # the 1947 UTM grid, printed in the roads' magenta: taken out before roads are read
+cache: maps/utexas/france-100k
+url: "https://maps.lib.utexas.edu/maps/ams/france_100k/txu-pclmaps-oclc-6477007-{file}"
+edition: "1942"                # the content's last revision (the printing is 1947)
+sheets:
+  "6E": {name: Cherbourg-Valognes, file: cherbourg-valognes-6-e.jpg, east0_km: 312, north0_km: 240,
+         body: [0.077, 0.065, 0.83, 0.912], offset_m: [0, -110],   # main roads on ink 12.8 % -> 24.3 %
+         corners: [[-1.6218611, 49.2550833], [-0.7772778, 49.8192500]]}   # SW 1°37'18.7" W 49°15'18.3" N; NE 0°46'38.2" W 49°49'09.3" N
+  "6F": {name: St-Lô-Vire, file: st-lo-vire-6-f.jpg, east0_km: 306, north0_km: 180,
+         body: [0.035, 0.075, 0.86, 0.915], offset_m: [40, -150],  # main roads on ink 18.6 % -> 33.2 %
+         corners: [[-1.7097222, 49.2522500], [-0.7099167, 48.7407778]]}   # NW 1°42'35" W 49°15'08.1" N; SE 0°42'35.7" W 48°44'26.8" N
