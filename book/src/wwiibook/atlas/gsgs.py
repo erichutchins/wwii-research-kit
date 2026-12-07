@@ -1,4 +1,5 @@
-"""The Allies' own wartime 1:50,000 sheets as an atlas's period map, where IGN's 1950 series doesn't reach.
+"""The Allies' own wartime sheets (1:50,000 and 1:100,000) as an atlas's period map, where IGN's 1950 series doesn't
+reach, or as a second, wartime check on IGN's roads where it does.
 
 The British War Office's GSGS series, many reprinted by the US Army Map Service, cover North Africa, Sicily, Italy,
 France and Germany. The units' reports give positions on their grids ("J 775914 Sheet 6, 1:50,000 Br N.W.A. Grid"),
@@ -10,6 +11,10 @@ grid's lines are found on the scan, numbered from the sheet's margin labels (one
 read by eye and kept in atlas/sheets/<series>.yml), and every crossing becomes a control point, its grid
 coordinates turned into latitude and longitude through the grid's own projection (as the kit's tools/grid_ref.py
 defines it). A second-order polynomial each way, fitted to some hundreds of crossings, maps a pixel to a position.
+
+Where a sheet's drawing sits off its own grid (France 1:100,000, GSGS 4249: its roads lie a steady hundred metres or
+so from today's), the offset is measured against OpenStreetMap's roads (`offset`, below) and kept with the sheet
+(`offset_m`), so the sheet is moved onto the ground and the move is on record.
 """
 import json
 import math
@@ -35,6 +40,10 @@ GRIDS = {
     # South Italy Zone, as printed on GSGS 4229 (Lambert, Bessel, origin 39 30 N 14 E of Greenwich, 700 km E, 600 km N)
     "italy-s": "+proj=lcc +lat_1=39.5 +lat_0=39.5 +lon_0=14 +k_0=0.99906 +x_0=700000 +y_0=600000 "
                "+ellps=bessel +units=m +no_defs",
+    # Lambert Zone I (Nord), as printed on GSGS 4249 (Clarke 1880, origin 55 grad N on the Paris meridian, 600 km E,
+    # 200 km N): the sheets' corners, given in degrees from Greenwich, fall on it within the labels' kilometre
+    "lambert1": "+proj=lcc +lat_1=49.5 +lat_0=49.5 +lon_0=2.33722917 +k_0=0.99987734 +x_0=600000 +y_0=200000 "
+                "+a=6378249.2 +rf=293.4660213 +units=m +no_defs",
 }
 INKS = {
     # the grid's own colour on the scan
@@ -43,6 +52,14 @@ INKS = {
     # blue: the grid's thin lines, bluish and darker than what is round them, so a line over the sea's lighter blue
     # fill counts and the fill doesn't
     "blue": lambda r, g, b: (b - r > 15) & (b >= g) & (_darker((r + g + b) / 3, 11) > 12),
+    # black: thin dark grey strokes (GSGS 4249's 1 km Lambert lines; its magenta lines are the 1947 UTM grid)
+    "black": lambda r, g, b: ((_darker((r + g + b) / 3, 7) > 35) & ((r + g + b) / 3 < 140)
+                              & (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b) < 45)),
+}
+# the roads' colour, where a series doesn't print them red (`roads:` in atlas/sheets/<series>.yml)
+ROAD_INKS = {
+    "red": lambda r, g, b: (r > 140) & (r - g > 60) & (r - b > 60),
+    "magenta": lambda r, g, b: (r > 120) & (r - g > 60) & (b - g > 20),
 }
 
 
@@ -60,6 +77,9 @@ class SheetDef:
     edition: str
     frame: tuple | None = None    # the sheet's printed frame, west, south, east, north (degrees), where known
     body: tuple = (0.05, 0.09, 0.86, 0.86)   # where on the scan to look for the grid: left, top, right, bottom
+    # a frame drawn as a rectangle on the sheet's grid (GSGS 4249): two opposite corners as printed, lon/lat degrees
+    corners: tuple | None = None
+    offset_m: tuple = (0.0, 0.0)  # east, north: how far the drawing is moved onto the ground (measured; see `offset`)
 
 
 def series(name: str) -> dict:
@@ -74,7 +94,9 @@ def sheet(series_name: str, number: str) -> SheetDef:
                     grid=d["grid"], ink=d["ink"], east0_km=float(s["east0_km"]), north0_km=float(s["north0_km"]),
                     edition=str(s.get("edition") or d.get("edition", "")),
                     frame=tuple(float(v) for v in s["frame"]) if s.get("frame") else None,
-                    body=tuple(float(v) for v in d.get("body", (0.05, 0.09, 0.86, 0.86))))
+                    body=tuple(float(v) for v in s.get("body") or d.get("body", (0.05, 0.09, 0.86, 0.86))),
+                    corners=tuple(tuple(float(v) for v in c) for c in s["corners"]) if s.get("corners") else None,
+                    offset_m=tuple(float(v) for v in s.get("offset_m", (0, 0))))
 
 
 def fetch(sd: SheetDef) -> Path:
@@ -196,19 +218,24 @@ class Placed:
         ink &= ~ndimage.binary_opening(ink, structure=np.ones((9, 9)))   # solid fills out: only lines are a grid
         H, W = ink.shape
         self._lum = ndimage.gaussian_filter(a.mean(-1).astype(np.float32), 0.8)
-        # the grid's lines are ~1 km apart; estimate the spacing from the whole sheet's profile first
-        spacing = _spacing(ink[int(H * .15):int(H * .85), int(W * .05):int(W * .86)])
+        # the grid's lines are ~1 km apart; estimate the spacing from the whole sheet's profile first, each way: a
+        # scan can be stretched a little more one way than the other (0.8 % on GSGS 4249's 6F), which over sixty lines
+        # is half a kilometre and would lose half the lattice
+        core = ink[int(H * .15):int(H * .85), int(W * .05):int(W * .86)]
+        spacing, spacing_h = _spacing(core), _spacing(core.T)
+        if abs(spacing_h / spacing - 1) > 0.03:     # a stretch is a per cent or two; more is a misread (a sheet of sea)
+            spacing_h = spacing
         body = np.zeros_like(ink)
         # the series' window on the scan (atlas/sheets/<series>.yml `body`): inside its margins and clear of the legend
         bl, bt, br, bb = sd.body
         body[int(H * bt):int(H * bb), int(W * bl):int(W * br)] = True
         ink &= body
         v = _lines(ink, 0, spacing)
-        h = _lines(ink, 1, spacing)
+        h = _lines(ink, 1, spacing_h)
         # number the lines: the first labelled line of each axis is the leftmost (topmost) one inside the frame;
         # a line off the 1 km lattice (a stretch of purple lettering, a road in the same ink) is dropped
         v, km_v = _lattice(v, H, spacing)
-        h, km_h = _lattice(h, W, spacing)
+        h, km_h = _lattice(h, W, spacing_h)
         self.spacing = spacing
         self.lines = {"vertical": len(v), "horizontal": len(h)}
         px, py, ge, gn = [], [], [], []
@@ -225,20 +252,21 @@ class Placed:
         to_ll = Transformer.from_crs(GRIDS[sd.grid], "EPSG:4326", always_xy=True)
         ge, gn = np.array(ge), np.array(gn)
         self.shift_km = (0, 0)
-        if sd.frame:
+        if sd.frame or sd.corners:
             # a first line lost against the frame numbers every line one too late: try shifts, and keep the one that
             # puts every crossing inside the printed frame and within a kilometre of it on every side
             best = None
             for de in range(-2, 3):
                 for dn in range(-2, 3):
                     self._fit(*to_ll.transform(ge + de * 1000, gn + dn * 1000))
-                    score = self._frame_misfit(sd.frame, spacing)
+                    score = self._frame_misfit(self.frame_sides(moved=False), spacing)
                     if best is None or score < best[0]:
                         best = (score, de, dn)
             assert best is not None
             self.shift_km = (best[1], best[2])
             ge, gn = ge + best[1] * 1000, gn + best[2] * 1000
         self.lon, self.lat = to_ll.transform(ge, gn)
+        self.lon, self.lat = _moved(np.asarray(self.lon), np.asarray(self.lat), sd.offset_m)
         self._fit(self.lon, self.lat)
         self.mpp = 1000 / spacing
 
@@ -252,15 +280,28 @@ class Placed:
         res = np.hypot(B @ self.c_x - self.px, B @ self.c_y - self.py)
         self.rms_px = float(np.sqrt(np.mean(res ** 2)))
 
-    def _frame_misfit(self, frame, spacing: float) -> float:
+    def frame_sides(self, moved: bool = True) -> tuple[np.ndarray, np.ndarray]:
+        """The printed frame's four sides, 160 points each (north, east, south, west), lon/lat: a graticule box, or a
+        rectangle on the sheet's grid through its two printed corners, moved with the drawing by the sheet's offset
+        (`moved`; not while the grid's numbering is being tried, before the offset is applied)."""
+        t = np.linspace(0.03, 0.97, 160)
+        if self.sd.corners:
+            fwd = Transformer.from_crs("EPSG:4326", GRIDS[self.sd.grid], always_xy=True)
+            (x0, x1), (y0, y1) = (sorted(v) for v in zip(*(fwd.transform(*c) for c in self.sd.corners)))
+            gx = np.r_[x0 + (x1 - x0) * t, np.full(160, x1), x0 + (x1 - x0) * t, np.full(160, x0)]
+            gy = np.r_[np.full(160, y1), y0 + (y1 - y0) * t, np.full(160, y0), y0 + (y1 - y0) * t]
+            lon, lat = Transformer.from_crs(GRIDS[self.sd.grid], "EPSG:4326", always_xy=True).transform(gx, gy)
+            return _moved(np.asarray(lon), np.asarray(lat), self.sd.offset_m if moved else (0, 0))
+        assert self.sd.frame is not None
+        w, s, e, n = self.sd.frame
+        return (np.r_[w + (e - w) * t, np.full(160, e), w + (e - w) * t, np.full(160, w)],
+                np.r_[np.full(160, n), s + (n - s) * t, np.full(160, s), s + (n - s) * t])
+
+    def _frame_misfit(self, sides, spacing: float) -> float:
         """How far the predicted frame lies from the sheet's own printed frame line: the mean, along the four sides,
         of how light the scan is at its darkest within 4 pixels across the predicted side. The printed neat-line is
         the darkest line there, so the right numbering scores lowest."""
-        w, s, e, n = frame
-        t = np.linspace(0.03, 0.97, 160)
-        lon = np.r_[w + (e - w) * t, np.full(160, e), w + (e - w) * t, np.full(160, w)]
-        lat = np.r_[np.full(160, n), s + (n - s) * t, np.full(160, s), s + (n - s) * t]
-        x, y = self.pixel(lon, lat)
+        x, y = self.pixel(*sides)
         lum = self._lum
         H, W = lum.shape
         score = []
@@ -294,16 +335,20 @@ class Placed:
 
     def report(self) -> dict:
         return {"sheet": self.sd.number, "name": self.sd.name, "crossings": int(len(self.px)), "lines": self.lines,
-                "shift_km": list(self.shift_km),
+                "shift_km": list(self.shift_km), "offset_m": list(self.sd.offset_m),
                 "px_per_km": round(self.spacing, 1), "fit_rms_m": round(self.rms_px * self.mpp, 1),
                 "bounds": [round(v, 4) for v in self.bounds]}
 
 
-def mosaic(series_name: str, numbers: list[str], bbox_lonlat, mpp: float = 6.0):
+def mosaic(series_name: str, numbers: list[str], bbox_lonlat, mpp: float = 6.0, offsets: dict | None = None):
     """The sheets resampled onto one lon/lat grid over the box (rows north to south, `mpp` metres a pixel): RGB, the
     grid (west, south, east, north, width, height), each sheet's placing report, and each sheet's footprint
     (lon/lat polygon, number, name, edition year). A sheet's footprint is the hull of its grid crossings: the sheets
-    of a series share their edge lines, so the footprints tile. Earlier sheets win where two overlap."""
+    of a series share their edge lines, so the footprints tile. Earlier sheets win where two overlap. `offsets`, by
+    sheet: an offset measured over the extent's own ground, in place of the series' whole-sheet one (a sheet's drawing
+    can sit a few tens of metres differently off its grid from one end to the other)."""
+    import dataclasses
+
     import shapely
     w, s, e, n = bbox_lonlat
     kx = 111320 * math.cos(math.radians((s + n) / 2))
@@ -319,13 +364,16 @@ def mosaic(series_name: str, numbers: list[str], bbox_lonlat, mpp: float = 6.0):
     for grow in (0.0, 1.0):
         for num in numbers:
             sd = sheet(series_name, num)
+            if offsets and str(num) in offsets:
+                sd = dataclasses.replace(sd, offset_m=tuple(float(v) for v in offsets[str(num)]))
             pl = Placed(sd)
             # the sheet's printed frame where the series gives it; else the hull of its crossings, grown to the frame
-            hull = shapely.box(*sd.frame) if sd.frame else shapely.MultiPoint(np.c_[pl.lon, pl.lat]).convex_hull
+            hull = (shapely.box(*sd.frame) if sd.frame else _ring(*pl.frame_sides()) if sd.corners
+                    else shapely.MultiPoint(np.c_[pl.lon, pl.lat]).convex_hull)
             if not grow:
                 reports.append(pl.report())
                 hulls.append((hull, sd.number, sd.name, int(sd.edition)))
-            if grow and sd.frame:
+            if grow and (sd.frame or sd.corners):
                 continue
             area = hull.buffer(grow * 1000 / 110570) if grow else hull
             inside = shapely.contains_xy(area, LON, LAT) & ~have
@@ -341,3 +389,79 @@ def mosaic(series_name: str, numbers: list[str], bbox_lonlat, mpp: float = 6.0):
 
 def report_json(reports: list[dict]) -> str:
     return json.dumps(reports, indent=1)
+
+
+def _ring(lon: np.ndarray, lat: np.ndarray):
+    """The frame's sides (north west to east, east south to north, south west to east, west south to north: as
+    Placed.frame_sides gives them) as one polygon."""
+    import shapely
+    pts = np.c_[lon, lat].reshape(4, -1, 2)
+    return shapely.Polygon(np.concatenate([pts[0], pts[1][::-1], pts[2][::-1], pts[3]]))
+
+
+def _moved(lon: np.ndarray, lat: np.ndarray, offset_m) -> tuple[np.ndarray, np.ndarray]:
+    """Positions moved east and north by metres."""
+    de, dn = offset_m
+    if not (de or dn):
+        return lon, lat
+    return lon + de / (111320 * np.cos(np.radians(lat))), lat + dn / 110570
+
+
+def offset(series_name: str, number: str, ways: list[dict], box=None, reach_m: float = 300.0,
+           step_m: float = 10.0) -> dict:
+    """How far the sheet's drawing sits from today's ground: today's main roads (OSM trunk to tertiary, `ways` as
+    sources.osm gives them) are slid across the sheet's road ink, the sheet placed by its grid alone, and the shift
+    that puts most of their length on the ink is kept. The roads are mostly the period's, on their old lines, so the
+    shift is the drawing's; a road since moved only lowers the peak. Returns the shift (east, north, metres: the
+    `offset_m` to give the sheet), the share of road on ink before and after, and how many metres of road were tried."""
+    import dataclasses
+    sd = dataclasses.replace(sheet(series_name, number), offset_m=(0.0, 0.0))
+    pl = Placed(sd)
+    a = pl.rgb.astype(np.int16)
+    ink = ROAD_INKS[series(series_name).get("roads", "red")](a[..., 0], a[..., 1], a[..., 2])
+    ink = ndimage.binary_dilation(ink, iterations=1)
+    w, s, e, n = box or pl.bounds
+    main = {"trunk", "primary", "secondary", "tertiary"}
+    lon, lat = [], []
+    for wy in ways:
+        if wy["tags"].get("highway") not in main:
+            continue
+        c = np.asarray(wy["coords"], float)
+        seg = np.hypot(np.diff(c[:, 0]) * 111320 * np.cos(np.radians(c[:-1, 1])), np.diff(c[:, 1]) * 110570)
+        cum = np.r_[0, np.cumsum(seg)]
+        t = np.arange(0, cum[-1], 12.0)
+        lo, la = np.interp(t, cum, c[:, 0]), np.interp(t, cum, c[:, 1])
+        keep = (lo > w) & (lo < e) & (la > s) & (la < n)
+        lon.append(lo[keep])
+        lat.append(la[keep])
+    lon, lat = np.concatenate(lon), np.concatenate(lat)
+    H, W = ink.shape
+
+    def on_ink(de, dn):
+        # a road at its true place shows on a sheet drawn `d` off at its place minus d, in the grid's terms
+        x, y = pl.pixel(*_moved(lon, lat, (-de, -dn)))
+        xi, yi = np.round(x).astype(int), np.round(y).astype(int)
+        ok = (xi >= 0) & (yi >= 0) & (xi < W) & (yi < H)
+        return float(ink[yi[ok], xi[ok]].mean()) if ok.any() else 0.0
+    grid = np.arange(-reach_m, reach_m + 1e-9, step_m * 3)
+    _, be, bn = max((on_ink(de, dn), de, dn) for de in grid for dn in grid)
+    fine = np.arange(-step_m * 3, step_m * 3 + 1e-9, step_m)
+    score, be, bn = max((on_ink(be + de, bn + dn), be + de, bn + dn) for de in fine for dn in fine)
+    return {"sheet": number, "offset_m": [round(float(be)), round(float(bn))], "on_ink_before": round(on_ink(0, 0), 3),
+            "on_ink_after": round(score, 3), "road_m": int(len(lon) * 12), "fit_rms_m": pl.report()["fit_rms_m"]}
+
+
+if __name__ == "__main__":
+    # measure a sheet's offset against today's roads, for its `offset_m`:
+    #   uv run python -m wwiibook.atlas.gsgs offset gsgs4249 6E europe/france/basse-normandie [west south east north]
+    # (with a box: over that ground only, for an extent's `offsets:`)
+    import sys
+
+    from . import sources
+    cmd, ser, num, region, *bx = sys.argv[1:]
+    assert cmd == "offset", "usage: python -m wwiibook.atlas.gsgs offset <series> <sheet> <geofabrik region> [box]"
+    if bx:
+        box = tuple(float(v) for v in bx)
+    else:
+        box = Placed(__import__("dataclasses").replace(sheet(ser, num), offset_m=(0.0, 0.0))).bounds
+    print(json.dumps(offset(ser, num, sources.osm(region, box)["roads"], box=box if bx else None)))

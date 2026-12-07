@@ -20,7 +20,7 @@ In a book: `atlas-view("<extent>", view: "panorama" | "oblique" | "sheet" | "ins
 
 | Extent | Theatre | Period map | Front | The units' own records |
 | --- | --- | --- | --- | --- |
-| `la-haye-du-puits` | Normandy, July 1944 | IGN 1:50,000, red roads (1947–59) | 12th Army Group, 7 and 11 July | none |
+| `la-haye-du-puits` | Normandy, July 1944 | IGN 1:50,000, red roads (1947–59); roads checked on GSGS 4249, France 1:100,000 (1942) | 12th Army Group, 7 and 11 July | none |
 | `northern-vosges` | Alsace, Dec 1944 – Feb 1945 | IGN 1:50,000, black roads (1939, 1953–56) | 12th Army Group, 31 Dec and 29 Jan | Battery D, 106th AAA AW Bn (SP) |
 | `bizerte` | Tunisia, May – Oct 1943 | GSGS 4225, Tunisia 1:50,000 (1942) | none (after the Axis surrender) | Battery C, 62nd CA; Med. Det., 67th CA |
 | `palermo` | Sicily, July 1943 – Apr 1944 | GSGS 4229, Italy 1:50,000 (1943) | none (the island taken) | Battery C, 62nd CA; other batteries' raids |
@@ -54,7 +54,7 @@ In a book: `atlas-view("<extent>", view: "panorama" | "oblique" | "sheet" | "ins
 
 | Layer | Source | Kept as |
 | --- | --- | --- |
-| period network, woods | the period map: IGN SCAN 50 Historique, 1950 series (WMTS, with each sheet's edition from its WFS index); or the Allies' wartime GSGS sheets (`gsgs.py`) | `infrastructure/*.geojson`, derived, every feature attributed |
+| period network, woods | the period map: IGN SCAN 50 Historique, 1950 series (WMTS, with each sheet's edition from its WFS index); or the Allies' wartime GSGS sheets (`gsgs.py`); a second, wartime sheet each road is read against (`wartime_check`) | `infrastructure/*.geojson`, derived, every feature attributed |
 | alignments | OpenStreetMap, Geofabrik's regional extract | used for alignment only |
 | terrain | Copernicus DEM GLO-30, doi:10.5270/ESA-c5d3d65 | `build/dem-*.tif`, resampled to the extent's CRS |
 | fronts, divisions | HQ Twelfth Army Group situation maps, as the kit traces them (`records/fronts/`) | read in place |
@@ -70,7 +70,8 @@ keeps a `.source.json` note saying where it came from and when.
 - **red** (`la-haye-du-puits`), on the old *type 1922* sheets: solid main roads, dashed lesser ones;
 - **black** (`northern-vosges`), cased with a white fill, on the later editions and some pre-war ones.
 
-**The wartime GSGS sheets** cover North Africa, Sicily, Italy and Germany, where IGN doesn't reach. The units'
+**The wartime GSGS sheets** cover North Africa, Sicily, Italy and Germany, where IGN doesn't reach, and France
+itself (GSGS 4249, 1:100,000), where they serve as a wartime check on IGN's later editions. The units'
 reports give positions on their grids, so each is the map the unit itself worked from. The series is described in
 `atlas/sheets/<series>.yml`: the grid, the grid's ink, the library's address, and each sheet's file. Each sheet's
 first labelled easting and northing were read by eye from its margin.
@@ -96,6 +97,43 @@ blur that removes the ruling. Italy's six sheets fit to 8–40 m. Battery C's "4
 For Tunisia's six sheets the fit is within 6 to 18 m. The battery's own "J 775914" falls where the kit places it.
 Sheets share their edge lines, so their footprints tile. Today's roads land within about 100 m of the sheet's lines
 (a 1936 French survey, copied in 1942), so the matching tolerance is wider there (`road_tol_m: 80`).
+
+### A wartime check on IGN's roads (`wartime_check:`)
+
+IGN's sheets are post-war editions (1947–59 at La Haye-du-Puits). Where a wartime sheet of the same ground is to hand,
+the extent names it under `sources.wartime_check` (`period_map`, `sheets`, `road_tol_m`, and `offsets`), and every
+road of the period network is read again on it (`reconstruct.attest`). The road ink must lie within the tolerance and
+run within 25° of the road along its length inside the sheet:
+- `wartime_share` is the share of the road's length where it does.
+- `wartime` is *shown* (60 % or more), *partly* (25 % or more), *not seen*, or *outside* the sheet.
+- `wartime_sheet` names the sheet.
+- A road both sheets show is `high` confidence.
+
+The road's geometry and period source don't change. The roads the wartime sheet shows and the network lacks go in
+their own layer, `wartime_roads.geojson`. They are found as `roads` finds them on any sheet, and each is marked
+`wartime: only`. The views don't draw that layer yet.
+
+**France 1:100,000 (GSGS 4249)** is the wartime sheet at La Haye-du-Puits: sheets 6E and 6F, revised from air photos of
+August and September 1942, in the Army Map Service's 1947 printing. Four things about the series:
+- **Two grids.** The 1 km Lambert Zone I grid is printed in thin black lines (ink `black`), so the sheet is placed by
+  it.
+- **Magenta.** The roads and the 1947 UTM grid are both magenta. The UTM lines are long and straight every 10 km, and
+  are taken out of the road ink first (`overprint_grid_km`).
+- **The frame.** Each frame is a rectangle on the Lambert grid. Its two printed corners (`corners`) give the frame
+  and check the grid's numbering, as a graticule frame does. Two of the sheet's line labels were one kilometre off.
+- **Scale.** The scans are stretched about 0.8 % more one way than the other. So the grid's spacing is read along each
+  axis, where the two readings agree within 3 %.
+
+The sheets fit their grid crossings to 19 and 38 m. The drawing itself sits 110–150 m north of today's roads, a little
+differently from one end of a sheet to the other. So the shift is measured against OpenStreetMap's main roads, which
+are slid across the sheet's road ink until most of their length lies on it:
+
+```bash
+uv run python -m wwiibook.atlas.gsgs offset gsgs4249 6F europe/france/basse-normandie [west south east north]
+```
+
+The whole sheet's shift is kept with the sheet (`offset_m`). The shift over an extent's own ground goes in its
+`offsets`.
 
 ### When no wartime sheet is to hand
 
