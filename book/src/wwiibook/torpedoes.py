@@ -129,7 +129,8 @@ def _key(attacks: list[dict]) -> list[list[tuple]]:
     second = []
     drawn = [t for a in attacks for g in ("forward", "after", "unplaced") for t in a[g]]
     for kind in ("steam", "electric"):
-        marks = sorted({int(re.match(r"\D*(\d+)", t["mark"]).group(1)) for t in drawn if t.get("drive") == kind})
+        found = (re.match(r"\D*(\d+)", t["mark"]) for t in drawn if t.get("drive") == kind)
+        marks = sorted({int(m.group(1)) for m in found if m})
         if marks:
             second.append((kind, 8.0 if kind == "steam" else 5.0,
                            f"{kind} (Mark{'s' if len(marks) > 2 else ''} {', '.join(str(m) for m in marks)})"))

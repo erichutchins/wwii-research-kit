@@ -508,7 +508,8 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     locator (a small map of the country round the panel, its frame drawn on it: box, corner, width, places),
     courses (assumed passages the records give no track for: each its points, its words and where they go, `at`,
     drawn dashed), areas (names set without a dot, centred on a point: an island, or with "own" a note in the route's
-    colour), frames (a detail map's ground outlined: west, south, east, north and its words). `window` is one span of
+    colour), frames (a detail map's ground outlined: west, south, east, north and its words), lines (a front traced
+    from a cited map other than the 12th Army Group's: points, words, at, anchor; drawn as the fronts are). `window` is one span of
     dates or a list of them.
     Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
     from . import cartography as carto
@@ -577,6 +578,11 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     for (_a, pa), (_b, pb) in zip(placed, placed[1:]):
         if pa and pb and pa[0] == pb[0]:
             placers[pa[0]].line([(pa[1], pa[2]), (pb[1], pb[2])])
+    # a panel's own front lines (`lines`: points, words, at): a front traced from a cited map that isn't the 12th Army
+    # Group's (an official history's), drawn as the fronts are
+    lines = [(i, x0, f, ln) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for ln in p.get("lines", ())]
+    for i, x0, f, ln in lines:
+        placers[i].line([(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in ln["points"])])
     # a panel's assumed courses (`courses`: points, words, at): a passage the records give no track for, dashed
     courses = [(i, x0, f, c) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for c in p.get("courses", ())]
     for i, x0, f, c in courses:
@@ -611,6 +617,15 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
                 last = k == len(fronts) - 1
                 under.append(f'<polyline points="{pts}" fill="none" stroke="{FRONT}" stroke-width="{1.5 if last else 0.7}" '
                              f'stroke-opacity="{1 if last else 0.5}" stroke-linejoin="round" stroke-linecap="round"/>')
+        for ln in p.get("lines", ()):
+            pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in ln["points"]))
+            under.append(f'<polyline points="{pts}" fill="none" stroke="{FRONT}" stroke-width="1.5" '
+                         'stroke-linejoin="round" stroke-linecap="round"/>')
+            if ln.get("words"):
+                wx, wy = f.xy(*ln["at"])
+                for k, line in enumerate(ln["words"].split("\n")):
+                    over.append(_text(x0 + wx, wy + k * 7.5, line, 6.2, FRONT, anchor=ln.get("anchor", "middle"),
+                                      italic=True, halo=True))
         for un in _shown_units(p, f):
             ux, uy = f.xy(un["lon"], un["lat"])
             under.append(symbols.symbol(x0 + ux, uy, un, highlight=bool(p.get("highlight")) and un.get("unit") == p["highlight"]))
