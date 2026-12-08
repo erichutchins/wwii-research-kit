@@ -15,6 +15,10 @@ hitting, which the sheet does not, stays outlined. Red is the book's colour for 
 Some sheets type the result once for the salvo ("2 Hits", `hits` in the patrol's attack_sheets.yml) and not by tube.
 Then no torpedo is coloured (which tubes hit is not recorded): the salvo's count is written beside it, with a red dot
 a hit.
+
+Behind each torpedo, its drive, from the mark the sheet types (`torpedo`): a steam torpedo (Mark 14, 23: the
+wet-heater kind, whose exhaust rose as a wake of bubbles) trails three bubbles; an electric one (Mark 18, which left
+no wake) a small bolt. A mark it doesn't know draws neither.
 """
 import csv
 import re
@@ -32,11 +36,14 @@ TYPED = "Courier Prime, Courier New, Courier, monospace"
 FORWARD = range(1, 7)
 AFTER = range(7, 11)
 
-LENGTH, BODY, PITCH = 30.0, 4.0, 7.0      # a torpedo's drawn length and diameter, and the step between two, in points
+STEAM = {10, 14, 15, 23}                  # wet-heater torpedoes: their exhaust left a wake
+ELECTRIC = {18, 20, 26, 27, 28, 29}       # battery-driven: no exhaust, no wake
+LENGTH, BODY, PITCH = 25.0, 3.6, 6.4
 LABEL_W = 86.0                            # the attack's label column (the whole fits a 194 pt column)
 GROUP_W = LENGTH + 16.0                   # a group: the tube numbers and the torpedoes
 GAP = 14.0                                # between the after group and the forward group (the boat between them)
 ROW_GAP = 9.0
+KEY_LENGTH, KEY_SIZE, KEY_GAP = 18.0, 6.2, 12.0   # the key's torpedoes, its type, and the space between two entries
 
 
 def state(hit: str) -> str:
@@ -47,6 +54,13 @@ def state(hit: str) -> str:
     if h.startswith("miss"):
         return "miss"
     return "none"
+
+
+def drive(mark: str) -> str:
+    """'steam' or 'electric' from the mark as typed ("23", "14-3A", "18-1", "Mk 18"); '' for a mark not known."""
+    m = re.match(r"\s*(?:mk\.?|mark)?\s*(\d+)", mark or "", re.I)
+    n = int(m.group(1)) if m else None
+    return "steam" if n in STEAM else "electric" if n in ELECTRIC else ""
 
 
 def sheet_hits(sheets: list[dict] | None) -> dict[str, int]:
@@ -77,7 +91,8 @@ def salvos(rows: list[dict], attacks: list[str] | None = None, sheets: list[dict
             a["pages"].append(r["page"])
         tube = (r.get("tube") or "").strip()
         n = int(tube) if tube.isdigit() else None
-        torpedo = {"tube": tube, "state": state(r.get("hit", "")), "hit": r.get("hit", ""), "mark": r.get("torpedo", "")}
+        torpedo = {"tube": tube, "state": state(r.get("hit", "")), "hit": r.get("hit", ""), "mark": r.get("torpedo", ""),
+                   "drive": drive(r.get("torpedo", ""))}
         group = "forward" if n in FORWARD else "after" if n in AFTER else "unplaced"
         a[group].append(torpedo)
     for a in out.values():
@@ -100,19 +115,61 @@ def _day(d: str) -> str:
         return d
 
 
+def text_width(s: str, size: float = KEY_SIZE) -> float:
+    """The width in points of `s` set in the display face (IBM Plex Sans Condensed, the face the book renders)."""
+    from PIL import ImageFont
+    font = ImageFont.truetype(str(Path(__file__).parent / "fonts" / "IBMPlexSansCondensed-Regular.ttf"), 100)
+    return font.getlength(s) * size / 100
+
+
+def _key(attacks: list[dict]) -> list[list[tuple]]:
+    """The key's lines, each a list of entries (what its mark is, the mark's width, the words): the hit and the miss
+    on the first; the drives the figure draws (their wakes alone) and a salvo's counted hit on the second."""
+    first = [("hit", KEY_LENGTH, "a hit, as the attack sheet records it"), ("miss", KEY_LENGTH, "a miss, or no result recorded")]
+    second = []
+    drawn = [t for a in attacks for g in ("forward", "after", "unplaced") for t in a[g]]
+    for kind in ("steam", "electric"):
+        marks = sorted({int(re.match(r"\D*(\d+)", t["mark"]).group(1)) for t in drawn if t.get("drive") == kind})
+        if marks:
+            second.append((kind, 8.0 if kind == "steam" else 5.0,
+                           f"{kind} (Mark{'s' if len(marks) > 2 else ''} {', '.join(str(m) for m in marks)})"))
+    if any(a["salvo_hits"] for a in attacks):
+        second.append(("salvo", 4.0, "a hit the sheet counts for the salvo, not by tube"))
+    return [line for line in (first, second) if line]
+
+
+def _key_width(line: list[tuple]) -> float:
+    return sum(w + 4 + text_width(s) for _, w, s in line) + KEY_GAP * (len(line) - 1)
+
+
 def _text(x, y, s, size=6.4, fill=INK, anchor="start", weight="normal", italic=False, family=DISPLAY):
     style = ' font-style="italic"' if italic else ""
     return (f'<text x="{x:.1f}" y="{y:.1f}" font-family="{family}" font-size="{size}" font-weight="{weight}"{style} '
             f'fill="{fill}" text-anchor="{anchor}">{escape(s)}</text>')
 
 
-def torpedo(x: float, y: float, st: str, heading: int = 1) -> str:
+def wake(tail: float, y: float, kind: str, heading: int = 1) -> str:
+    """Behind a torpedo's tail (x), its drive: three bubbles for steam, a small bolt for electric, nothing unknown."""
+    d = heading
+    if kind == "steam":
+        return (f'<g class="wake steam" fill="none" stroke="{MUTED}" stroke-width="0.35">' + "".join(
+            f'<circle cx="{tail - d * (1.9 + i * 2.1):.2f}" cy="{y + (0.5 if i % 2 else -0.4):.2f}" r="{0.55 + 0.2 * i:.2f}"/>'
+            for i in range(3)) + "</g>")
+    if kind == "electric":
+        pts = [(1.4, -0.2), (3.2, -2.0), (2.6, -0.1), (4.3, -0.1), (2.4, 2.0), (3.0, 0.2), (1.4, 0.2)]
+        path = " ".join(f"{tail - d * a:.2f},{y + b:.2f}" for a, b in pts)
+        return f'<polygon class="wake electric" points="{path}" fill="{MUTED}"/>'
+    return ""
+
+
+def torpedo(x: float, y: float, st: str, heading: int = 1, kind: str = "", length: float = LENGTH) -> str:
     """One torpedo, its nose at x (pointing right with heading 1, left with -1), centred on y: a rounded nose, the
-    body, the tapering tail, the fins and the propeller. Red for a hit; outlined in ink otherwise."""
+    body, the tapering tail, the fins and the propeller. Red for a hit; outlined in ink otherwise. `kind`, its drive,
+    adds its wake behind the tail."""
     d, r = heading, BODY / 2
-    tail = x - d * LENGTH
+    tail = x - d * length
     nose = x - d * r * 1.6
-    taper = tail + d * LENGTH * 0.16
+    taper = tail + d * length * 0.16
     fill = HIT if st == "hit" else PAPER
     stroke = HIT if st == "hit" else INK
     body = (f"M{nose:.2f},{y - r:.2f} Q{x:.2f},{y - r:.2f} {x:.2f},{y:.2f} Q{x:.2f},{y + r:.2f} {nose:.2f},{y + r:.2f} "
@@ -121,7 +178,8 @@ def torpedo(x: float, y: float, st: str, heading: int = 1) -> str:
     fins = (f"M{tail + d * 3.2:.2f},{y - r * 1.25:.2f} L{tail + d * 3.2:.2f},{y + r * 1.25:.2f} "
             f"M{tail:.2f},{y - r * 0.8:.2f} L{tail:.2f},{y + r * 0.8:.2f}")
     return (f'<g class="torpedo {st}"><path d="{body}" fill="{fill}" stroke="{stroke}" stroke-width="0.6" '
-            f'stroke-linejoin="round"/><path d="{fins}" stroke="{stroke}" stroke-width="0.7" fill="none"/></g>')
+            f'stroke-linejoin="round"/><path d="{fins}" stroke="{stroke}" stroke-width="0.7" fill="none"/></g>'
+            + wake(tail, y, kind, heading))
 
 
 def _group(x: float, y: float, items: list[dict], heading: int) -> list[str]:
@@ -129,7 +187,7 @@ def _group(x: float, y: float, items: list[dict], heading: int) -> list[str]:
     out = []
     for i, t in enumerate(items):
         cy = y + i * PITCH + PITCH / 2
-        out.append(torpedo(x, cy, t["state"], heading))
+        out.append(torpedo(x, cy, t["state"], heading, t.get("drive", "")))
         out.append(_text(x + heading * 3.0, cy + 2.0, t["tube"] or "?", 5.4, MUTED, "start" if heading > 0 else "end",
                          family=TYPED))
     return out
@@ -138,6 +196,8 @@ def _group(x: float, y: float, items: list[dict], heading: int) -> list[str]:
 def salvo_svg(attacks: list[dict], width_in: float | None = None) -> str:
     unplaced = any(a["unplaced"] for a in attacks)
     w = LABEL_W + GROUP_W + GAP + GROUP_W + (GAP + GROUP_W if unplaced else 0)
+    key = _key(attacks)
+    w = max([w] + [_key_width(line) for line in key])
     if width_in:
         w = max(w, width_in * 72)
     xa = LABEL_W + 12.0                            # the after group's noses, pointing aft (left), numbers before them
@@ -175,17 +235,21 @@ def salvo_svg(attacks: list[dict], width_in: float | None = None) -> str:
         body.append(f'<line x1="{mid:.1f}" y1="{y:.1f}" x2="{mid:.1f}" y2="{y + h:.1f}" stroke="{RULE}" '
                     'stroke-width="0.6"/>')
         y += max(h, 26.0) + ROW_GAP
-    # the key
+    # the key: each entry its mark, then its words, two or so to a line
     y += 2
-    body.append(torpedo(LENGTH, y + 3, "hit"))
-    body.append(_text(LENGTH + 6, y + 5, "a hit, as the attack sheet records it", 6.2, INK))
-    y += PITCH + 3
-    body.append(torpedo(LENGTH, y + 3, "miss"))
-    body.append(_text(LENGTH + 6, y + 5, "a miss, or no result recorded", 6.2, INK))
-    if any(a["salvo_hits"] for a in attacks):
-        y += PITCH + 3
-        body.append(f'<circle cx="{LENGTH - 2:.1f}" cy="{y + 3:.1f}" r="1.8" fill="{HIT}"/>')
-        body.append(_text(LENGTH + 6, y + 5, "a hit the sheet counts for the salvo, not by tube", 6.2, INK))
+    for line in key:
+        x = 0.0
+        for kind, mw, words in line:
+            if kind in ("hit", "miss"):
+                body.append(torpedo(x + mw, y + 3, kind, length=mw))
+            elif kind == "salvo":
+                body.append(f'<circle cx="{x + 2:.1f}" cy="{y + 3:.1f}" r="1.8" fill="{HIT}"/>')
+            else:
+                body.append(wake(x, y + 3, kind, -1))
+            body.append(_text(x + mw + 4, y + 5, words, KEY_SIZE, INK))
+            x += mw + 4 + text_width(words) + KEY_GAP
+        y += PITCH + 4
+    y -= PITCH + 4
     h = y + 9
     return halo.layer(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w:.1f}pt" height="{h:.1f}pt" '
                       f'viewBox="0 0 {w:.1f} {h:.1f}">{"".join(body)}</svg>')

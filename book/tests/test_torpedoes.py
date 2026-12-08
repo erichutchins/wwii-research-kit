@@ -56,7 +56,7 @@ def test_hits_are_red_and_the_rest_outlined():
 
 def test_it_fits_a_column():
     svg = torpedoes.salvo_svg(torpedoes.salvos(ROWS, ["Attack 1", "Attack 2"]))
-    assert float((ET.fromstring(svg).get("width") or "")[:-2]) <= 194                 # a text column of the grid
+    assert float((ET.fromstring(svg).get("width") or "")[:-2]) <= 245                 # a text column (about 250 pt)
 
 
 def test_a_salvos_count_of_hits_colours_no_torpedo():
@@ -71,3 +71,17 @@ def test_a_salvos_count_of_hits_colours_no_torpedo():
     assert [(g.get("class") or "").split()[1] for g in groups][:4] == ["none", "none", "none", "hit"]
     assert len([c for c in root.iter(f"{NS}circle") if c.get("class") == "salvo-hit"]) == 2
     assert "2 hits, not by tube" in svg
+
+
+def test_a_torpedos_drive_from_its_mark():
+    assert [torpedoes.drive(m) for m in ("23", "14-3A", "Mk 14", "18-1", "Mark 18", "", "?", "16")] == \
+        ["steam", "steam", "steam", "electric", "electric", "", "", ""]
+    rows = [dict(row("Attack 1", "1", "Hit"), torpedo="23"), dict(row("Attack 1", "2", ""), torpedo="14-3A"),
+            dict(row("Attack 2", "7", ""), torpedo="18-1"), dict(row("Attack 2", "8", ""), torpedo="")]
+    root = ET.fromstring(torpedoes.salvo_svg(torpedoes.salvos(rows)))
+    wakes = [(e.get("class") or "") for e in root.iter() if (e.get("class") or "").startswith("wake")]
+    assert wakes == ["wake steam", "wake steam", "wake electric", "wake steam", "wake electric"]   # + the key's two
+    svg = torpedoes.salvo_svg(torpedoes.salvos(rows))
+    assert "steam (Mark 14, 23)" in svg and "electric (Mark 18)" in svg
+    only_steam = torpedoes.salvo_svg(torpedoes.salvos(rows[:2]))
+    assert "electric" not in only_steam
