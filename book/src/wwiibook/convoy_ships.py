@@ -265,10 +265,14 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
 
     body, y = [], 0.0
     cites = {s["cite"]["ref"] for s in ships if s.get("cite")}
+    # a ship is grouped by her role's first word ("merchant; designated rescue ship" with the merchant ships), the
+    # rest of her role printed under her name
+    def kind(s):
+        return str(s.get("role")).split(";")[0].strip()
     groups = [("escort", "Escorts"), ("merchant", "Merchant ships")]
-    groups += [(r, str(r).capitalize()) for r in sorted({str(s.get("role")) for s in drawn} - {"escort", "merchant"})]
+    groups += [(r, r.capitalize()) for r in sorted({kind(s) for s in drawn} - {"escort", "merchant"})]
     for role, head in groups:
-        row = [s for s in drawn if str(s.get("role")) == role]
+        row = [s for s in drawn if kind(s) == role]
         if not row:
             continue
         y += 9
@@ -306,7 +310,7 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
                         body.append(_t(x, ly, ln, 5.8, INK))
                     cites |= set(f["refs"])
                 line_h = max(line_h, ly - y)
-            y += line_h + 10
+            y += line_h + 6
 
     # for scale: the first boat with a plate, and a 100-ft bar, both at the ships' scale
     y += 2
@@ -330,28 +334,37 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
     body.append(_t(sx + 50 * k, y - 5, "100 ft", 6.2, INK, anchor="middle"))
     body.append(_t(sx - 6, y, "every ship at one scale", 5.8, MUTED, anchor="end", family=SERIF, italic=True))
 
-    # ships with no plate: by name, not drawn
+    # ships with no plate: by name, not drawn, in the plates' columns (name, role and tonnage on one line, and a fate)
     if plain:
-        y += 14
+        # the heading shares the scale bar's line when no boat stands there for scale
+        y += 14 if boat else 0
         body.append(_t(0, y, "NOT DRAWN: NO PLATE IN THE LIBRARY FOR THESE SHIPS OR THEIR CLASS", 6.2, MUTED,
                        weight="bold"))
-        for s in plain:
-            f = fate.get(s["ship"], {})
-            cites |= set(f.get("refs", []))
-            what = ", ".join(v for v in (str(s.get("role") or ""), tonnage(s), f.get("words", "")) if v)
-            if f.get("refs"):
-                what += f" ({'; '.join(ref_words(r) for r in f['refs'])})"
-            y += 8.4
-            if f.get("mark"):
-                body.append(_mark(f["mark"], 3.0, y - 2.4, 2.6))
-            body.append(_t(10, y, s["ship"], 6.8, INK, weight="bold"))
-            ja = written(s)
-            if ja:
-                body.append(_t(84, y, ja, 6.4, INK, family=JA))
-            for n, ln in enumerate(_wrap(what, int((W - 150) / 2.75))):
-                if n:
-                    y += 7.2
-                body.append(_t(146, y, ln, 6.2, INK))
+        y += 1
+        for i in range(0, len(plain), cols):
+            row_h = 0.0
+            for j, s in enumerate(plain[i:i + cols]):
+                x = j * (cw + gap)
+                f = fate.get(s["ship"], {})
+                cites |= set(f.get("refs", []))
+                ly = y + 8.4
+                tx = x
+                if f.get("mark"):
+                    body.append(_mark(f["mark"], x + 3.0, ly - 2.4, 2.6))
+                    tx = x + 9
+                ja = written(s)
+                role = " · ".join(v for v in (str(s.get("role") or ""), tonnage(s)) if v)
+                # one text run, so the role follows the name however wide the face sets it
+                body.append(f'<text x="{tx:.1f}" y="{ly:.1f}" font-family="{DISPLAY}" font-size="6.8" fill="{INK}">'
+                            f'<tspan font-weight="bold">{escape(s["ship"])}</tspan>'
+                            + (f'<tspan font-family="{JA}" font-size="6.4"> {escape(ja)}</tspan>' if ja else "")
+                            + (f'<tspan font-size="6.2"> · {escape(role)}</tspan>' if role else "") + '</text>')
+                if f.get("words"):
+                    for ln in _wrap(f"{f['words']} ({'; '.join(ref_words(r) for r in f['refs'])})", int(cw / 2.75)):
+                        ly += 7.2
+                        body.append(_t(x, ly, ln, 6.2, INK))
+                row_h = max(row_h, ly - y)
+            y += row_h
     H = y + 6
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{H:.1f}pt" viewBox="0 0 {W:.1f} '
            f'{H:.1f}">{"".join(body)}</svg>')
