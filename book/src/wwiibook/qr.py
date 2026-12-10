@@ -41,31 +41,57 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     "DATE-TIME GROUP") and a printed rule beside the fields; the interpreter's line types the fields along the card's
     top edge, and the column numbers run along its bottom edge, all outside the quiet zone. `ratio` stretches the card
     to that width over height (a tabulating card is 2.27); the extra width goes to the fields' side, so the code keeps
-    its size. Studied against eleven other styles, read clean and in simulated phone
+    its size.
+
+    The card's shape is fixed by the code and by its type at its smallest; the type is then set as large as the left
+    side holds (up to half as large again: bold fields at about 8 pt on a 3 in interpreted card), so a larger type
+    never moves the code or enlarges the card. Studied against eleven other styles, read clean and in simulated phone
     photographs by two decoders."""
     q = segno.make(url, error="m")
     M = [[bool(v) for v in row] for row in q.matrix]
     N = len(M)
     side, quiet = N * m, 4 * m
-    bold, regular, step = 7.0, 6.2, 8.6
-    head_size = 4.3
-    lines: list[tuple[str, bool | str]] = []      # (text, True bold / False regular / "head")
+    # the type, at scale 1: the fields' bold first line and regular lines (Courier, 0.6 em a character), the printed
+    # headings and the caption (IBM Plex Sans Condensed, about 0.52 and 0.42 em a character, the headings spaced 0.5)
+    BOLD, REGULAR, HEAD, CAPTION = 7.0, 6.2, 4.6, 6.0
+    lines: list[tuple[str, bool | str | None]] = []   # (text, True bold / False regular / "head" / None a gap)
     for k, f in enumerate(fields):
         if k:
-            lines.append(("", False))
+            lines.append(("", None))
         if heads:
             lines.append((heads[k], "head"))
         lines += [(ln, k == 0) for ln in f.split("\n")]
-    widest = max([len(t) * (head_size * 0.62 if b == "head" else (bold if b is True else regular) * 0.6)
-                  for t, b in lines] + [40.0])   # Courier: 0.6 em a character; the condensed headings about 0.62
-    left = 16 + widest + 2
+
+    def size(kind):
+        return HEAD if kind == "head" else BOLD if kind is True else REGULAR
+
+    def advance(kind):              # from the line before's baseline to this one's
+        return 0.8 * REGULAR if kind is None else 1.3 * HEAD if kind == "head" else 1.2 * size(kind)
+
+    def width(t, kind):
+        return len(t) * (size(kind) * 0.52 + 0.5 if kind == "head" else size(kind) * 0.6)
+
+    widest = max([width(t, k) for t, k in lines if k is not None] + [40.0])
+    tall = sum(advance(k) for _, k in lines) + 0.4 * REGULAR      # the last line's descent
     top = 7.0 if heads else 0.0         # the interpreter's line
     bottom = 6.0 if heads else 0.0      # the column numbers
     H = side + 2 * quiet + 4 + top + bottom
+    # the card's shape is set as it was with the type at scale 1 (the left side as wide as the longest line, or the
+    # ratio's), and then the type is set as large as that left side holds, up to 1.5 times; where that is under 1.3
+    # times (a squarer card, its left side only as wide as its type), the left side widens for 1.3, the code at the
+    # card's printed width shrinking a little. The fields never reach the caption, nor the caption the column numbers.
+    x0, gap = 9.0, 3.0                  # the fields' left edge, clear of the cut corner; their gap before the quiet zone
+    left = 16 + widest + 2
     if ratio:
         left = max(left, ratio * H - side - 2 * quiet)
+    y_top, y_cap = top + 5.0, H - bottom - 6.0      # the fields' top; the caption's baseline
+    fit_h = (y_cap - y_top - 6.0) / (tall + 0.75 * CAPTION)
+    fit_w = (left - x0 - gap) / widest
+    scale = min(1.5, fit_h, max(fit_w, 1.3))
+    left = max(left, x0 + gap + scale * widest)
     W = left + side + 2 * quiet
     qx, qy = left + quiet, quiet + 2 + top
+    cap_size = min(CAPTION * scale, (left - x0 - gap) / (max(len(caption), 1) * 0.42))
     card = f"M12,0 H{W:.1f} V{H:.1f} H0 V12 Z"
     # a faint shadow under the card, down and to the right: three offset copies of its outline, each fainter, so it
     # stays vector and soft without a blur filter (which a PDF would rasterise); it lies outside the quiet zone. Each
@@ -79,24 +105,28 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     printed = mix("#9a4a32", 0.85, CARD)        # the stock's own printing: a red-brown
     faint = mix("#9a4a32", 0.42, CARD)
     if heads:
-        b.append(f'<text x="15" y="{top + 1.2:.1f}" font-family="{MONO}" font-size="4.4" fill="{CARD_INK}" '
-                 f'letter-spacing="0.25">{_esc("  ".join(f.replace(chr(10), " ") for f in fields))}</text>')
+        # the interpreter's line, above the code's quiet zone
+        typed = "  ".join(f.replace(chr(10), " ") for f in fields)
+        isize = min(5.4, (W - 20) / (max(len(typed), 1) * 0.64))
+        b.append(f'<text x="15" y="{top + 0.6:.1f}" font-family="{MONO}" font-size="{isize:.2f}" fill="{CARD_INK}" '
+                 f'letter-spacing="{isize * 0.04:.2f}">{_esc(typed)}</text>')
         b.append(f'<path d="M{left - 1:.1f},{qy:.1f} V{qy + side:.1f}" stroke="{printed}" stroke-width="0.35"/>')
         for col in range(int((W - 20) / 4.4)):
             if col == 0 or (col + 1) % 10 == 0:
-                b.append(f'<text x="{16 + col * 4.4:.1f}" y="{H - 2:.1f}" font-family="{MONO}" font-size="3.2" '
+                b.append(f'<text x="{16 + col * 4.4:.1f}" y="{H - 1.4:.1f}" font-family="{MONO}" font-size="4.2" '
                          f'text-anchor="middle" fill="{faint}">{col + 1}</text>')
-    for i, (t, kind) in enumerate(lines):
-        y = 22 + top + i * step
-        if not t:
+    y = y_top
+    for t, kind in lines:
+        y += advance(kind) * scale
+        if kind is None:
             continue
         if kind == "head":
-            b.append(f'<text x="16" y="{y - 1.2:.1f}" font-family="{COND}" font-size="{head_size}" letter-spacing="0.5" '
-                     f'fill="{printed}">{_esc(t)}</text>')
+            b.append(f'<text x="{x0:.1f}" y="{y:.1f}" font-family="{COND}" font-size="{HEAD * scale:.2f}" '
+                     f'letter-spacing="{0.5 * scale:.2f}" fill="{printed}">{_esc(t)}</text>')
         else:
-            b.append(f'<text x="16" y="{y:.1f}" font-family="{MONO}" font-size="{bold if kind else regular}" '
+            b.append(f'<text x="{x0:.1f}" y="{y:.1f}" font-family="{MONO}" font-size="{size(kind) * scale:.2f}" '
                      f'font-weight="{"bold" if kind else "normal"}" fill="{CARD_INK}">{_esc(t)}</text>')
-    b.append(f'<text x="16" y="{H - 9 - bottom:.1f}" font-family="{COND}" font-size="6" fill="{CTA_INK}" '
+    b.append(f'<text x="{x0:.1f}" y="{y_cap:.1f}" font-family="{COND}" font-size="{cap_size:.2f}" fill="{CTA_INK}" '
              f'font-style="italic">{_esc(caption)}</text>')
 
     def hole(x, y, w, h, rx=0.0):
