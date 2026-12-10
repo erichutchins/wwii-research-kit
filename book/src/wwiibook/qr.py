@@ -43,9 +43,10 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     to that width over height (a tabulating card is 2.27); the extra width goes to the fields' side, so the code keeps
     its size.
 
-    The card's shape is fixed by the code and by its type at its smallest; the type is then set as large as the left
-    side holds (up to 1.8 times, the headings and caption 1.45: the fields at about 9 pt on a 3 in interpreted card), so a larger type
-    never moves the code or enlarges the card. Studied against eleven other styles, read clean and in simulated phone
+    The card's shape is fixed by the code and by its type at its smallest; the fields are then set as large as the left
+    side holds (up to 2 times, the headings and caption 1.45; about 9 to 10 pt on a 3 in interpreted card), so on a
+    stretched card the larger type never moves the code or enlarges the card. A squarer card widens its left side for
+    1.6 times the type, its code at the same printed width about a tenth smaller (1.08 in at 2.2 in). Studied against eleven other styles, read clean and in simulated phone
     photographs by two decoders."""
     q = segno.make(url, error="m")
     M = [[bool(v) for v in row] for row in q.matrix]
@@ -54,7 +55,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     # the type, at scale 1: the fields' bold first line and regular lines (Courier, 0.6 em a character), the printed
     # headings and the caption (IBM Plex Sans Condensed, about 0.52 and 0.42 em a character, the headings spaced 0.5)
     BOLD, REGULAR, HEAD, CAPTION = 7.0, 6.2, 4.6, 6.0
-    FIELD_MAX, HEAD_MAX = 1.8, 1.45     # how far the fields, and the headings and caption, may grow
+    FIELD_MIN, FIELD_MAX, HEAD_MAX = 1.6, 2.0, 1.45     # how far the fields, and the headings and caption, may grow
     lines: list[tuple[str, bool | str | None]] = []   # (text, True bold / False regular / "head" / None a gap)
     for k, f in enumerate(fields):
         if k:
@@ -68,7 +69,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
 
     def advance(kind, s):           # from the line before's baseline to this one's, the fields' type at scale s
         h = min(s, HEAD_MAX)
-        return 0.6 * REGULAR * s if kind is None else 1.3 * HEAD * h if kind == "head" else 1.08 * size(kind) * s
+        return 0.5 * REGULAR * s if kind is None else 1.25 * HEAD * h if kind == "head" else 1.0 * size(kind) * s
 
     def width(t, kind):
         return len(t) * (size(kind) * 0.52 + 0.5 if kind == "head" else size(kind) * 0.6)
@@ -81,10 +82,9 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     bottom = 6.0 if heads else 0.0      # the column numbers
     H = side + 2 * quiet + 4 + top + bottom
     # the card's shape is set as it was with the type at scale 1 (the left side as wide as the longest line, or the
-    # ratio's), and then the fields are set as large as that left side holds, up to 1.8 times (the headings and caption
-    # up to 1.45), the lines close, as a typed card's are; where that is under 1.3
-    # times (a squarer card, its left side only as wide as its type), the left side widens for 1.3, the code at the
-    # card's printed width shrinking a little. The fields never reach the caption, nor the caption the column numbers.
+    # ratio's), and then the fields are set as large as that left side holds, up to 2 times (the headings and caption
+    # up to 1.45), the lines close, as a typed card's are; where that is under 1.6 times (a squarer card, its
+    # left side only as wide as its type), the left side widens for 1.6, the code at the card's printed width shrinking. The fields never reach the caption, nor the caption the column numbers.
     x0, gap = 9.0, 3.0                  # the fields' left edge, clear of the cut corner; their gap before the quiet zone
     left = 16 + widest + 2
     if ratio:
@@ -96,7 +96,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
         lo, hi = (mid, hi) if tall(mid) <= y_cap - y_top - 5.0 else (lo, mid)
     fit_h = lo
     fit_w = (left - x0 - gap) / widest
-    scale = min(FIELD_MAX, fit_h, max(fit_w, 1.3))
+    scale = min(FIELD_MAX, fit_h, max(fit_w, FIELD_MIN))
     left = max(left, x0 + gap + scale * widest)
     W = left + side + 2 * quiet
     qx, qy = left + quiet, quiet + 2 + top
