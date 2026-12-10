@@ -31,7 +31,7 @@
   // 1 in square; it scans at that size (checked on the rendered page). `heads`, one for each field ("VESSEL",
   // "DATE-TIME GROUP"), gives it printed headings and column numbers along the bottom
   // edge; `ratio` stretches it to that width over height (a tabulating card is 2.27), the
-  // code keeping its size, so give a stretched card more width (1.85 at 3 in puts the code at about 1.26 in).
+  // code keeping its size, so give a stretched card more width (1.85 at 3 in puts the code at about 1.27 in).
   let punch-card(url, fields: (), heads: (), ratio: none, caption: "Scan to see it move", width: 2.2in) = {
     let key = "punch:" + url + ":" + fields.join("|") + ":" + heads.join("|") + ":" + repr(ratio) + ":" + caption
     _request("qr", key, (url: url, style: "punch", fields: fields, heads: heads, ratio: ratio, caption: caption))
