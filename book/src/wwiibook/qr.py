@@ -37,14 +37,14 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     split at "\n" ("U.S.S. BANG\n(SS-385)"); the first field in bold. The left side is as wide as the longest line,
     so no type reaches the quiet zone.
 
-    `heads`, one for each field, makes it an interpreted card: each field gets a small printed heading ("VESSEL",
-    "DATE-TIME GROUP") and a printed rule beside the fields; the interpreter's line types the fields along the card's
-    top edge, and the column numbers run along its bottom edge, all outside the quiet zone. `ratio` stretches the card
-    to that width over height (a tabulating card is 2.27); the extra width goes to the fields' side, so the code keeps
-    its size.
+    `heads`, one for each field, gives the card printed headings: each field gets a small printed heading ("VESSEL",
+    "DATE-TIME GROUP"), a printed rule runs beside the fields, and the column numbers run along its bottom edge, outside
+    the quiet zone. (No interpreter's line along the top: it would only repeat the fields, and the code is as tall as
+    the card's height allows.) `ratio` stretches the card to that width over height (a tabulating card is 2.27); the
+    extra width goes to the fields' side, so the code keeps its size.
 
     The card's shape is fixed by the code and by its type at its smallest; the fields are then set as large as the left
-    side holds (up to 2 times, the headings and caption 1.45; about 9 to 10 pt on a 3 in interpreted card), so on a
+    side holds (up to 2 times, the headings and caption 1.45; about 9 to 10 pt on a 3 in card with headings), so on a
     stretched card the larger type never moves the code or enlarges the card. A squarer card widens its left side for
     1.6 times the type, its code at the same printed width about a tenth smaller (1.08 in at 2.2 in). Studied against eleven other styles, read clean and in simulated phone
     photographs by two decoders."""
@@ -78,9 +78,8 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
 
     def tall(s):                    # the fields, the last line's descent, and the caption below them
         return sum(advance(k, s) for _, k in lines) + 0.3 * REGULAR * s + 0.75 * CAPTION * min(s, HEAD_MAX)
-    top = 7.0 if heads else 0.0         # the interpreter's line
     bottom = 6.0 if heads else 0.0      # the column numbers
-    H = side + 2 * quiet + 4 + top + bottom
+    H = side + 2 * quiet + 4 + bottom
     # the card's shape is set as it was with the type at scale 1 (the left side as wide as the longest line, or the
     # ratio's), and then the fields are set as large as that left side holds, up to 2 times (the headings and caption
     # up to 1.45), the lines close, as a typed card's are; where that is under 1.6 times (a squarer card, its
@@ -89,7 +88,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     left = 16 + widest + 2
     if ratio:
         left = max(left, ratio * H - side - 2 * quiet)
-    y_top, y_cap = top + 5.0, H - bottom - 6.0      # the fields' top; the caption's baseline
+    y_top, y_cap = 5.0, H - bottom - 6.0      # the fields' top; the caption's baseline
     lo, hi = 0.5, FIELD_MAX
     for _ in range(30):
         mid = (lo + hi) / 2
@@ -99,7 +98,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     scale = min(FIELD_MAX, fit_h, max(fit_w, FIELD_MIN))
     left = max(left, x0 + gap + scale * widest)
     W = left + side + 2 * quiet
-    qx, qy = left + quiet, quiet + 2 + top
+    qx, qy = left + quiet, quiet + 2
     hscale = min(scale, HEAD_MAX)
     cap_size = min(CAPTION * hscale, (left - x0 - gap) / (max(len(caption), 1) * 0.42))
     card = f"M12,0 H{W:.1f} V{H:.1f} H0 V12 Z"
@@ -115,11 +114,6 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     printed = mix("#9a4a32", 0.85, CARD)        # the stock's own printing: a red-brown
     faint = mix("#9a4a32", 0.42, CARD)
     if heads:
-        # the interpreter's line, above the code's quiet zone
-        typed = "  ".join(f.replace(chr(10), " ") for f in fields)
-        isize = min(5.4, (W - 20) / (max(len(typed), 1) * 0.64))
-        b.append(f'<text x="15" y="{top + 0.6:.1f}" font-family="{MONO}" font-size="{isize:.2f}" fill="{CARD_INK}" '
-                 f'letter-spacing="{isize * 0.04:.2f}">{_esc(typed)}</text>')
         b.append(f'<path d="M{left - 1:.1f},{qy:.1f} V{qy + side:.1f}" stroke="{printed}" stroke-width="0.35"/>')
         for col in range(int((W - 20) / 4.4)):
             if col == 0 or (col + 1) % 10 == 0:

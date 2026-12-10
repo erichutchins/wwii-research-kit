@@ -37,14 +37,14 @@ def test_punch_card(tmp_path):
     assert 1.3 < W / H < 1.7                           # the squarer card
 
 
-def test_interpreted_card(tmp_path):
+def test_card_with_headings(tmp_path):
     fields = ("USS BANG\nSS-385", "TAKA-909\nE OF FORMOSA", "182315Z\nSEP 44")
     heads = ("VESSEL", "CONVOY · AREA", "DATE-TIME GROUP")
     plain = ET.fromstring(qr.punch(URL, tmp_path / "plain.svg", fields).read_text())
     p = qr.punch(URL, tmp_path / "card.svg", fields, heads=heads, ratio=1.85)
     root = ET.fromstring(p.read_text())
     texts = [t.text for t in root.findall(f"{NS}text")]
-    assert texts[0] == "USS BANG SS-385  TAKA-909 E OF FORMOSA  182315Z SEP 44"     # the interpreter's line
+    assert texts[0] == "1"                     # the column numbers first; no interpreter's line repeating the fields
     assert all(h in texts for h in heads)
     # stretched to the ratio asked (the shadow's 3 x 3.5 aside), the code's holes the same size as the plain card's
     W, H = (float(root.get(k, "").removesuffix("pt")) for k in ("width", "height"))
