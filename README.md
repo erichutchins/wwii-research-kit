@@ -113,7 +113,7 @@ records (National Archives microfilm). The transcriptions are a separate reposit
 
 | | |
 |---|---|
-| <!--n:boats-->34<!--/n--> submarines | USS BANG (SS-385) for all six war patrols; the others for one to four patrols each, from 1942 to 1945 |
+| <!--n:boats-->35<!--/n--> submarines | USS BANG (SS-385) for all six war patrols; the others for one to four patrols each, from 1942 to 1945 |
 | <!--n:ships-->26<!--/n--> surface ships | four at length from their war diaries, the rest for one day |
 | <!--n:army_units-->33<!--/n--> Army units | mostly anti-aircraft artillery, station by station |
 | <!--n:battalions-->2<!--/n--> naval construction battalions | from their muster rolls |
