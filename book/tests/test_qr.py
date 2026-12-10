@@ -11,7 +11,8 @@ NS = "{http://www.w3.org/2000/svg}"
 
 
 def test_punch_card(tmp_path):
-    p = qr.punch(URL, tmp_path / "card.svg", ("U.S.S. BANG\n(SS-385)", "CONVOY\nTAKA-909", "182315Z\nSEP 44"))
+    p = qr.punch(URL, tmp_path / "card.svg", ("U.S.S. BANG\n(SS-385)", "CONVOY\nTAKA-909", "182315Z\nSEP 44"),
+                 ratio=None)
     root = ET.fromstring(p.read_text())
     M = segno.make(URL, error="m").matrix
     N = len(M)
@@ -40,7 +41,7 @@ def test_punch_card(tmp_path):
 def test_card_with_headings(tmp_path):
     fields = ("USS BANG\nSS-385", "TAKA-909\nE OF FORMOSA", "182315Z\nSEP 44")
     heads = ("VESSEL", "CONVOY · AREA", "DATE-TIME GROUP")
-    plain = ET.fromstring(qr.punch(URL, tmp_path / "plain.svg", fields).read_text())
+    plain = ET.fromstring(qr.punch(URL, tmp_path / "plain.svg", fields, ratio=None).read_text())
     p = qr.punch(URL, tmp_path / "card.svg", fields, heads=heads, ratio=1.85)
     root = ET.fromstring(p.read_text())
     texts = [t.text for t in root.findall(f"{NS}text")]

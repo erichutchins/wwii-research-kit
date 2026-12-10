@@ -27,12 +27,12 @@
 #let make-punch-card(get, load) = {
   // The QR code as a punched card (1940s tabulating stock) that still scans: its typed fields down the left (a ship,
   // a convoy, a date-time group; a field's lines split at "\n"), the code's modules punched through as holes, the
-  // finder squares die-cut windows. Links only to the kit's public pages. About 2.2 in wide puts the code at about
-  // 1 in square; it scans at that size (checked on the rendered page). `heads`, one for each field ("VESSEL",
-  // "DATE-TIME GROUP"), gives it printed headings and column numbers along the bottom
-  // edge; `ratio` stretches it to that width over height (a tabulating card is 2.27), the
-  // code keeping its size, so give a stretched card more width (1.85 at 3 in puts the code at about 1.27 in).
-  let punch-card(url, fields: (), heads: (), ratio: none, caption: "Scan to see it move", width: 2.2in) = {
+  // finder squares die-cut windows. Links only to the kit's public pages. `heads`, one for each field ("VESSEL",
+  // "DATE-TIME GROUP"), prints a heading over each field and column numbers along the bottom edge, and centres the
+  // code in the card's height. By default the card is 3 in wide at 1.85 to 1 (a tabulating card is 2.27), which puts
+  // the code at about 1.27 in square and the fields at about 9 to 10 pt; it scans at that size (checked on the
+  // rendered page). `ratio: none` gives the squarer card, as wide as its fields need (at 2.2 in, a code of about 1.1 in).
+  let punch-card(url, fields: (), heads: (), ratio: 1.85, caption: "Scan to see it move", width: 3in) = {
     let key = "punch:" + url + ":" + fields.join("|") + ":" + heads.join("|") + ":" + repr(ratio) + ":" + caption
     _request("qr", key, (url: url, style: "punch", fields: fields, heads: heads, ratio: ratio, caption: caption))
     let a = get(key)
