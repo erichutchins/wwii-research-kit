@@ -31,7 +31,8 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     """The QR code as a punched card: buff stock with its corner cut, the code's modules punched through as an IBM
     card's holes turned to lie along the card's long way, so the dark backing shows through, each with the card's
     cut edge. The three finder squares are die-cut windows (one square ring and one square, each a single hole), since
-    a scanner needs them unbroken. Four modules of plain card round the code are its quiet zone.
+    a scanner needs them unbroken. Four modules of plain card round the code are its quiet zone; on a card with headings,
+    three to the right and below, the code centred in the card's height.
 
     `fields`: the typed fields down the card's left side, each a ship, a convoy, a date-time group; a field's lines
     split at "\n" ("U.S.S. BANG\n(SS-385)"); the first field in bold. The left side is as wide as the longest line,
@@ -79,7 +80,11 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     def tall(s):                    # the fields, the last line's descent, and the caption below them
         return sum(advance(k, s) for _, k in lines) + 0.3 * REGULAR * s + 0.75 * CAPTION * min(s, HEAD_MAX)
     bottom = 6.0 if heads else 0.0      # the column numbers
-    H = side + 2 * quiet + 4 + bottom
+    # a card with headings: three modules' quiet zone to the right and below (the code nearer the size the card's
+    # height allows), the column numbers below that, and the code centred in the height, as much card above it
+    near = 3 * m if heads else quiet
+    margin = near + bottom if heads else quiet + 2
+    H = side + 2 * margin if heads else side + 2 * quiet + 4
     # the card's shape is set as it was with the type at scale 1 (the left side as wide as the longest line, or the
     # ratio's), and then the fields are set as large as that left side holds, up to 2 times (the headings and caption
     # up to 1.45), the lines close, as a typed card's are; where that is under 1.6 times (a squarer card, its
@@ -87,7 +92,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     x0, gap = 9.0, 3.0                  # the fields' left edge, clear of the cut corner; their gap before the quiet zone
     left = 16 + widest + 2
     if ratio:
-        left = max(left, ratio * H - side - 2 * quiet)
+        left = max(left, ratio * H - side - quiet - near)
     y_top, y_cap = 5.0, H - bottom - 6.0      # the fields' top; the caption's baseline
     lo, hi = 0.5, FIELD_MAX
     for _ in range(30):
@@ -97,8 +102,8 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     fit_w = (left - x0 - gap) / widest
     scale = min(FIELD_MAX, fit_h, max(fit_w, FIELD_MIN))
     left = max(left, x0 + gap + scale * widest)
-    W = left + side + 2 * quiet
-    qx, qy = left + quiet, quiet + 2
+    W = left + side + quiet + near
+    qx, qy = left + quiet, margin
     hscale = min(scale, HEAD_MAX)
     cap_size = min(CAPTION * hscale, (left - x0 - gap) / (max(len(caption), 1) * 0.42))
     card = f"M12,0 H{W:.1f} V{H:.1f} H0 V12 Z"
