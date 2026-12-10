@@ -60,7 +60,7 @@ nine miles from where BANG reckoned her own, a gap of the size two navigators' d
 escorts' records and her depth through the four and a half hours of depth charges that followed.]
 
 #(wwii.punch-card)("https://erichutchins.github.io/wwii-research-kit/engagement.html?e=taka-909-1944-09-19",
-  fields: ("U.S.S. BANG\n(SS-385)", "CONVOY\nTAKA-909", "182315Z\nSEP 44"))
+  fields: ("U.S.S. BANG\n(SS-385)", "TAKA-909", "182315Z\nSEP 44"), heads: ("VESSEL", "CONVOY", "DATE-TIME GROUP"))
 
 #section-sources(titles: ("74802831": "USS Bang, August 1944 - September 1944"))
 ]
