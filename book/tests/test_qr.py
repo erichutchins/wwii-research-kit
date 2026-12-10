@@ -30,7 +30,8 @@ def test_punch_card(tmp_path):
     assert [t.text for t in texts[:2]] == ["U.S.S. BANG", "(SS-385)"]
     # no typed line reaches the quiet zone: the code's first hole is at least four modules right of the widest line
     code_x = min(float(e.get("x")) for e in holes)
-    widest = max(16 + len(t.text) * float(t.get("font-size")) * 0.6 for t in texts if t.get("font-family", "").startswith("Courier"))
+    widest = max(float(t.get("x", "0")) + len(t.text or "") * float(t.get("font-size", "0")) * 0.6
+                 for t in texts if t.get("font-family", "").startswith("Courier"))
     assert code_x - widest >= 4 * 2.6
     W, H = (float(re.match(r"[\d.]+", root.get(k)).group()) for k in ("width", "height"))
     assert 1.3 < W / H < 1.7                           # the squarer card
@@ -51,3 +52,12 @@ def test_interpreted_card(tmp_path):
     hole = [e for e in root.findall(f"{NS}rect") if e.get("fill") == qr.HOLE][-1]
     hole0 = [e for e in plain.findall(f"{NS}rect") if e.get("fill") == qr.HOLE][-1]
     assert hole.get("width") == hole0.get("width") and hole.get("height") == hole0.get("height")
+    # the type as large as the stretched card's left side holds, the code where the ratio alone puts it: the fields at
+    # least 1.4 times their smallest, and the last line clear of the caption
+    els = root.findall(f"{NS}text")
+    bold = [e for e in els if e.get("font-weight") == "bold"]
+    assert float(bold[0].get("font-size", "0")) >= 1.4 * 7.0
+    caption = els[-1]
+    assert caption.text == "Scan to see it move"
+    last = [e for e in els if e.text == "SEP 44"][0]
+    assert float(caption.get("y", "0")) - float(last.get("y", "0")) >= float(caption.get("font-size", "0"))
