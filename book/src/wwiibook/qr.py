@@ -27,7 +27,7 @@ def _esc(s: str) -> str:
 
 
 def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Scan to see it move",
-          m: float = 2.6, heads: tuple[str, ...] = (), ratio: float | None = None) -> Path:
+          m: float = 2.6, heads: tuple[str, ...] = (), ratio: float | None = 1.85) -> Path:
     """The QR code as a punched card: buff stock with its corner cut, the code's modules punched through as an IBM
     card's holes turned to lie along the card's long way, so the dark backing shows through, each with the card's
     cut edge. The three finder squares are die-cut windows (one square ring and one square, each a single hole), since
@@ -41,8 +41,9 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     `heads`, one for each field, gives the card printed headings: each field gets a small printed heading ("VESSEL",
     "DATE-TIME GROUP"), a printed rule runs beside the fields, and the column numbers run along its bottom edge, outside
     the quiet zone. (No interpreter's line along the top: it would only repeat the fields, and the code is as tall as
-    the card's height allows.) `ratio` stretches the card to that width over height (a tabulating card is 2.27); the
-    extra width goes to the fields' side, so the code keeps its size.
+    the card's height allows.) `ratio` stretches the card to that width over height (1.85 by default; a tabulating
+    card is 2.27); the extra width goes to the fields' side, so the code keeps its size. `ratio=None` gives the
+    squarer card, as wide as its fields need.
 
     The card's shape is fixed by the code and by its type at its smallest; the fields are then set as large as the left
     side holds (up to 2 times, the headings and caption 1.45; about 9 to 10 pt on a 3 in card with headings), so on a
