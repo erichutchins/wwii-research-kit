@@ -44,7 +44,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     its size.
 
     The card's shape is fixed by the code and by its type at its smallest; the type is then set as large as the left
-    side holds (up to half as large again: bold fields at about 8 pt on a 3 in interpreted card), so a larger type
+    side holds (up to 1.8 times, the headings and caption 1.45: the fields at about 9 pt on a 3 in interpreted card), so a larger type
     never moves the code or enlarges the card. Studied against eleven other styles, read clean and in simulated phone
     photographs by two decoders."""
     q = segno.make(url, error="m")
@@ -54,6 +54,7 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     # the type, at scale 1: the fields' bold first line and regular lines (Courier, 0.6 em a character), the printed
     # headings and the caption (IBM Plex Sans Condensed, about 0.52 and 0.42 em a character, the headings spaced 0.5)
     BOLD, REGULAR, HEAD, CAPTION = 7.0, 6.2, 4.6, 6.0
+    FIELD_MAX, HEAD_MAX = 1.8, 1.45     # how far the fields, and the headings and caption, may grow
     lines: list[tuple[str, bool | str | None]] = []   # (text, True bold / False regular / "head" / None a gap)
     for k, f in enumerate(fields):
         if k:
@@ -65,19 +66,23 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     def size(kind):
         return HEAD if kind == "head" else BOLD if kind is True else REGULAR
 
-    def advance(kind):              # from the line before's baseline to this one's
-        return 0.8 * REGULAR if kind is None else 1.3 * HEAD if kind == "head" else 1.2 * size(kind)
+    def advance(kind, s):           # from the line before's baseline to this one's, the fields' type at scale s
+        h = min(s, HEAD_MAX)
+        return 0.6 * REGULAR * s if kind is None else 1.3 * HEAD * h if kind == "head" else 1.08 * size(kind) * s
 
     def width(t, kind):
         return len(t) * (size(kind) * 0.52 + 0.5 if kind == "head" else size(kind) * 0.6)
 
     widest = max([width(t, k) for t, k in lines if k is not None] + [40.0])
-    tall = sum(advance(k) for _, k in lines) + 0.4 * REGULAR      # the last line's descent
+
+    def tall(s):                    # the fields, the last line's descent, and the caption below them
+        return sum(advance(k, s) for _, k in lines) + 0.3 * REGULAR * s + 0.75 * CAPTION * min(s, HEAD_MAX)
     top = 7.0 if heads else 0.0         # the interpreter's line
     bottom = 6.0 if heads else 0.0      # the column numbers
     H = side + 2 * quiet + 4 + top + bottom
     # the card's shape is set as it was with the type at scale 1 (the left side as wide as the longest line, or the
-    # ratio's), and then the type is set as large as that left side holds, up to 1.5 times; where that is under 1.3
+    # ratio's), and then the fields are set as large as that left side holds, up to 1.8 times (the headings and caption
+    # up to 1.45), the lines close, as a typed card's are; where that is under 1.3
     # times (a squarer card, its left side only as wide as its type), the left side widens for 1.3, the code at the
     # card's printed width shrinking a little. The fields never reach the caption, nor the caption the column numbers.
     x0, gap = 9.0, 3.0                  # the fields' left edge, clear of the cut corner; their gap before the quiet zone
@@ -85,13 +90,18 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
     if ratio:
         left = max(left, ratio * H - side - 2 * quiet)
     y_top, y_cap = top + 5.0, H - bottom - 6.0      # the fields' top; the caption's baseline
-    fit_h = (y_cap - y_top - 6.0) / (tall + 0.75 * CAPTION)
+    lo, hi = 0.5, FIELD_MAX
+    for _ in range(30):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if tall(mid) <= y_cap - y_top - 5.0 else (lo, mid)
+    fit_h = lo
     fit_w = (left - x0 - gap) / widest
-    scale = min(1.5, fit_h, max(fit_w, 1.3))
+    scale = min(FIELD_MAX, fit_h, max(fit_w, 1.3))
     left = max(left, x0 + gap + scale * widest)
     W = left + side + 2 * quiet
     qx, qy = left + quiet, quiet + 2 + top
-    cap_size = min(CAPTION * scale, (left - x0 - gap) / (max(len(caption), 1) * 0.42))
+    hscale = min(scale, HEAD_MAX)
+    cap_size = min(CAPTION * hscale, (left - x0 - gap) / (max(len(caption), 1) * 0.42))
     card = f"M12,0 H{W:.1f} V{H:.1f} H0 V12 Z"
     # a faint shadow under the card, down and to the right: three offset copies of its outline, each fainter, so it
     # stays vector and soft without a blur filter (which a PDF would rasterise); it lies outside the quiet zone. Each
@@ -117,12 +127,12 @@ def punch(url: str, dest: Path, fields: tuple[str, ...] = (), caption: str = "Sc
                          f'text-anchor="middle" fill="{faint}">{col + 1}</text>')
     y = y_top
     for t, kind in lines:
-        y += advance(kind) * scale
+        y += advance(kind, scale)
         if kind is None:
             continue
         if kind == "head":
-            b.append(f'<text x="{x0:.1f}" y="{y:.1f}" font-family="{COND}" font-size="{HEAD * scale:.2f}" '
-                     f'letter-spacing="{0.5 * scale:.2f}" fill="{printed}">{_esc(t)}</text>')
+            b.append(f'<text x="{x0:.1f}" y="{y:.1f}" font-family="{COND}" font-size="{HEAD * hscale:.2f}" '
+                     f'letter-spacing="{0.5 * hscale:.2f}" fill="{printed}">{_esc(t)}</text>')
         else:
             b.append(f'<text x="{x0:.1f}" y="{y:.1f}" font-family="{MONO}" font-size="{size(kind) * scale:.2f}" '
                      f'font-weight="{"bold" if kind else "normal"}" fill="{CARD_INK}">{_esc(t)}</text>')
