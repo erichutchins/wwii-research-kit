@@ -23,6 +23,12 @@ sources:
   scan50_zoom: 14                    # IGN SCAN 50 1950 tiles: about 6 m a pixel here, the sheets' own detail
   copernicus: GLO-30
   geofabrik: europe/france/basse-normandie
+  wartime_check:                     # every road read again on the wartime sheets (reconstruct.attest)
+    period_map: gsgs4249             # France 1:100,000, revised 1942 (atlas/sheets/gsgs4249.yml)
+    sheets: ["6E", "6F"]
+    road_tol_m: 60                   # a 1:100,000 road symbol is some 50 m wide on the ground
+    offsets: {"6E": [-10, -110], "6F": [-40, -140]}   # metres E, N: measured over this ground (the box, 0.03° wider):
+    #   uv run python -m wwiibook.atlas.gsgs offset gsgs4249 6F europe/france/basse-normandie -1.85 49.155 -1.25 49.405
 panorama:
   width_in: 9.6
 oblique:

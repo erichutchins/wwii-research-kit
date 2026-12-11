@@ -4,6 +4,7 @@
 [![Pages build](https://github.com/erichutchins/wwii-research-kit/actions/workflows/pages.yml/badge.svg)](https://github.com/erichutchins/wwii-research-kit/actions/workflows/pages.yml)
 [![Made with Claude](https://img.shields.io/badge/made%20with-Claude-D97757)](https://claude.com/claude-code)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Records DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24837327.svg)](https://doi.org/10.5281/zenodo.24837327)
 [![Records: CC BY 4.0](https://img.shields.io/badge/records-CC%20BY%204.0-lightgrey)](https://github.com/erichutchins/wwii-unit-records/blob/main/LICENSE)
 
 **Where was a ship or a unit of the Second World War, day by day? What did the other side write down about the same
@@ -14,14 +15,15 @@ Three names, three things: the **WWII research kit** (this repository: the tools
 [**WWII unit records**](https://github.com/erichutchins/wwii-unit-records) (the transcriptions, as data), and
 [***Charting WWII History***](https://erichutchins.github.io/wwii-research-kit/), the site that puts the two together.
 
-[![Convoy TAMA-17, 29–30 April 1944: three US submarines' reported positions and attacks, the Japanese record of the two ships sunk, and the radio-intelligence estimates, on one map and one clock](.github/readme/tama-17.png)](https://erichutchins.github.io/wwii-research-kit/engagement.html?e=tama-17-1944-04-29)
+[![Convoy TAMA-17, 29–30 April 1944: three US submarines' reported positions and attacks, the Japanese record of the two ships sunk, and the radio-intelligence estimates, on one map and one clock](.github/readme/tama-17.png)](https://erichutchins.github.io/wwii-research-kit/site/engagement.html?e=tama-17-1944-04-29)
 
 *Convoy TAMA-17 west of Luzon, 29–30 April 1944: three submarines' war patrol reports, the Japanese record of the
 two ships sunk, and US radio intelligence's estimates, on one map and one GMT clock. Each mark opens its page.*
 
 **[Open *Charting WWII History*](https://erichutchins.github.io/wwii-research-kit/)** ·
-[About, method and limits](https://erichutchins.github.io/wwii-research-kit/about.html) ·
-[Researching a relative](https://erichutchins.github.io/wwii-research-kit/relatives.html) ·
+[The records, catalogued](https://erichutchins.github.io/wwii-research-kit/site/catalogue/) ·
+[About, method and limits](https://erichutchins.github.io/wwii-research-kit/site/about.html) ·
+[Researching a relative](https://erichutchins.github.io/wwii-research-kit/site/relatives.html) ·
 [The data](https://github.com/erichutchins/wwii-unit-records) ·
 [The guides](guides/README.md)
 
@@ -62,9 +64,10 @@ The bibliography, with every source's holder, terms and citation form, is
 Some of the records could not be placed on a map until their notation was understood. These are the parts of the kit
 most likely to help someone else, and each says plainly what is established, what is probable and what is still open.
 
-- **The Imperial Navy's kana position codes** (「メキ三ツ」). No code table has been found. The keys for October 1944
-  and April 1945 are rebuilt letter by letter from positions known some other way: an air group's own track charts, a
-  conversion printed in the official war history, an order of May 1942.
+- **The Imperial Navy's kana position codes** (「メキ三ツ」). No code table has been found. The letters are one
+  sequence of 45 kana, printed on both edges of the Navy's position chart as Itō Hidemi's study of the Navy's codes (2018) redraws it, and one
+  placement of it fits October 1944 and April 1945, tested on positions known some other way: an air group's own track
+  charts, conversions printed in the official war history.
   [JAPANESE-GRID](guides/JAPANESE-GRID.md), `tools/jgrid.py`.
 - **The German Army's reference points in Italy** ("XXIII 68" is Caira, north of Cassino). Tenth Army's reports give
   places as a block and a point number on a secret overlay map. Three editions of that map are on the microfilm, and
@@ -81,13 +84,13 @@ most likely to help someone else, and each says plainly what is established, wha
   stretches, and the unit symbols read as drawn. [SITUATION-MAPS](guides/SITUATION-MAPS.md).
 
 The site's explainers show the same things worked through on real entries:
-[time zones](https://erichutchins.github.io/wwii-research-kit/zones.html),
-[the US Army's map grids](https://erichutchins.github.io/wwii-research-kit/grids.html),
-[the Japanese grid](https://erichutchins.github.io/wwii-research-kit/jgrid.html),
-[the German grids](https://erichutchins.github.io/wwii-research-kit/german.html),
-[torpedo fire control](https://erichutchins.github.io/wwii-research-kit/torpedo.html),
-[the Torpedo Data Computer](https://erichutchins.github.io/wwii-research-kit/tdc.html) and
-[depth charges](https://erichutchins.github.io/wwii-research-kit/depthcharge.html).
+[time zones](https://erichutchins.github.io/wwii-research-kit/site/zones.html),
+[the US Army's map grids](https://erichutchins.github.io/wwii-research-kit/site/grids.html),
+[the Japanese grid](https://erichutchins.github.io/wwii-research-kit/site/jgrid.html),
+[the German grids](https://erichutchins.github.io/wwii-research-kit/site/german.html),
+[torpedo fire control](https://erichutchins.github.io/wwii-research-kit/site/torpedo.html),
+[the Torpedo Data Computer](https://erichutchins.github.io/wwii-research-kit/site/tdc.html) and
+[depth charges](https://erichutchins.github.io/wwii-research-kit/site/depthcharge.html).
 
 ## Made with Claude
 
@@ -111,11 +114,11 @@ records (National Archives microfilm). The transcriptions are a separate reposit
 
 | | |
 |---|---|
-| <!--n:boats-->27<!--/n--> submarines | USS BANG (SS-385) for all six war patrols; the others for one or two patrols each |
+| <!--n:boats-->37<!--/n--> submarines | USS BANG (SS-385) for all six war patrols; the others for one to four patrols each, from 1942 to 1945 |
 | <!--n:ships-->26<!--/n--> surface ships | four at length from their war diaries, the rest for one day |
 | <!--n:army_units-->33<!--/n--> Army units | mostly anti-aircraft artillery, station by station |
 | <!--n:battalions-->2<!--/n--> naval construction battalions | from their muster rolls |
-| <!--n:convoys-->16<!--/n--> Japanese convoys, <!--n:other_ships-->1<!--/n--> Japanese escort followed through her own diaries, <!--n:engagements-->29<!--/n--> engagements | the other side's own record is entered for <!--n:engagements_other_side-->25<!--/n--> of the engagements; each page says which |
+| <!--n:convoys-->16<!--/n--> Japanese convoys, <!--n:other_ships-->1<!--/n--> Japanese escort followed through her own diaries, <!--n:engagements-->30<!--/n--> engagements | the other side's own record is entered for <!--n:engagements_other_side-->25<!--/n--> of the engagements; each page says which |
 | The front in Europe | the daily situation maps from 6 June 1944 |
 
 The selection is not a sample of the war. It began with one submarine and grew along one family's research: the
@@ -142,7 +145,7 @@ by `tools/readme_counts.py`, and the build check fails if they drift.
 | `site/` | The pages: static HTML and D3, no build step |
 | `guides/` | How each archive works and how its records are read; start at [guides/README.md](guides/README.md) |
 | `tools/` | Python: find and download records, crop scans for reading, check transcriptions, build the pages' data ([tools/README.md](tools/README.md)) |
-| `reference/` | The Japanese kana grid keys, the German grids' keys, the convoy lanes and the glossary |
+| `reference/` | The Japanese kana grid's key, the German grids' keys, the convoy lanes and the glossary |
 | `records/` | The data: the wwii-unit-records repository, a submodule, with its own [README](records/README.md) |
 | `CLAUDE.md`, `.claude/` | The rules and step-by-step workflows an AI agent follows here |
 
@@ -171,7 +174,7 @@ python3 tools/grid_ref.py lambert2 J-762365         # an Army grid reference -> 
 ```
 
 To work on your own ship or unit, point the tools at your own records folder with `WWII_RECORDS=/path/to/records`.
-[Researching a relative](https://erichutchins.github.io/wwii-research-kit/relatives.html) says where to start.
+[Researching a relative](https://erichutchins.github.io/wwii-research-kit/site/relatives.html) says where to start.
 
 ## Corrections and contributions
 

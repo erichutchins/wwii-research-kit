@@ -49,13 +49,16 @@ class Sheet:
     (France; `period_map: scan50`, the default) or the Allies' wartime GSGS sheets (`period_map: gsgs4225`, with
     `sheets:`), placed by their own grid (gsgs.py)."""
 
-    def __init__(self, ex: Extent):
+    def __init__(self, ex: Extent, src: dict | None = None):
+        # src: the extent's `sources`, or its `wartime_check` (a second sheet the roads are read against)
+        src = ex.sources if src is None else src
         w, s, e, n = ex.bbox_lonlat
         self.box = (w - 0.03, s - 0.03, e + 0.03, n + 0.03)
         self.battle = int(ex.date[:4])
-        self.kind = str(ex.sources.get("period_map", "scan50"))
+        self.kind = str(src.get("period_map", "scan50"))
+        road_ink, overprint_km = "red", 0.0
         if self.kind == "scan50":
-            self.z = int(ex.sources.get("scan50_zoom", 14))
+            self.z = int(src.get("scan50_zoom", 14))
             rgb, (self.tx0, self.ty0, _) = sources.scan50(self.box, self.z)
             lat_mid = (self.box[1] + self.box[3]) / 2
             self.mpp = 156543.03392 * math.cos(math.radians(lat_mid)) / 2 ** self.z
@@ -66,27 +69,33 @@ class Sheet:
             from . import gsgs
             self.mpp = 6.0
             rgb, (gw, gs_, ge, gn, GW, GH), self.placing, hulls = gsgs.mosaic(
-                self.kind, [str(x) for x in ex.sources["sheets"]], self.box, self.mpp)
+                self.kind, [str(x) for x in src["sheets"]], self.box, self.mpp, offsets=src.get("offsets"))
             self.grid = (gw, gs_, ge, gn, GW, GH)
             meta = gsgs.series(self.kind)
+            road_ink, overprint_km = str(meta.get("roads", "red")), float(meta.get("overprint_grid_km", 0))
             self.sheets = [(hull, f"{meta['series']} sheet {num} ({name})", int(year))
                            for hull, num, name, year in hulls]
         self.rgb = rgb
         a = rgb.astype(np.int16)
         r, g, b = a[..., 0], a[..., 1], a[..., 2]
         lum = a.mean(-1)
-        self.red = (r > 140) & (r - g > 60) & (r - b > 60)
+        # the road ink: red, or the series' own colour (GSGS 4249's magenta); `red` names the road ink in the code
+        from .gsgs import ROAD_INKS
+        self.red = ROAD_INKS[road_ink](r, g, b)
+        if overprint_km:
+            # a grid printed in the roads' colour (GSGS 4249's 1947 UTM lines, every 10 km) is taken out first
+            self.red &= ~_grid_lines(self.red, overprint_km * 1000 / self.mpp)
         # the sheets print roads one of two ways: red (the old type 1922 sheets: solid main roads, dashed lesser
         # ones) or black, cased with a white fill (the later editions, and some pre-war ones); the extent says which
-        self.style = str(ex.sources.get("scan50_roads", "red"))
-        self.ink = self.style
+        self.style = str(src.get("scan50_roads", "red"))
+        self.ink = self.style if road_ink == "red" else road_ink
         self.road = self.red if self.style == "red" else (lum < 130) & (a.max(-1) - a.min(-1) < 50)
         self.dark = (lum < 95) & (a.max(-1) - a.min(-1) < 45)
         dist, near = ndimage.distance_transform_edt(~self.road, return_indices=True)
         self.road_dist = (dist * self.mpp).astype(np.float32)
         # how near a modern way must run to the sheet's line: the sheet's survey and our placing of it
-        self.road_tol = float(ex.sources.get("road_tol_m", ROAD_TOL))
-        self.rail_tol = float(ex.sources.get("rail_tol_m", RAIL_TOL))
+        self.road_tol = float(src.get("road_tol_m", ROAD_TOL))
+        self.rail_tol = float(src.get("rail_tol_m", RAIL_TOL))
         self.dark_dist = ndimage.distance_transform_edt(~self.dark) * self.mpp
         smooth = ndimage.gaussian_filter(self.road.astype(np.float32), 1.5)
         gx, gy = ndimage.sobel(smooth, axis=1), ndimage.sobel(smooth, axis=0)
@@ -225,7 +234,7 @@ def _classes(sh: Sheet, gap: float, highway: str) -> dict:
     if sh.style == "red" and sh.kind == "scan50":
         dashed = gap > DASHED
         return {"period_class": "red-dashed" if dashed else "red-solid", "road_class": "lesser" if dashed else "main"}
-    return {"period_class": sh.style, "road_class": "main" if ROAD_RANK.get(highway, 9) <= 2 else "lesser"}
+    return {"period_class": sh.ink, "road_class": "main" if ROAD_RANK.get(highway, 9) <= 2 else "lesser"}
 
 
 def roads(sh: Sheet, ways: list[dict]) -> list[dict]:
@@ -381,10 +390,83 @@ def roads(sh: Sheet, ways: list[dict]) -> list[dict]:
             "source_date": str(year) if year else "", "geometry_source": f"traced:{sh.ref(name)}",
             "osm_highway": "", "name": "", "ref": "", "validity": _validity("road", year, sh.battle), "confidence": "medium",
             "connector": False, "bridged_m": 0,
-            "note": ("Traced from the sheet's red ink where no OSM road runs beside it: a road since realigned or "
+            "note": (f"Traced from the sheet's {sh.ink} ink where no OSM road runs beside it: a road since realigned or "
                      "gone, or a misreading. Its line is the sheet's, good to about 25 m; check on the sheet. An end "
                      f"within {TRACE_SNAP:.0f} m of a kept road is carried to it.")}))
     return _join(kept, kx)
+
+
+def _grid_lines(ink: np.ndarray, spacing_px: float) -> np.ndarray:
+    """Long straight lines of the ink, about `spacing_px` apart each way (a grid printed in the roads' colour), as a
+    mask seven pixels wide: found as gsgs.py finds a sheet's grid, a line that runs most of the way across."""
+    from .gsgs import _lines
+    H, W = ink.shape
+    out = np.zeros_like(ink)
+    for axis in (0, 1):
+        for off, slope in _lines(ink, axis, spacing_px):
+            u = np.arange(H if axis == 0 else W)
+            v = np.round(off + slope * u).astype(int)
+            ok = (v >= 0) & (v < (W if axis == 0 else H))
+            if axis == 0:
+                out[u[ok], v[ok]] = True
+            else:
+                out[v[ok], u[ok]] = True
+    return ndimage.binary_dilation(out, iterations=3)
+
+
+WARTIME_SHOWN, WARTIME_PARTLY = 0.6, 0.25
+
+
+def attest(ck: Sheet, kept: list[dict]) -> list[dict]:
+    """Each road read against a second, wartime sheet (the extent's `wartime_check`): the share of its length, inside
+    that sheet, with the sheet's road ink within its tolerance and running its way (`wartime_share`), and so shown,
+    partly shown or not seen on it (`wartime`). A road the period sheet and the wartime sheet both show is `high`
+    confidence. The road's own geometry and period source are unchanged."""
+    import shapely
+    cover = shapely.union_all([poly for poly, _, _ in ck.sheets])
+    for f in kept:
+        p = f["properties"]
+        lon, lat, _ = _resample(f["geometry"]["coordinates"], STEP)
+        inside = shapely.contains_xy(cover, lon, lat)
+        if inside.sum() < 2:
+            p.update({"wartime": "outside", "wartime_share": None, "wartime_sheet": ""})
+            continue
+        lon, lat = lon[inside], lat[inside]
+        dist = ck.sample(ck.road_dist, lon, lat)
+        c, r = ck.px(lon, lat)
+        way_dir = np.arctan2(np.gradient(r), np.gradient(c))
+        diff = np.abs(((way_dir - ck.sample(ck.road_dir, lon, lat, fill=0.0)) + np.pi / 2) % np.pi - np.pi / 2)
+        share = float(((dist <= ck.road_tol) & (diff <= math.radians(ROAD_ANGLE))).mean())
+        name, year = ck.sheet_at(float(np.median(lon)), float(np.median(lat)))
+        seen = "shown" if share >= WARTIME_SHOWN else "partly" if share >= WARTIME_PARTLY else "not seen"
+        p.update({"wartime": seen, "wartime_share": round(share, 2), "wartime_sheet": ck.words(name, year)})
+        if seen == "shown" and not p.get("connector"):
+            p["confidence"] = "high"
+        p["note"] = (p.get("note", "") + f" On the wartime {ck.ref(name) or 'sheet'}: {ck.ink} road ink within "
+                     f"{ck.road_tol:.0f} m and {ROAD_ANGLE:.0f} degrees along {share:.0%} of it inside the sheet "
+                     f"({seen}).").strip()
+    return kept
+
+
+def wartime_roads(ck: Sheet, ways: list[dict], kept: list[dict]) -> list[dict]:
+    """The roads the wartime sheet shows and the period network doesn't: today's ways that the wartime sheet's road
+    ink follows (the same test as `roads`, on that sheet), and its ink no modern way explains, traced; less whatever
+    runs within LINK_TOL of a road already kept along half its length or more. Kept as their own layer
+    (`wartime_roads.geojson`), for the views to draw or not."""
+    found = roads(ck, ways)
+    kx = 111320 * math.cos(math.radians((ck.box[1] + ck.box[3]) / 2))
+    if not kept:
+        return found
+    near = MultiLineString([[(x * kx, y * 110570) for x, y in f["geometry"]["coordinates"]] for f in kept]).buffer(LINK_TOL)
+    out = []
+    for f in found:
+        line = LineString([(x * kx, y * 110570) for x, y in f["geometry"]["coordinates"]])
+        if f["properties"].get("isolated") or not line.length:
+            continue
+        if line.intersection(near).length / line.length < 0.5:
+            f["properties"]["wartime"] = "only"
+            out.append(f)
+    return out
 
 
 def _join(kept: list[dict], kx: float) -> list[dict]:
@@ -782,6 +864,12 @@ def build(ex: Extent) -> dict:
     sh = Sheet(ex)
     o = sources.osm(ex.sources["geofabrik"], sh.box)
     r = roads(sh, o["roads"])
+    ck_src = ex.sources.get("wartime_check")
+    ck = Sheet(ex, ck_src) if ck_src else None
+    wr: list[dict] = []
+    if ck:
+        r = attest(ck, r)
+        wr = wartime_roads(ck, o["roads"], [f for f in r if not f["properties"].get("isolated")])
     rl = rails(sh, o["rails"])
     wt = water(o["water"])
     pl = places(o["places"])
@@ -793,7 +881,7 @@ def build(ex: Extent) -> dict:
     folder = ex.infrastructure
     folder.mkdir(parents=True, exist_ok=True)
     layers = {"roads": r, "rails": rl, "water": wt, "places": pl, "hills": pk, "woods": wd, "churches": ch, "junctions": jn,
-              "crossings": cr}
+              "crossings": cr, **({"wartime_roads": wr} if ck else {})}
     for name, feats in layers.items():
         (folder / f"{name}.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats},
                                                            ensure_ascii=False, separators=(",", ":")))
@@ -819,5 +907,16 @@ def build(ex: Extent) -> dict:
                   "isolated": sum(1 for f in r if f["properties"].get("isolated"))},
         "rails_on_sheet": {k: sum(1 for f in rl if f["properties"]["on_sheet"] == k) for k in ("shown", "partly", "not seen")},
     }
+    if ck:
+        def km(fs):
+            kx = 111320 * math.cos(math.radians((sh.box[1] + sh.box[3]) / 2))
+            return round(sum(LineString([(x * kx, y * 110570) for x, y in f["geometry"]["coordinates"]]).length
+                             for f in fs) / 1000, 1)
+        manifest["wartime_check"] = {
+            "kind": ck.kind, "road_ink": ck.ink, "road_m": ck.road_tol,
+            "sheets": [{"sheet": ck.ref(n), "edition": y} for _, n, y in ck.sheets], "placing": ck.placing,
+            "roads_km": {k: km([f for f in r if f["properties"].get("wartime") == k])
+                         for k in ("shown", "partly", "not seen", "outside")},
+            "wartime_only": {"roads": len(wr), "km": km(wr)}}
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=1))
     return manifest

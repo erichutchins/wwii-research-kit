@@ -8,8 +8,8 @@
 # Institute of Heraldry's own pages and Wikimedia refused the machine the check ran on: its text is read where
 # Heraldry of the World reproduces it. A patch not yet checked is drawn, and listed in the figure's notes, until it is.
 # `worn_from`, `worn_to`: where the formation wore a different design before or after the one drawn, the days the
-# drawn one was worn (src/wwiibook/chain.py draws the FM 21-30 symbol outside them). The rendering of each file
-# against its description is a separate check, not made here.
+# drawn one was worn (src/wwiibook/chain.py draws the FM 21-30 symbol outside them). Every rendering has been looked
+# at against the design its period describes, and the 1943 plate where it shows one: none is a post-war design.
 
 79th-division:
   name: "79th Infantry Division"
@@ -53,8 +53,9 @@ third-army:
   aspect: 1.025
   source: "https://commons.wikimedia.org/wiki/File:3rd_Army.svg"
   licence: "Public domain"
-  period: "the 1943 plate shows the A within an O on a disc, the design drawn; its approval date not yet checked"
+  period: "the white A within a red circle on a blue disc, originally approved for Third Army on 20 December 1922, and only redesignated since, in 1960 and 2006 (the Institute of Heraldry's text as Heraldry of the World gives it); the 1943 plate shows it"
   checked:
+    - "https://www.heraldry-wiki.com/wiki/3rd_US_Army"
     - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 seventh-army:
   name: "Seventh US Army"
@@ -103,8 +104,9 @@ iii-corps:
   aspect: 1.136
   source: "https://commons.wikimedia.org/wiki/File:3_Corps_Shoulder_Sleeve_Insignia.svg"
   licence: "Public domain"
-  period: "the 1943 plate shows the triangle with its point inward, the design drawn; its approval date not yet checked"
+  period: "the blue three-pointed caltrop with a white triangle at its centre, approved by the AEF's Adjutant General on 3 December 1918 and by the War Department on 17 June 1922, with no change recorded since (the Institute of Heraldry's text as Heraldry of the World gives it); the 1943 plate shows it"
   checked:
+    - "https://www.heraldry-wiki.com/wiki/III_Corps,_US_Army"
     - "https://archive.org/details/MilitaryAndNavalRecognitionBook4thEd1943/page/n72"
 v-corps:
   name: "V Corps"
@@ -190,7 +192,7 @@ etousa:
   aspect: 0.718
   source: "https://commons.wikimedia.org/wiki/File:ETOUSA_shoulder_sleeve_insignia.svg"
   licence: "Public domain"
-  period: "not yet checked: the theater's patch was made in more than one pattern, and which this rendering is, and its years, was not readable"
+  period: "not yet checked: the theater's patch was made in more than one pattern, and which this rendering is (an oval, a dark blue field with red flames between yellow lightning strokes and gold broken chains, an olive drab border), and its years, was not readable"
 sos-natousa:
   name: "North African Theater of Operations, US Army"
   file: "NATOUSA_shoulder_sleeve_insignia.png"

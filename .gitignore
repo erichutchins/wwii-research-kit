@@ -7,3 +7,6 @@ sources
 __pycache__/
 *.pyc
 .DS_Store
+
+# The catalogue's pages (tools/build_catalogue.py): generated at deploy, never committed
+site/catalogue/

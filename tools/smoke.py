@@ -63,7 +63,18 @@ def kit_views(root=KIT):
     out += subject_views(rec / "subjects.json", "site/subject.html")
     out += [f"site/dives.html?patrol={p['patrol']}" for p in load(rec / "boats/ss-385-bang/dives.json")["patrols"]]
     out += EXPLAINER_VIEWS
+    out += catalogue_views(site / "catalogue")
     return out
+
+
+def catalogue_views(folder):
+    """The catalogue (tools/build_catalogue.py, git-ignored: the CI builds it before the smoke test; by hand, build it first
+    or it is left out): its index pages and collections, and one subject of each kind and one engagement"""
+    if not (folder / "index.html").exists():
+        return []
+    fixed = ["index", "years", "kinds", "archives", "other-side", "fronts", "silhouettes",
+             "roads-oss967", "front-1944-06-06", "front-1944-12-20", "ss-385-bang", "62ca-c", "20ncb", "hi-67", "bb-55-north-carolina", "comsubpac", "engagement-tama-17-1944-04-29"]
+    return [f"site/catalogue/{n}.html" for n in fixed if (folder / f"{n}.html").exists()]
 
 
 def theatre_views(page):

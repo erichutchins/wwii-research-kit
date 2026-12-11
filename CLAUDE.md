@@ -39,7 +39,7 @@ For film of a place and date, follow the skill `find-film` (rules in `records/fi
   a few claim 3.10 or 3.11 for something they use (`tomllib` in `lint.py` and `typecheck.py`), ruff targets 3.11
   because uv runs the newest Python, and ty checks each tool at its own header's floor, so a header that claims older
   than the code needs fails. `tools/records.py` finds the records and the cache.
-- `reference/jgrid/`: the Japanese kana grid keys and anchors (hand-edited; `guides/JAPANESE-GRID.md`).
+- `reference/jgrid/`: the Japanese kana grid's key (one sequence of 45 kana) and its anchors (hand-edited; `guides/JAPANESE-GRID.md`).
 - `reference/lanes/lanes.yml`: the convoy lanes' ports and (assumed) waypoints, which a convoy's `route:` runs through.
 - `reference/glossary.yml`: the terms the pages explain on hover, each citing its source, and the records' notations as
   `patterns` (a regular expression, read alike by JavaScript and Python, and the explainer page opened at the value:
@@ -131,6 +131,7 @@ tools/check_builds.sh                         # every build: 0 problems, generat
 uv run tools/test_tools.py                    # the tools' computation against hand-worked cases
 uv run tools/smoke.py [--quick] [--only engagement]  # every page in a browser (2-3 min; --quick under 1; --install first)
 uv run tools/build_engagement.py              # engagements and convoys -> their JSON; `check` in CI; 0 problems
+uv run tools/build_catalogue.py               # the plain catalogue -> site/catalogue/ (git-ignored; the deploy builds it)
 prek run --all-files [--hook-stage pre-push]  # the hooks by hand
 ```
 
@@ -174,7 +175,8 @@ rules below are the ones a change most often breaks.
   data-nav></nav>` followed by `<script src="nav.js"></script>`, which `site/nav.js` fills as the page is parsed (so
   nothing shifts) and marks the current page on (the query too: `theatre.html?t=pacific`). The bar is the guide's
   navigation section and nothing else: *Engagements* (`engagements.html`, the index of every one: the way in), the four
-  theatres, *Subjects*, *Reading the records* (the explainers), *Researching a relative*, *About and method*; its links
+  theatres, *Subjects*, *The records* (the plain catalogue, `catalogue/`), *Reading the records* (the explainers),
+  *Researching a relative*, *About and method*; its links
   live in `nav.js` alone. Under it, every
   page has the breadcrumb, `<nav class="crumb" id="crumb" aria-label="Where this is in the kit">`, one markup (`chapter.css`'s `.crumb .trail`, written by `Chapter.trail(parts)` or, where it is
   constant, in the page's HTML): *Pacific / the operation / the engagement*, *Subjects / BANG / Patrol 1*, *Reading the
