@@ -33,8 +33,9 @@ Read `guides/JAPANESE-RECORDS.md` and, for position codes, `guides/JAPANESE-GRID
    translation beside it, date, time and zone (Tokyo time, zone I, unless the record says
    otherwise), position as given, `source` (`jacar:<code>`) and `page`.
 4. **Positions in code.** Aircraft and some escort reports give 4-character kana codes (メキ三ツ):
-   `python3 tools/jgrid.py decode <code> --key <key>`. If the key isn't known yet, the code is an
-   anchor candidate: see `reference/jgrid/` and the guide.
+   `python3 tools/jgrid.py decode <code> [--near LAT,LON]` (the large block, a fifth kana へ or ヤ, or the
+   search's area picks the 15° repeat). A code beside a position known another way is an anchor: see
+   `reference/jgrid/` and the guide.
 5. **Pair them.** the patrol's `claims.yml` (attack, record, relation, note), then
    `uv run tools/check_crossrefs.py`: minutes and miles apart for each pair.
 6. **FRUPAC.** `python3 tools/frupac.py find "\b<Name>\b"` and `date <YYYY-MM-DD> 1` list the

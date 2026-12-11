@@ -94,7 +94,36 @@ class Grids(unittest.TestCase):
     named place, a bearing or a plot. The decoders must keep agreeing with them."""
 
     def test_the_kana_grid_puts_every_anchor_in_its_square(self):
-        self.assertEqual(quietly(jgrid.check, jgrid.load_keys()), 0, "an anchor is more than 10 nm outside its square")
+        self.assertEqual(quietly(jgrid.check, jgrid.load_key()), 0,
+                         "a firm or second-hand anchor is more than 10 nm outside its square")
+
+    def test_the_kana_grid_encodes_a_position(self):
+        # Itō p. 21: 22-17N 129-55E is ヘテソ22 on the ship chart; the aircraft letters are 22 places back
+        key = jgrid.load_key()
+        lat, lon = jgrid.deg("22-17N"), jgrid.deg("129-55E")
+        self.assertEqual(jgrid.encode(lat, lon, key), "メリ")
+        self.assertEqual(jgrid.encode(lat, lon, key, "ship"), "テソ")
+        self.assertEqual(jgrid.encode(27.5, 129.8, key), "メキ")   # O1, 21 Apr 1945
+
+    def test_the_kana_grid_ship_code_decodes_ozawas_waypoints(self):
+        # Itō p. 73: four of Ozawa's waypoints, Leyte 1944, with the war history's positions; 55 is the square's
+        # centre and 00 its north-west corner
+        key = jgrid.load_key()
+        for code, lat, lon in [("ヘチタ55", 24.5, 134 + 50 / 60), ("ヘレカ19", 23 + 10 / 60, 132.75),
+                               ("ヘテソ22", 22 + 17 / 60, 129 + 55 / 60), ("ヘカニ00", 19.0, 126 + 40 / 60)]:
+            (s, n, w, e), = jgrid.squares(code, key, "ship")
+            self.assertTrue(s - 1e-9 <= lat <= n + 1e-9 and w - 1e-9 <= lon <= e + 1e-9, code)
+
+    def test_the_kana_grid_ship_code_is_the_aircraft_code_moved_22_places(self):
+        # the ship chart (Itō fig. 1.6) letters the same squares as the aircraft key, 22 kana further along
+        key = jgrid.load_key()
+        seq = key["sequence"]
+        for code in ("メキ", "ヤキ", "ヘウ", "ホタ"):
+            for s, n, w, e in jgrid.squares(code, key):
+                ship = "ヘ" + "".join(seq[(seq.index(k) + 22) % 45] for k in code)
+                (s2, _n2, w2, _e2), = jgrid.squares(ship, key, "ship", near=((s + n) / 2, (w + e) / 2))
+                self.assertAlmostEqual(s, s2)
+                self.assertAlmostEqual(w, w2)
 
     def test_the_naval_grid_decodes_every_anchor_as_recorded(self):
         self.assertEqual(quietly(naval_grid.check, naval_grid.load_blocks()), 0,

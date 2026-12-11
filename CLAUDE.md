@@ -39,7 +39,7 @@ For film of a place and date, follow the skill `find-film` (rules in `records/fi
   a few claim 3.10 or 3.11 for something they use (`tomllib` in `lint.py` and `typecheck.py`), ruff targets 3.11
   because uv runs the newest Python, and ty checks each tool at its own header's floor, so a header that claims older
   than the code needs fails. `tools/records.py` finds the records and the cache.
-- `reference/jgrid/`: the Japanese kana grid keys and anchors (hand-edited; `guides/JAPANESE-GRID.md`).
+- `reference/jgrid/`: the Japanese kana grid's key (one sequence of 45 kana) and its anchors (hand-edited; `guides/JAPANESE-GRID.md`).
 - `reference/lanes/lanes.yml`: the convoy lanes' ports and (assumed) waypoints, which a convoy's `route:` runs through.
 - `reference/glossary.yml`: the terms the pages explain on hover, each citing its source, and the records' notations as
   `patterns` (a regular expression, read alike by JavaScript and Python, and the explainer page opened at the value:
