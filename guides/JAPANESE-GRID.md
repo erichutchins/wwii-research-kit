@@ -214,6 +214,24 @@ its second line to 「メム三ス」, which decodes two rows south of メツ, a
 miscopy. The first stage's first search aircraft reports 「サヌ一ア」 at 0905 (p37), a force read as transports
 (輸送船), which decodes to 24°20′-24°40′N 130°00′-130°20′E.
 
+Later April reports test the key against the US carriers' own positions (status *approximate*: the pairing of a
+report with a group is inferred, and the group's position interpolated between its war diary's fixes):
+
+- 7 April, Recon 11's second stage (C13120384700 pp. 38-39). メヘ一ア at 0814 (O11) holds TG 58.4, Yorktown's 0800
+  fix (26-45.2N 129-41.0E; rg38-140001274/p13) lying inside メヘ; the First Mobile Base Air Force's orders copy it as
+  メハ一ア (C13120266800 p36), which the key puts at 28°20′N, so the order's ハ is the clerk's slip. メヘ一タ at 0845 on
+  6 April (O12) holds TG 58.1's Hornet (rg38-140006155/p04) on the column's edge. Three reports between 0900 and 0925
+  (O14-O16: コム三ス, コホ一サ, スレ一タ) decode 50-150 nm south-west of all three task groups (column コ is 128°40′E;
+  rows ム 25°00′, ホ 26°00′, レ 24°40′N): another force, or misplaced fixes; they place nothing yet.
+- 20 April, Recon 11's search order (C13120384900 p03) gives a search line's base point as アシ〇コ (O19). Measured on
+  the sortie's own track chart (p09, fitted to eight landmarks), it lies 1 nm from the square, 30°20′N 131°40′E: the
+  farthest north of the anchors.
+- 29 April, the Yatabe Air Group's fighter-bomber unit (C13120001900 p02) quotes two groups, スニ四テ and ユヘ四テ (O20,
+  O21). Task Group 58.3 (Essex, Bunker Hill; rg38-140006935/p10, rg38-633434642/p31) and Task Group 58.4 (Yorktown;
+  rg38-140001274/p62) lie 1 and 8 nm from those squares at 0850, the first to the south as ニ is to ヘ.
+- 11 May (C13120002100 p01): the search is centred on スフ一カ (O22). Essex's and Shangri-La's 0800 positions, read so far
+  only from the catalogue's OCR, fall inside スフ.
+
 Recon 703's night scouts (G4M, [C13120385000](https://www.jacar.archives.go.jp/das/image/C13120385000)) coded their
 **own positions** on the dawn search for 7 April, on 130°, 171° and 186° lines of 250 nm from Kanoya (table on the
 track chart, p17; tip time changed to 0200, p10). The chart has courses, distances and times for each leg but no
@@ -276,5 +294,8 @@ graticule, so the positions are dead-reckoned:
    Samar would show whether the code or the chart box is wrong.
 4. US positions for the 901st's contacts: TF 38's track for the nights of 11/12 and 16/17 Oct would show whether the
    chart or the crews were right about コヌ四エ and レス四セ.
-5. The sortie pages not read yet (pp. 9, 16-20) may have more signals; 14 Oct (ヘリ4セ) and 27 Oct (ツシ二ケへ) aren't
+5. The 7 April reports O14-O16, 50-150 nm south-west of Task Force 58: the escort carriers' and other forces'
+   positions that morning would show what they saw. O22 needs Essex's and Shangri-La's 11 May positions read on the
+   scans.
+6. The sortie pages not read yet (pp. 9, 16-20) may have more signals; 14 Oct (ヘリ4セ) and 27 Oct (ツシ二ケへ) aren't
    identified.
