@@ -1,0 +1,40 @@
+# The Imperial Japanese Navy's kana position grid: one sequence of 45 kana, laid along both axes. Hand-edited.
+# tools/jgrid.py and site/jgrid.js read this file; guides/JAPANESE-GRID.md explains it, and the anchors
+# (anchors.csv) test it.
+
+# The coordinate kana of the 兵要地点図 (the Navy's position chart), as both edges of the chart used at Leyte
+# print them (Itō fig. 1.6, redrawn from 戦史叢書 vol. 56, 付図第二). 45 letters at 20′ each: 15°.
+sequence: トリナクコスユメサマセミヨアケワタルヒンカシヲソライロハエテキツヘニホフネムレヌモヤノウチ
+source: ito-2018/p21
+square_minutes: 20
+period_degrees: 15     # the sequence starts again every 15°, on both axes
+
+# Where the sequence sits. Columns advance eastward and rows southward, one letter a 20′ square; each origin is
+# the edge of the square lettered with the sequence's first kana (ト), and repeats every 15°.
+grids:
+  aircraft:
+    name: The aircraft code (two kana, a digit and a kana, sometimes a fifth kana)
+    column_origin: 127-20E   # west edge of column ト; also 112-20E and 142-20E
+    row_origin: 7-20N        # south edge of row ト; also 22-20N and 37-20N
+    seen: 1944-10-10 to 1945-04-29
+    basis: >-
+      Fitted to two letters drawn in 戦史叢書 vol. 56 fig. 34 (column ヤ 126-00E, row ツ 12-00N) and tested on every
+      other anchor in anchors.csv: the Formosa and Philippine searches of October 1944 and the Kyushu-Okinawa
+      searches of April 1945 fit the same placement.
+  ship:
+    name: The ship code (第5地点表示法, a large block, two kana and two digits)
+    column_origin: 120-00E   # also 105-00E and 135-00E
+    row_origin: 14-40N       # also 29-40N
+    seen: October 1944
+    basis: >-
+      The chart used at Leyte (Itō fig. 1.6) and Ozawa's four waypoints decoded from it (Itō pp. 72-73). Every
+      letter here is 22 places further along the sequence than the aircraft code's letter for the same square.
+    source: ito-2018/p73
+
+# Large blocks (大ブロック, 10° of latitude by 15° of longitude), named by one kana: the first character of the
+# ship code, and the fifth character the 901st Air Group's signals add to the aircraft code. Only the two the
+# chart used at Leyte shows are known.
+blocks:
+  ヘ: {south: 15, north: 25, west: 120, east: 135}
+  ヤ: {south: 5, north: 15, west: 120, east: 135}
+blocks_source: ito-2018/p21

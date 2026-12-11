@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>Position codes: the Japanese Navy's kana grid</title>
-<meta name="description" content="The Imperial Japanese Navy's kana position grid, its keys rebuilt from positions known another way, with a decoder.">
+<meta name="description" content="The Imperial Japanese Navy's kana position grid, one sequence of 45 kana along both edges of the chart, tested on positions known another way, with a decoder.">
 <link rel="stylesheet" href="viz.css">
 <link rel="stylesheet" href="chapter.css">
 <style>
@@ -18,10 +18,14 @@
   .sl { fill: var(--c); font-weight: 700; text-anchor: middle; cursor: default;
         paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; }
   .cl { fill: var(--c); fill-opacity: 0.8; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
-  .base { fill: var(--surface); stroke: var(--ink); }
-  .base-label { fill: var(--ink-2); pointer-events: none; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; }
+  .grid line { stroke: var(--c); stroke-opacity: 0.35; }
+  .edge text { fill: var(--c); font-weight: 700; text-anchor: middle; dominant-baseline: central;
+               paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; pointer-events: none; }
+  .block { fill: none; stroke: var(--ink-2); stroke-dasharray: 8 4; }
+  .block-label { fill: var(--ink-2); font-weight: 700; paint-order: stroke; stroke: var(--surface); stroke-linejoin: round; pointer-events: none; }
   .anchor { fill: var(--c); stroke: var(--surface); cursor: pointer; }
   .anchor.open { fill: var(--surface); stroke: var(--c); }
+  .anchor.conflict { stroke-dasharray: 2 1.5; }
   .anchor:hover { stroke: var(--ink); }
   .flight { fill: var(--surface); stroke: var(--ink); cursor: default; }
   .miss { stroke: var(--ink); stroke-opacity: 0.55; stroke-dasharray: 4 3; pointer-events: none; }
@@ -43,17 +47,11 @@
                     background: var(--page); color: var(--ink); margin-left: 6px; }
   .decoder .try { font: inherit; font-size: 15.5px; background: none; border: 1px solid var(--rule); border-radius: 3px;
                   color: var(--ink-2); padding: 3px 8px; cursor: pointer; margin-left: 4px; }
-  .keytab { margin: 14px 0 18px; }
-  .keytab h3 { font-size: 17px; margin: 0 0 6px; }
-  .letters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 3px; margin: 4px 0; }
-  .letters > .muted { width: 150px; font-size: 14.5px; align-self: center; }
-  .lt { display: inline-flex; flex-direction: column; align-items: center; min-width: 46px; padding: 3px 4px;
-        border: 1.5px solid var(--c); border-radius: 3px; background: var(--surface); }
-  .lt b { font-size: 20.5px; color: var(--c); }
-  .lt small { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .lt.probable { border-style: dashed; }
-  .lt.tentative { border-style: dotted; }
-  .gap { color: var(--ink-3); width: 10px; text-align: center; align-self: center; }
+  .seq { display: flex; flex-wrap: wrap; gap: 3px; margin: 8px 0 4px; }
+  .lt { display: inline-flex; flex-direction: column; align-items: center; min-width: 54px; padding: 3px 4px;
+        border: 1.5px solid var(--series-track); border-radius: 3px; background: var(--surface); }
+  .lt b { font-size: 20.5px; color: var(--series-track); }
+  .lt small { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; line-height: 1.25; }
 </style>
 </head>
 <body class="viz-root">
@@ -66,8 +64,9 @@
       <h1>Position codes: the Japanese Navy's kana grid</h1>
       <p class="lede">Japanese search planes reported an enemy's position as four characters:
         「<span class="mono">メキ四テ</span>」, 「<span class="mono">ヤソ3ス</span>」. The two kana name a 20′ square of
-        ocean, but the letters are scrambled and change with the base the search flew from. The code tables
-        don't survive, so each key is being rebuilt letter by letter from reports whose position is known some other way.</p>
+        ocean. The Navy's chart lettered both its edges with one sequence of 45 kana, 15° of squares, which starts again
+        every 15°. The code tables don't survive; the sequence comes from a redrawing of the chart used at Leyte, and
+        its placement from reports whose position is known some other way.</p>
     </div>
   </header>
 
@@ -78,26 +77,26 @@
       <span style="color:var(--series-track);font-weight:700">ホ</span> is the column: 123°40′–124°00′E.
       <span style="color:var(--series-attack);font-weight:700">ク</span> is the row: 21°20′–21°40′N.
       <span style="color:var(--series-air)">三テ</span> places the point inside that square; how is not yet worked out.
-      <span class="muted">へ</span> names the base point, here 鵝鑾鼻 (Garanbi), Formosa's south cape. Read with it, the code
-      means a square about 20 nautical miles a side, some 170 nm east of the cape.</p>
+      <span class="muted">へ</span> names the large block, 15°–25°N and 120°–135°E, which says which repeat of the
+      sequence is meant. The code means a square about 20 nautical miles a side, some 170 nm east of Formosa's south cape.</p>
   </div>
-  <p>The squares sit on whole degrees, three columns and three rows to a degree, like a chessboard laid on the chart.
-    The letters along each edge aren't in any alphabetical order, so neighbouring columns can be ホ, ネ, ヘ. A key is the
-    set of letters for one base point. The 901st's flights from Formosa signed their codes with へ and its flights from
-    Manila with ヤ, and the same square has different letters in the two. The searches from Kanoya in April 1945,
-    the ones that hunted TF 58 off Okinawa, add no suffix and use a third key.</p>
+  <p>The squares sit on 20′ lines, three columns and three rows to a degree, like a chessboard laid on the chart. The
+    letters run in one fixed order that is not the alphabet's: columns eastward, rows southward. After 45 letters, 15°,
+    the order starts again, so ホク names a square in each 15° repeat, and the large block (へ, ヤ) or the search's own
+    area tells which. The same placement fits the Formosa and Philippine searches of October 1944 and the searches
+    from Kanoya in April 1945 that hunted TF 58 off Okinawa.</p>
 
-  <div class="filters"><div class="seg" id="key-seg" role="group" aria-label="Key"></div></div>
+  <div class="filters"><div class="seg" id="area-seg" role="group" aria-label="Area"></div></div>
   <div class="card map-card">
     <div class="legend">
-      <span><svg width="26" height="14"><rect x="1" y="1" width="24" height="12" fill="var(--series-track)" fill-opacity="0.12" stroke="var(--series-track)"/></svg>A column or row whose letter is placed: solid good, dashed probable, dotted tentative</span>
-      <span><svg width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="var(--series-track)"/></svg>Anchor: a code whose position is known</span>
-      <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" fill="var(--surface)" stroke="var(--series-track)" stroke-width="1.5"/></svg>Anchor with a letter not yet placed</span>
+      <span><svg width="26" height="14"><text x="13" y="11" text-anchor="middle" font-weight="700" fill="var(--series-track)" font-size="12">ホ</text></svg>A column's or row's letter, at the edge of the view</span>
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="var(--series-air)"/></svg>Anchor: code and position both from a record or war history, tested</span>
+      <span><svg width="14" height="14"><circle cx="7" cy="7" r="4" fill="var(--surface)" stroke="var(--series-air)" stroke-width="1.5"/></svg>Anchor not tested: dead-reckoned, approximate, unclear, or in conflict (dotted)</span>
       <span><svg width="34" height="12"><circle cx="5" cy="6" r="3" fill="var(--surface)" stroke="var(--ink)"/><line x1="8" y1="6" x2="30" y2="6" stroke="var(--ink)" stroke-opacity="0.55" stroke-dasharray="4 3"/></svg>Where the flight itself put the contact</span>
-      <span><svg width="14" height="14"><path transform="translate(7,8)" d="M0,-5L4.5,3.5L-4.5,3.5Z" fill="var(--surface)" stroke="var(--ink)"/></svg>Base point</span>
+      <span><svg width="30" height="12"><rect x="1" y="1" width="28" height="10" fill="none" stroke="var(--ink-2)" stroke-dasharray="8 4"/></svg>Large block</span>
     </div>
     <div class="map-wrap">
-      <svg id="map" role="img" aria-label="Map of the 20-minute squares placed so far in three Japanese position-code keys, with the anchors that placed them"></svg>
+      <svg id="map" role="img" aria-label="Map of the kana grid: its 20-minute squares lettered from one sequence, with the anchors that test it"></svg>
       <div class="zoom-btns">
         <button id="zin" aria-label="Zoom in">+</button>
         <button id="zout" aria-label="Zoom out">−</button>
@@ -105,44 +104,45 @@
       </div>
       <div class="hint">Scroll or pinch to zoom · drag to pan · zoom in to see each square's two kana</div>
     </div>
-    <div class="caption">Each strip is one placed letter: a column runs north–south, a row east–west, and a code can be read
-      wherever a column and a row of the same colour cross. Hover an anchor to light up the square its code names; click it
-      to open its source. The white gaps are letters nobody has found yet.</div>
+    <div class="caption">The letters along the top and left name the columns and rows in view; zoom in to see each
+      square's two kana. Hover an anchor to light up the square its code names; click it to open its source.</div>
   </div>
 
   <h2>Try one</h2>
   <div class="callout decoder">
     <label>Code <input id="probe" value="ホク三テへ" spellcheck="false" autocomplete="off" lang="ja"></label>
-    <select id="probe-key" aria-label="Key, if the code has no suffix">
-      <option value="okinawa-1945">Okinawa 1945 (no suffix)</option>
-      <option value="formosa-1944">Formosa 1944 (へ)</option>
-      <option value="leyte-1944">Manila 1944 (ヤ)</option>
+    <select id="probe-grid" aria-label="Which code">
+      <option value="aircraft">Aircraft code (two kana, the subdivision, a block)</option>
+      <option value="ship">Ship code (a block, two kana, two digits)</option>
     </select>
     <button class="try" data-v="ホク三テへ">ホク三テへ</button><button class="try" data-v="ヤキ1カヤ">ヤキ1カヤ</button>
     <button class="try" data-v="メキ四テ">メキ四テ</button><button class="try" data-v="スホ二レ">スホ二レ</button>
     <button class="try" data-v="コヌ四エへ">コヌ四エへ</button>
     <div id="probe-out" style="margin-top:8px"></div>
   </div>
-  <p class="muted">A code ending in へ or ヤ is read on that key. Without a suffix, pick the key. A letter not yet placed
-    leaves only a strip lit on the map: that much of the position is known.</p>
+  <p class="muted">A code ending in へ or ヤ is read inside that block. Without one, each square the code can name
+    is listed, one for each 15° repeat of the rows; the search's own area says which.</p>
 
-  <h2>The keys so far</h2>
-  <p>Each box is one placed letter, with the edge of its strip. A dot stands for a 20′ strip whose letter isn't known yet.</p>
-  <div id="keys"></div>
+  <h2>The sequence</h2>
+  <p>The 45 kana in order, each with the edge of its column (in 120°–135°E) and of its row (the southern edge, in
+    5°–20°N; add 15° for the next repeat north) on the aircraft code's placement.</p>
+  <div class="seq" id="seq"></div>
 
-  <h2>Where the letters come from</h2>
+  <h2>Where it comes from</h2>
   <ul>
-    <li><b>Manila 1944</b> began with a figure in the official war history (戦史叢書 vol. 56, fig. 34), which draws three
-      columns and three rows off Samar on 25 October 1944, the morning of the Battle off Samar. The 901st's charts and signals add six more.</li>
-    <li><b>Formosa 1944</b> comes from the 901st Air Group's night-search report for 10–28 October 1944
-      (<a href="https://www.jacar.archives.go.jp/das/image/C13120398700" target="_blank" rel="noopener">JACAR C13120398700</a>).
-      It ends with two charts on a printed 1° graticule where the staff plotted every contact as a boxed ☒ with its code.
-      Each box was measured against the graticule, to about ±5′, and each code checked against the signal on the sortie's
-      own page. The war history's "Ishigaki 203° 152 nm" for ヘリ4セ, 14 October, lands in the same column and row.</li>
-    <li><b>Okinawa 1945</b> rests on a pencil track chart from 21 April 1945 with three contacts sketched beside the islands, and on
-      the 6 April reports that must include Haynsworth's task group (see <a href="subject.html?s=haynsworth">her track</a>).
-      Two night scouts on 7 April coded their own positions (<a href="https://www.jacar.archives.go.jp/das/image/C13120385000">JACAR
-      C13120385000</a>), dead-reckoned from Kanoya along their search lines. They agree with サ and キ and suggest ケ.</li>
+    <li><b>The sequence</b> is printed along both edges of the chart Itō Hidemi redraws from the official war history
+      (戦史叢書 vol. 56, 付図第二) as the chart used at Leyte, the ship chart of the third quarter of 1944
+      (<a href="https://books.google.com/books?id=XHhsDwAAQBAJ&pg=PA21" target="_blank" rel="noopener">伊藤秀美, 日本海軍暗号の敗北, p. 21</a>).
+      The same 45 kana, in the same order, run along the top and down the side. Four of Ozawa's waypoints, given
+      in the signals as ship codes and in the war history as latitude and longitude, each fall in the square their code
+      names on it (p. 73).</li>
+    <li><b>The aircraft code's placement</b> is the ship chart's moved 22 letters along. It was fitted to the three
+      columns and three rows the war history draws off Samar on 25 October 1944 (戦史叢書 vol. 56, fig. 34) and then
+      tested on every other anchor: the 901st Air Group's night-search charts of 10–28 October 1944, where the staff
+      plotted every contact as a boxed ☒ with its code on a printed 1° graticule
+      (<a href="https://www.jacar.archives.go.jp/das/image/C13120398700" target="_blank" rel="noopener">JACAR C13120398700</a>),
+      and the Kanoya searches of April 1945, sketched on track charts beside the islands. One placement fits all three
+      areas over six months.</li>
   </ul>
 
   <h2>What isn't known</h2>
@@ -150,16 +150,16 @@
     <li><b>The last two characters.</b> A digit and a kana place the point within the square. The plotted boxes are only good to
       a quarter of a square, and they show no more than hints: every 一 sits in the north-west of its square,
       イ near the top, セ near the bottom.</li>
-    <li><b>Whether the chart is right.</b> The 901st's chart is its staff's reading of the signals. For five contacts the
-      flight's own track gives a second position (the dashed lines on the map). Three agree. Two don't: コヌ四エへ (11 Oct) is plotted about 230 nm
-      from where the flight reported itself an hour later, and レス四セへ (17 Oct) 2° north of the flight's dead reckoning.</li>
-    <li><b>Whether rows repeat.</b> Rows ツ, キ, テ start at 12°N in the Manila key of 1944 and at 27°N in the Okinawa key
-      of 1945, 15° (45 rows) apart. The へ and ヤ keys share no row letters but do share a column letter, ツ, at different
-      longitudes. So the base point may change only the columns, with one row alphabet repeating every 15°. If so,
-      row エ in April 1945 would be 28°00′N and イ 29°00′N. Nothing has tested that yet.</li>
+    <li><b>When the placement changed.</b> The Combined Fleet's operation order of 1941 lists eleven position methods and names an air position-code
+      table (海軍航空兵要地点符字表) changed every half month (Itō pp. 829–830); whether these codes are that table is not
+      confirmed. The ship and aircraft codes are the same sequence 22 letters apart, which would fit a shift of the
+      starting letter, but one placement holds from October 1944 to April 1945: if it changed, no change has been seen.</li>
+    <li><b>The anchors that don't fit.</b> Five codes fall far from their stated positions: two war-history conversions
+      of 24 October 1944, a chart box the telegram gives other kana for, and two codes whose kana are hard to read.
+      Each is listed with its reasons in the guide.</li>
   </ul>
-  <p class="muted">Method, every anchor and the open questions: <span class="mono">guides/JAPANESE-GRID.md</span>. The letters are
-    <span class="mono">reference/jgrid/keys.csv</span>, the anchors <span class="mono">reference/jgrid/anchors.csv</span>, and
+  <p class="muted">Method, every anchor and the open questions: <span class="mono">guides/JAPANESE-GRID.md</span>. The sequence is
+    <span class="mono">reference/jgrid/key.yml</span>, the anchors <span class="mono">reference/jgrid/anchors.csv</span>, and
     <span class="mono">tools/jgrid.py</span> decodes and checks them.</p>
 </div>
 
@@ -168,6 +168,7 @@
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/js-yaml@4.1.0/dist/js-yaml.min.js"></script>
 <script src="scalebar.js"></script>
 <script src="jgrid.js"></script>
 <script>

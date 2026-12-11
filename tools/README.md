@@ -42,7 +42,7 @@ tool's docstring says more than this list; the rules are in `CLAUDE.md`.
 
 | Command | What it does | When |
 |---|---|---|
-| `python3 tools/jgrid.py decode \| check \| key …` | The Imperial Navy's four-character kana position codes, by the key in force; `check` runs the anchors against the key | A Japanese air report gives a code (`guides/JAPANESE-GRID.md`) |
+| `python3 tools/jgrid.py decode \| check \| key …` | The Imperial Navy's four-character kana position codes, on the one 45-kana sequence (`reference/jgrid/key.yml`); `check` runs the anchors against it | A Japanese air report gives a code (`guides/JAPANESE-GRID.md`) |
 | `python3 tools/naval_grid.py decode \| check \| blocks …` | Kriegsmarine naval grid squares in the Mediterranean ("CJ 9472"), from the blocks read off the wartime charts | A German naval record gives a square (`guides/NAVAL-GRID.md`) |
 | `python3 tools/bezugspunkt.py decode \| block \| check … [--date YYYY-MM-DD]` | The German Army's reference points in Italy, 1944 ("71 35", "XXIII 68", "M 28"), by the edition in force on the date | A German Army report from the Cassino front gives one (`guides/BEZUGSPUNKTE.md`) |
 | `python3 tools/grid_ref.py <grid> <ref> …` | An Army grid reference on any of the six grids the records use (`italy-s`, `lambert2`, `ndg`, …) to latitude and longitude | Placing an Army station or action given as a grid reference |
