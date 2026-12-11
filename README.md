@@ -65,7 +65,7 @@ Some of the records could not be placed on a map until their notation was unders
 most likely to help someone else, and each says plainly what is established, what is probable and what is still open.
 
 - **The Imperial Navy's kana position codes** (「メキ三ツ」). No code table has been found. The letters are one
-  sequence of 45 kana, printed on both edges of the Navy's position chart as Itō's history of its codes redraws it, and one
+  sequence of 45 kana, printed on both edges of the Navy's position chart as Itō Hidemi's study of the Navy's codes (2018) redraws it, and one
   placement of it fits October 1944 and April 1945, tested on positions known some other way: an air group's own track
   charts, conversions printed in the official war history.
   [JAPANESE-GRID](guides/JAPANESE-GRID.md), `tools/jgrid.py`.

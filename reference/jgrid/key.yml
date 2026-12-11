@@ -3,7 +3,9 @@
 # (anchors.csv) test it.
 
 # The coordinate kana of the 兵要地点図 (the Navy's position chart), as both edges of the chart used at Leyte
-# print them (Itō fig. 1.6, redrawn from 戦史叢書 vol. 56, 付図第二). 45 letters at 20′ each: 15°.
+# print them, from Itō Hidemi's redrawing in 日本海軍暗号の敗北 (2018, fig. 1.6, from 戦史叢書 vol. 56, 付図第二).
+# Itō's study supplies the sequence, the blocks, the ship code and the method table; the kit adds the aircraft
+# placement and the anchors' test. 45 letters at 20′ each: 15°.
 sequence: トリナクコスユメサマセミヨアケワタルヒンカシヲソライロハエテキツヘニホフネムレヌモヤノウチ
 source: ito-2018/p21
 square_minutes: 20

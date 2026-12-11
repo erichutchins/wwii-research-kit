@@ -201,7 +201,7 @@ terms:
   - term: kana grid
     says: >-
       The Japanese Navy's code for a position, a square about 20 miles across named by two kana. Both edges of the
-      Navy's chart are lettered with one sequence of 45 kana; the kit places it from a redrawing of that chart and tests
+      Navy's chart are lettered with one sequence of 45 kana; the kit places it from Itō Hidemi's redrawing of that chart and tests
       it on Japanese reports that give both the code and the position.
     source: https://github.com/erichutchins/wwii-research-kit/blob/main/guides/JAPANESE-GRID.md
     see: jgrid.html
@@ -474,8 +474,8 @@ patterns:
     not: [タマ一七, タカ九〇九, ニテ四次ニ, 二十一日]
     says: >-
       The Japanese Navy's code for a position: two kana name a square about 20 miles across, the rest the point in it.
-      The kana come from one sequence of 45 lettering both edges of the Navy's chart, placed by the kit from a redrawing
-      of that chart and tested on Japanese reports that give both the code and the position.
+      The kana come from one sequence of 45 lettering both edges of the Navy's chart, placed by the kit from Itō Hidemi's
+      redrawing of that chart and tested on Japanese reports that give both the code and the position.
     source: https://github.com/erichutchins/wwii-research-kit/blob/main/guides/JAPANESE-GRID.md
     see: jgrid.html?code=$0
   - id: track-angle

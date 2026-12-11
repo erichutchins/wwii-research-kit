@@ -7,6 +7,14 @@ placement of it fits the Formosa and Philippine searches of October 1944 and the
 The decoder is `tools/jgrid.py`; the key is `reference/jgrid/key.yml` and the positions it is tested on (the anchors)
 are in `reference/jgrid/anchors.csv`.
 
+The key rests on the work of **Itō Hidemi (伊藤秀美)**, whose *日本海軍暗号の敗北: D暗号はいかに破られたか* (The Defeat of
+the Japanese Navy's Codes, 紫峰出版, 2018) is the fullest study of the Imperial Navy's code systems. Itō redraws the
+position chart used at Leyte with its coordinate kana as printed, explains the ship code and its large blocks and
+small blocks, notes that both axes use the same string of kana, decodes Ozawa's waypoints on it, and prints the
+Combined Fleet's table of the eleven position methods. Without that chart the sequence could not have been read: the
+kit's contribution is only to show that the aircraft codes use the same sequence, to place it, and to test it on the
+anchors.
+
 ```bash
 python3 tools/jgrid.py decode メキ三ツ [--near 27,130] [--grid ship]   # the square (each 15° repeat, or the nearest)
 python3 tools/jgrid.py check              # every anchor: is it inside its square, and where in it?

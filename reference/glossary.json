@@ -536,7 +536,7 @@
   },
   {
    "term": "kana grid",
-   "says": "The Japanese Navy's code for a position, a square about 20 miles across named by two kana. Both edges of the Navy's chart are lettered with one sequence of 45 kana; the kit places it from a redrawing of that chart and tests it on Japanese reports that give both the code and the position.",
+   "says": "The Japanese Navy's code for a position, a square about 20 miles across named by two kana. Both edges of the Navy's chart are lettered with one sequence of 45 kana; the kit places it from Itō Hidemi's redrawing of that chart and tests it on Japanese reports that give both the code and the position.",
    "see": "jgrid.html",
    "sources": [
     {
@@ -1231,7 +1231,7 @@
    "name": "a kana position code",
    "pattern": "(?<![ァ-ヶ])([ァ-ヶ]{2})([一二三四五六七八九〇]{1,2})([ぁ-ゖァ-ヶ]{1,2})(?![ぁ-ゖァ-ヶ一-龥])",
    "example": "メキ三ツ",
-   "says": "The Japanese Navy's code for a position: two kana name a square about 20 miles across, the rest the point in it. The kana come from one sequence of 45 lettering both edges of the Navy's chart, placed by the kit from a redrawing of that chart and tested on Japanese reports that give both the code and the position.",
+   "says": "The Japanese Navy's code for a position: two kana name a square about 20 miles across, the rest the point in it. The kana come from one sequence of 45 lettering both edges of the Navy's chart, placed by the kit from Itō Hidemi's redrawing of that chart and tested on Japanese reports that give both the code and the position.",
    "see": "jgrid.html?code=$0",
    "sources": [
     {
