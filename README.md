@@ -64,9 +64,10 @@ The bibliography, with every source's holder, terms and citation form, is
 Some of the records could not be placed on a map until their notation was understood. These are the parts of the kit
 most likely to help someone else, and each says plainly what is established, what is probable and what is still open.
 
-- **The Imperial Navy's kana position codes** (「メキ三ツ」). No code table has been found. The keys for October 1944
-  and April 1945 are rebuilt letter by letter from positions known some other way: an air group's own track charts, a
-  conversion printed in the official war history, an order of May 1942.
+- **The Imperial Navy's kana position codes** (「メキ三ツ」). No code table has been found. The letters are one
+  sequence of 45 kana, printed on both edges of the Navy's position chart as Itō Hidemi's study of the Navy's codes (2018) redraws it, and one
+  placement of it fits October 1944 and April 1945, tested on positions known some other way: an air group's own track
+  charts, conversions printed in the official war history.
   [JAPANESE-GRID](guides/JAPANESE-GRID.md), `tools/jgrid.py`.
 - **The German Army's reference points in Italy** ("XXIII 68" is Caira, north of Cassino). Tenth Army's reports give
   places as a block and a point number on a secret overlay map. Three editions of that map are on the microfilm, and
@@ -144,7 +145,7 @@ by `tools/readme_counts.py`, and the build check fails if they drift.
 | `site/` | The pages: static HTML and D3, no build step |
 | `guides/` | How each archive works and how its records are read; start at [guides/README.md](guides/README.md) |
 | `tools/` | Python: find and download records, crop scans for reading, check transcriptions, build the pages' data ([tools/README.md](tools/README.md)) |
-| `reference/` | The Japanese kana grid keys, the German grids' keys, the convoy lanes and the glossary |
+| `reference/` | The Japanese kana grid's key, the German grids' keys, the convoy lanes and the glossary |
 | `records/` | The data: the wwii-unit-records repository, a submodule, with its own [README](records/README.md) |
 | `CLAUDE.md`, `.claude/` | The rules and step-by-step workflows an AI agent follows here |
 

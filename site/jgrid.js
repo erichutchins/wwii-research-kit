@@ -1,26 +1,16 @@
-// Japanese position codes explainer: the kana grid keys rebuilt so far (reference/jgrid/keys.csv), drawn as
-// the 20' column and row strips each key's letters name, with the anchors that placed them
-// (reference/jgrid/anchors.csv). The decoding is tools/jgrid.py's; method and evidence in guides/JAPANESE-GRID.md.
+// Japanese position codes explainer: the kana grid (reference/jgrid/key.yml), one sequence of 45 kana lettering the
+// 20' columns and rows, drawn over the sea with the anchors that test it (reference/jgrid/anchors.csv). The decoding is
+// tools/jgrid.py's, done again here; method and evidence in guides/JAPANESE-GRID.md.
 
 let RULER = null;   // scalebar.js
-const SIDE = 1 / 3;  // degrees: a square is 20' x 20'
-const KEYS = [
-  { key: "formosa-1944", name: "Formosa 1944", suffix: "へ", color: "var(--series-track)",
-    what: "base point 鵝鑾鼻 (Garanbi), 10-27 Oct 1944", box: [[120.4, 14.2], [129.4, 25.0]] },
-  { key: "leyte-1944", name: "Manila 1944", suffix: "ヤ", color: "var(--series-attack)",
-    what: "base point Manila or Cavite, 24-28 Oct 1944", box: [[120.4, 11.6], [127.4, 15.6]] },
-  { key: "okinawa-1945", name: "Okinawa 1945", suffix: "", color: "var(--series-air)",
-    what: "Kyushu-Okinawa, April 1945, no suffix", box: [[127.4, 26.2], [131.2, 29.6]] },
+const AREAS = [
+  { area: "formosa", name: "Formosa 1944", color: "var(--series-track)", box: [[120.4, 14.2], [129.4, 25.0]] },
+  { area: "leyte", name: "Philippines 1944", color: "var(--series-attack)", box: [[120.4, 11.6], [127.4, 15.8]] },
+  { area: "okinawa", name: "Okinawa 1945", color: "var(--series-air)", box: [[127.6, 25.4], [132.6, 29.6]] },
 ];
-const BY_KEY = Object.fromEntries(KEYS.map(k => [k.key, k]));
-const BY_SUFFIX = { "へ": "formosa-1944", "ヤ": "leyte-1944" };
-
-// Base points the suffixes name, and Kanoya, where the April 1945 searches flew from
-const BASES = [
-  { name: "鵝鑾鼻 Garanbi (へ)", lonlat: [120.85, 21.90] },
-  { name: "Manila (ヤ)", lonlat: [120.98, 14.58] },
-  { name: "Kanoya", lonlat: [130.85, 31.40] },
-];
+const BY_AREA = Object.fromEntries(AREAS.map(a => [a.area, a]));
+const EXTENT = [[116, 4], [137, 35]];   // where the grid is drawn
+const TESTED = new Set(["firm", "second-hand"]);
 
 // Where the flight itself put a contact (sortie pages of JACAR C13120398700), for the chart boxes it can be
 // checked against: the "How far to trust the chart" table in guides/JAPANESE-GRID.md
@@ -32,29 +22,37 @@ const FLIGHT = {
   M5: { lonlat: [127.00, 13.17], text: "KEA95's track sketch: \"E127° N13°10′\" at 0325" },
 };
 
-const STYLE = { drawn: null, good: null, probable: "5 3", tentative: "1.5 3" };
 const deg = t => { const [d, m] = t.slice(0, -1).split("-"); const v = +d + +m / 60; return /[SW]$/.test(t) ? -v : v; };
 const dm = (v, p) => `${Math.floor(v + 1e-9)}°${String(Math.round((v + 1e-9) % 1 * 60)).padStart(2, "0")}′${p}`;
 const nm = (a, b) => d3.geoDistance(a, b) * 3440.1;
+const mod = (a, n) => ((a % n) + n) % n;
 
-// ── Decoding (as tools/jgrid.py) ───────────────────────────────────────────
-let LETTERS = {};   // key -> { col: {kana: row}, row: {kana: row} }
-function decode(code, key) {
-  const k = LETTERS[key] || { col: {}, row: {} }, c = k.col[code[0]], r = k.row[code[1]];
-  return {
-    c, r,
-    w: c ? deg(c.edge) : null, s: r ? deg(r.edge) : null,
-  };
+// ── Decoding (as tools/jgrid.py squares) ──────────────────────────────────────
+let KEY, SEQ, SIDE, PERIOD;
+// Every square a code can name, [{s, w}] (south-west corners); `near` [lon, lat] picks the nearest repeat
+function squares(code, grid = "aircraft", near = null) {
+  const g = KEY.grids[grid];
+  const [block, col, row] = grid === "ship" ? [code[0], code[1], code[2]] : [code[4], code[0], code[1]];
+  if (!col || !row || !SEQ.includes(col) || !SEQ.includes(row)) return [];
+  const w0 = deg(g.column_origin) + SEQ.indexOf(col) * SIDE, s0 = deg(g.row_origin) - SEQ.indexOf(row) * SIDE;
+  if (near) return [{ w: w0 + Math.round((near[0] - SIDE / 2 - w0) / PERIOD) * PERIOD,
+                      s: s0 + Math.round((near[1] - SIDE / 2 - s0) / PERIOD) * PERIOD }];
+  const b = KEY.blocks[block];
+  const [lo1, hi1] = b ? [b.west, b.east] : [120, 135], [lo2, hi2] = b ? [b.south, b.north] : [0, 45];
+  const out = [];
+  for (let i = -12; i < 12; i++) for (let j = -6; j < 6; j++) {
+    const w = w0 + i * PERIOD, s = s0 + j * PERIOD;
+    if (w >= lo1 - 1e-9 && w < hi1 - 1e-9 && s >= lo2 - 1e-9 && s < hi2 - 1e-9) out.push({ w, s });
+  }
+  return out.sort((a, b) => a.s - b.s);
 }
-function splitCode(text) {
-  const t = text.replace(/[\s「」()（）]/g, "");
-  const last = t.at(-1);
-  if (t.length >= 5 && BY_SUFFIX[last]) return { code: t.slice(0, -1), key: BY_SUFFIX[last], suffix: last };
-  return { code: t, key: null, suffix: "" };
-}
+// The kana of the column and row a point lies in, on the aircraft code's placement
+const colAt = lon => SEQ[mod(Math.floor((lon - deg(KEY.grids.aircraft.column_origin)) / SIDE + 1e-9), SEQ.length)];
+const rowAt = lat => SEQ[mod(-Math.floor((lat - deg(KEY.grids.aircraft.row_origin)) / SIDE + 1e-9), SEQ.length)];
+const splitCode = text => text.replace(/[\s「」()（）]/g, "");
 
 // ── Page ──────────────────────────────────────────────────────────────────────
-const state = { view: "all", hot: null, probe: null };
+const state = { view: "all", probe: null };
 let LAND, ANCHORS = [], proj, path, zoom, k = 1;
 const svg = d3.select("#map"), tip = document.getElementById("tip");
 const SOURCE_URL = s => {
@@ -66,35 +64,28 @@ const SOURCE_URL = s => {
 const SOURCE_NAME = s => /^sosho:0*(\d+)/.test(s) ? `戦史叢書 vol. ${/^sosho:0*(\d+)/.exec(s)[1]}` : s.replace(/^jacar:/, "JACAR ");
 
 Promise.all([
-  d3.csv(REFERENCE + "jgrid/keys.csv"), d3.csv(REFERENCE + "jgrid/anchors.csv"),
+  d3.text(REFERENCE + "jgrid/key.yml"), d3.csv(REFERENCE + "jgrid/anchors.csv"),
   d3.json("https://cdn.jsdelivr.net/npm/world-atlas@2/land-50m.json"),
-]).then(([keys, anchors, world]) => {
+]).then(([keyText, anchors, world]) => {
+  KEY = jsyaml.load(keyText);
+  SEQ = [...KEY.sequence]; SIDE = KEY.square_minutes / 60; PERIOD = KEY.period_degrees;
   LAND = topojson.feature(world, world.objects.land);
-  for (const r of keys) {
-    (LETTERS[r.key] ??= { col: {}, row: {} })[r.axis][r.letter] = r;
-  }
-  for (const kd of KEYS) {
-    const L = LETTERS[kd.key];
-    const cols = Object.values(L.col).map(r => deg(r.edge)), rows = Object.values(L.row).map(r => deg(r.edge));
-    // Strips run across the extent of the other axis's known letters, a square either side
-    kd.extent = [[d3.min(cols) - SIDE, d3.min(rows) - SIDE], [d3.max(cols) + 2 * SIDE, d3.max(rows) + 2 * SIDE]];
-  }
-  ANCHORS = anchors.filter(a => a.lat && BY_KEY[a.key]).map(a => {
-    const lonlat = [+a.lon, +a.lat], ambiguous = a.code.includes(" or ");
-    const d = ambiguous ? {} : decode(a.code, a.key);
+  ANCHORS = anchors.filter(a => a.lat && BY_AREA[a.area]).map(a => {
+    const lonlat = [+a.lon, +a.lat], ambiguous = a.code.includes(" or ") || a.code[0] === "?";
+    const sq = ambiguous ? null : squares(a.code, "aircraft", lonlat)[0] || null;
     let off = null;
-    if (d.c && d.r) {
-      const dlat = Math.max(d.s - lonlat[1], 0, lonlat[1] - d.s - SIDE) * 60;
-      const dlon = Math.max(d.w - lonlat[0], 0, lonlat[0] - d.w - SIDE) * 60 * Math.cos(lonlat[1] * Math.PI / 180);
+    if (sq) {
+      const dlat = Math.max(sq.s - lonlat[1], 0, lonlat[1] - sq.s - SIDE) * 60;
+      const dlon = Math.max(sq.w - lonlat[0], 0, lonlat[0] - sq.w - SIDE) * 60 * Math.cos(lonlat[1] * Math.PI / 180);
       off = Math.hypot(dlat, dlon);
     }
-    return { ...a, lonlat, ambiguous, d, off, flight: FLIGHT[a.id] };
+    return { ...a, lonlat, ambiguous, sq, off, tested: TESTED.has(a.status), flight: FLIGHT[a.id] };
   });
   buildControls();
-  buildTables();
+  buildSequence();
   new ResizeObserver(() => render()).observe(document.querySelector(".map-wrap"));
   document.getElementById("probe").addEventListener("input", () => probe());
-  document.getElementById("probe-key").addEventListener("change", () => probe());
+  document.getElementById("probe-grid").addEventListener("change", () => probe());
   probe();
   fromQuery();
 });
@@ -104,35 +95,48 @@ function fromQuery() {
   const code = (new URLSearchParams(location.search).get("code") || "").trim();
   if (!code) return;
   document.getElementById("probe").value = code;
-  const { code: kana, key: fromSuffix } = splitCode(code);
-  // no suffix to choose the key: the first key that places both the column and the row
-  const kd = fromSuffix ? null : KEYS.find(k => { const d = decode(kana, k.key); return d.c && d.r; });
-  if (kd) document.getElementById("probe-key").value = kd.key;
+  document.getElementById("probe-grid").value = "aircraft";
   probe();
 }
 
 function buildControls() {
-  const opts = [{ key: "all", name: "All keys" }, ...KEYS];
-  d3.select("#key-seg").selectAll("button").data(opts).join("button")
+  const opts = [{ area: "all", name: "All areas" }, ...AREAS];
+  d3.select("#area-seg").selectAll("button").data(opts).join("button")
     .html(d => d.color ? `<span class="swatch" style="background:${d.color}"></span>${d.name}` : d.name)
-    .on("click", (e, d) => { state.view = d.key; render(); });
+    .on("click", (e, d) => { state.view = d.area; render(); });
   d3.select("#zin").on("click", () => svg.transition().call(zoom.scaleBy, 1.6));
   d3.select("#zout").on("click", () => svg.transition().call(zoom.scaleBy, 1 / 1.6));
   d3.select("#zreset").on("click", () => svg.transition().call(zoom.transform, d3.zoomIdentity));
 }
 
+const rect = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [w, n], [e, n], [e, s], [w, s]]] });
+
 function render() {
   const box = document.querySelector(".map-wrap").getBoundingClientRect(), W = box.width, H = box.height;
-  d3.selectAll("#key-seg button").attr("aria-pressed", d => d.key === state.view);
+  d3.selectAll("#area-seg button").attr("aria-pressed", d => d.area === state.view);
   svg.attr("viewBox", `0 0 ${W} ${H}`);
-  const focus = state.view === "all" ? [[119.6, 11.6], [131.4, 31.8]] : BY_KEY[state.view].box;
-  proj = d3.geoMercator().fitExtent([[28, 20], [W - 20, H - 28]],
+  const focus = state.view === "all" ? [[119.6, 11.6], [132.6, 30.6]] : BY_AREA[state.view].box;
+  proj = d3.geoMercator().fitExtent([[34, 26], [W - 56, H - 56]],
     { type: "MultiPoint", coordinates: [focus[0], focus[1], [focus[0][0], focus[1][1]], [focus[1][0], focus[0][1]]] });
   path = d3.geoPath(proj);
   svg.selectAll("*").remove();
   const g = svg.append("g");
-  g.append("path").datum(d3.geoGraticule().extent([[110, 5], [140, 36]]).step([1, 1])()).attr("class", "graticule").attr("d", path);
   g.append("path").datum(LAND).attr("class", "land").attr("d", path);
+  g.append("path").datum(d3.geoGraticule().extent(EXTENT).step([1, 1])()).attr("class", "graticule").attr("d", path);
+  // The 20' lines and the letters of every column and row; scaleMarks keeps the letters at the view's top and left
+  const [x0, y0] = proj([EXTENT[0][0], EXTENT[1][1]]), [x1, y1] = proj([EXTENT[1][0], EXTENT[0][1]]);
+  const cols = d3.range(EXTENT[0][0], EXTENT[1][0], SIDE), rows = d3.range(EXTENT[0][1], EXTENT[1][1], SIDE);
+  const grid = g.append("g").attr("class", "grid").style("--c", "var(--series-track)");
+  grid.selectAll("line.v").data(cols).join("line").attr("class", "v")
+    .attr("x1", d => proj([d, 0])[0]).attr("x2", d => proj([d, 0])[0]).attr("y1", y0).attr("y2", y1);
+  grid.selectAll("line.h").data(rows).join("line").attr("class", "h")
+    .attr("y1", d => proj([120, d])[1]).attr("y2", d => proj([120, d])[1]).attr("x1", x0).attr("x2", x1);
+  const edge = g.append("g").attr("class", "edge").style("--c", "var(--series-track)");
+  edge.selectAll("text.ec").data(cols).join("text").attr("class", "ec")
+    .attr("x", d => proj([d + SIDE / 2, 0])[0]).text(d => colAt(d + SIDE / 2));
+  edge.selectAll("text.er").data(rows).join("text").attr("class", "er")
+    .attr("y", d => proj([120, d + SIDE / 2])[1]).text(d => rowAt(d + SIDE / 2));
+  g.append("g").attr("class", "cells").style("--c", "var(--series-track)");
   // Degree labels along the focus box's south and west edges
   const lab = g.append("g").attr("class", "deg");
   const step = proj([121, 20])[0] - proj([120, 20])[0] < 40 ? 2 : 1;
@@ -140,38 +144,16 @@ function render() {
     lab.append("text").attr("x", proj([lon, focus[0][1]])[0]).attr("y", proj([lon, focus[0][1]])[1]).attr("dy", "1.2em").attr("text-anchor", "middle").text(`${lon}°E`);
   for (let lat = Math.ceil(focus[0][1]); lat <= focus[1][1]; lat++)
     lab.append("text").attr("x", proj([focus[0][0], lat])[0]).attr("y", proj([focus[0][0], lat])[1]).attr("dx", "-0.3em").attr("dy", "0.35em").attr("text-anchor", "end").text(`${lat}°N`);
-
-  const shown = KEYS.filter(kd => state.view === "all" || kd.key === state.view);
-  const rect = (w, s, e, n) => ({ type: "Polygon", coordinates: [[[w, s], [w, n], [e, n], [e, s], [w, s]]] });
-  for (const kd of shown) {
-    const L = LETTERS[kd.key], [[w, s], [e, n]] = kd.extent;
-    const kg = g.append("g").attr("class", "key").style("--c", kd.color);
-    const strips = [
-      ...Object.values(L.col).map(r => ({ r, geo: rect(deg(r.edge), s, deg(r.edge) + SIDE, n), at: [deg(r.edge) + SIDE / 2, n] })),
-      ...Object.values(L.row).map(r => ({ r, geo: rect(w, deg(r.edge), e, deg(r.edge) + SIDE), at: [w, deg(r.edge) + SIDE / 2] })),
-    ];
-    kg.selectAll("path.strip").data(strips).join("path").attr("class", "strip").attr("d", d => path(d.geo))
-      .attr("stroke-dasharray", d => STYLE[d.r.confidence]);
-    kg.selectAll("text.sl").data(strips).join("text").attr("class", d => `sl ${d.r.axis}`)
-      .attr("x", d => proj(d.at)[0]).attr("y", d => proj(d.at)[1]).text(d => d.r.letter)
-      .on("mousemove", (ev, d) => showStripTip(ev, d.r, kd)).on("mouseleave", hideTip);
-    // Every square both letters are known for, labelled with its two kana when zoomed in
-    const cells = [];
-    for (const c of Object.values(L.col)) for (const r of Object.values(L.row))
-      cells.push({ code: c.letter + r.letter, at: [deg(c.edge) + SIDE / 2, deg(r.edge) + SIDE / 2] });
-    kg.selectAll("text.cl").data(cells).join("text").attr("class", "cl")
-      .attr("x", d => proj(d.at)[0]).attr("y", d => proj(d.at)[1]).text(d => d.code);
+  // The large blocks the chart used at Leyte shows
+  const blocks = g.append("g");
+  for (const [name, b] of Object.entries(KEY.blocks)) {
+    blocks.append("path").attr("class", "block").attr("d", path(rect(b.west, b.south, b.east, b.north)));
+    const [x, y] = proj([b.west + 0.3, b.north - 0.3]);
+    blocks.append("text").attr("class", "block-label").attr("x", x).attr("y", y).attr("dy", "0.8em").text(`block ${name}`);
   }
 
   g.append("g").attr("class", "hotsq");
-  const bases = g.append("g");
-  for (const b of BASES) {
-    const [x, y] = proj(b.lonlat);
-    bases.append("path").attr("class", "base").attr("transform", `translate(${x},${y})`);
-    bases.append("text").attr("class", "base-label").attr("x", x).attr("y", y).text(b.name);
-  }
-
-  const anchors = ANCHORS.filter(a => state.view === "all" || a.key === state.view);
+  const anchors = ANCHORS.filter(a => state.view === "all" || a.area === state.view);
   const fl = anchors.filter(a => a.flight);
   g.append("g").selectAll("line").data(fl).join("line").attr("class", "miss")
     .attr("x1", d => proj(d.lonlat)[0]).attr("y1", d => proj(d.lonlat)[1])
@@ -180,13 +162,13 @@ function render() {
     .attr("cx", d => proj(d.flight.lonlat)[0]).attr("cy", d => proj(d.flight.lonlat)[1])
     .on("mousemove", (e, d) => showFlightTip(e, d)).on("mouseleave", hideTip);
   g.append("g").selectAll("circle.anchor").data(anchors).join("circle")
-    .attr("class", d => `anchor${d.d.c && d.d.r ? "" : " open"}`).style("--c", d => BY_KEY[d.key].color)
+    .attr("class", d => `anchor${d.tested ? "" : " open"}${d.status === "conflict" ? " conflict" : ""}`)
+    .style("--c", d => BY_AREA[d.area].color)
     .attr("cx", d => proj(d.lonlat)[0]).attr("cy", d => proj(d.lonlat)[1])
     .on("mousemove", (e, d) => { showTip(e, d); hot(d); }).on("mouseleave", () => { hideTip(); hot(null); })
     .on("click", (e, d) => { const u = SOURCE_URL(d.source); if (u) window.open(u, "_blank", "noopener"); });
 
   g.append("g").attr("class", "probe");
-  drawProbe();
 
   k = 1;
   zoom = d3.zoom().scaleExtent([1, 30]).on("zoom", e => {
@@ -195,64 +177,77 @@ function render() {
   });
   svg.call(zoom);
   (RULER = RULER || scaleBar(svg.node().parentNode, { units: ["nm"] })).update(p => proj.invert(d3.zoomTransform(svg.node()).invert(p)));   // on load
-  scaleMarks();
+  drawProbe();
 }
 
-// Keep marks the same size on screen as the map zooms; square labels appear once a square is big enough
+// Keep marks the same size on screen as the map zooms; the edge letters follow the view's top and left edges, and
+// each square in view is labelled with its two kana once it is big enough
 function scaleMarks() {
-  const g = svg.select("g"), px = proj ? proj([125, 20 + SIDE])[1] - proj([125, 20])[1] : 0;
-  const side = Math.abs(px) * k;
+  const g = svg.select("g"), t = d3.zoomTransform(svg.node());
+  const side = Math.abs(proj([125, 20 + SIDE])[1] - proj([125, 20])[1]) * k;
   g.selectAll(".land, .graticule").style("stroke-width", 0.6 / k);
-  g.selectAll(".strip").style("stroke-width", 1 / k);
-  g.selectAll(".sl").style("font-size", `${Math.min(17, Math.max(10, side * 0.8)) / k}px`).style("stroke-width", `${3 / k}px`);
-  g.selectAll(".sl.col").attr("dy", `${-0.4}em`);
-  g.selectAll(".sl.row").attr("dx", `${-0.35}em`).attr("dy", "0.35em");
-  g.selectAll(".cl").style("display", side > 26 ? null : "none").style("font-size", `${Math.min(16, side * 0.4) / k}px`);
+  g.selectAll(".block").style("stroke-width", 1.2 / k);
+  g.selectAll(".grid line").style("stroke-width", 0.5 / k).style("display", side > 7 ? null : "none");
+  const [left, top] = t.invert([0, 0]);
+  g.selectAll(".edge text").style("font-size", `${Math.min(14, Math.max(9, side * 0.7)) / k}px`)
+    .style("stroke-width", `${3 / k}px`).style("display", side > 9 ? null : "none");
+  g.selectAll(".edge text.ec").attr("y", top + 10 / k);
+  g.selectAll(".edge text.er").attr("x", left + 10 / k);
   g.selectAll(".deg text").style("font-size", `${13 / k}px`);
-  g.selectAll(".base").attr("d", d3.symbol(d3.symbolTriangle, 70 / k / k)()).style("stroke-width", 1.2 / k);
-  g.selectAll(".base-label").style("font-size", `${13 / k}px`).attr("dx", `${0.8}em`).attr("dy", "0.35em").style("stroke-width", `${3 / k}px`);
+  g.selectAll(".block-label").style("font-size", `${13 / k}px`).style("stroke-width", `${3 / k}px`);
   g.selectAll("circle.anchor").attr("r", 4.5 / k).style("stroke-width", 1.5 / k);
   g.selectAll("circle.flight").attr("r", 3 / k).style("stroke-width", 1.2 / k);
   g.selectAll("line.miss").style("stroke-width", 1.2 / k);
   g.selectAll(".hotsq path, .probe path").style("stroke-width", 2.5 / k);
+  // The squares in view, labelled when there is room
+  const cells = [];
+  if (side > 30) {
+    const vb = svg.node().viewBox.baseVal;
+    const [lonA, latA] = proj.invert(t.invert([0, vb.height])), [lonB, latB] = proj.invert(t.invert([vb.width, 0]));
+    for (let w = Math.floor(lonA / SIDE) * SIDE; w < lonB; w += SIDE)
+      for (let s = Math.floor(latA / SIDE) * SIDE; s < latB; s += SIDE)
+        cells.push({ code: colAt(w + SIDE / 2) + rowAt(s + SIDE / 2), at: [w + SIDE / 2, s + SIDE / 2] });
+  }
+  g.select(".cells").selectAll("text").data(cells).join("text").attr("class", "cl")
+    .attr("x", d => proj(d.at)[0]).attr("y", d => proj(d.at)[1]).text(d => d.code)
+    .style("font-size", `${Math.min(16, side * 0.3) / k}px`);
 }
 
 // The square an anchor's code names, while the pointer is on it
 function hot(a) {
   const hg = svg.select(".hotsq");
   hg.selectAll("*").remove();
-  if (!a || !a.d.c || !a.d.r) return;
-  const { w, s } = a.d;
-  hg.append("path").style("--c", BY_KEY[a.key].color)
-    .attr("d", path({ type: "Polygon", coordinates: [[[w, s], [w, s + SIDE], [w + SIDE, s + SIDE], [w + SIDE, s], [w, s]]] }));
+  if (!a || !a.sq) return;
+  hg.append("path").style("--c", BY_AREA[a.area].color).attr("d", path(rect(a.sq.w, a.sq.s, a.sq.w + SIDE, a.sq.s + SIDE)));
   scaleMarks();
 }
 
+const STATUS = {
+  "firm": "code and position both from the record: tested",
+  "second-hand": "position from a war history or a later conversion: tested",
+  "approximate": "position given only as \"about\": not tested",
+  "dead-reckoned": "position dead-reckoned along the search line: not tested",
+  "uncertain-reading": "a kana hard to read: not tested",
+  "conflict": "code and position disagree: not tested",
+};
+
 function showTip(e, a) {
-  const kd = BY_KEY[a.key], d = a.d;
-  const col = d.c ? `column ${a.code[0]} ${dm(d.w, "E")}–${dm(d.w + SIDE, "E")} (${d.c.confidence})` : `column ${a.code[0]} not placed`;
-  const row = d.r ? `row ${a.code[1]} ${dm(d.s, "N")}–${dm(d.s + SIDE, "N")} (${d.r.confidence})` : `row ${a.code[1]} not placed`;
-  tip.innerHTML = `<div class="v">${a.code}${a.ambiguous ? "" : kd.suffix} <span class="k">${a.id}</span></div>` +
-    `<div class="k">${kd.name} key · ${a.date}${a.time ? " " + a.time : ""}</div>` +
+  const sq = a.sq;
+  tip.innerHTML = `<div class="v">${a.code} <span class="k">${a.id}</span></div>` +
+    `<div class="k">${BY_AREA[a.area].name} · ${a.date}${a.time ? " " + a.time : ""}</div>` +
     `<div class="m">${a.stated}</div>` +
     `<div class="m">Measured ${dm(a.lonlat[1], "N")} ${dm(a.lonlat[0], "E")}</div>` +
-    (a.ambiguous ? "" : `<div class="m">${col}<br>${row}</div>`) +
-    (a.off != null ? `<div class="m">${a.off === 0 ? "Inside the square its code names" : `${a.off.toFixed(0)} nm outside the square its code names`}</div>` : "") +
+    (sq ? `<div class="m">${a.code.slice(0, 2)}: ${dm(sq.s, "N")}–${dm(sq.s + SIDE, "N")}, ${dm(sq.w, "E")}–${dm(sq.w + SIDE, "E")}</div>` : "") +
+    (a.off != null ? `<div class="m">${a.off < 0.5 ? "Inside the square its code names" : `${a.off.toFixed(0)} nm outside the square its code names`}</div>` : "") +
+    `<div class="k">${STATUS[a.status] || a.status}</div>` +
     (a.flight ? `<div class="m">The flight put it ${nm(a.lonlat, a.flight.lonlat).toFixed(0)} nm away: ${a.flight.text}</div>` : "") +
     (a.note ? `<div class="i">${a.note}</div>` : "") +
     `<div class="i">${SOURCE_NAME(a.source)}${a.page ? " " + a.page : ""}${SOURCE_URL(a.source) ? " · click to open" : ""}</div>`;
   place(e);
 }
 function showFlightTip(e, a) {
-  tip.innerHTML = `<div class="v">${a.code}${BY_KEY[a.key].suffix}, by the flight's own account</div>` +
+  tip.innerHTML = `<div class="v">${a.code}, by the flight's own account</div>` +
     `<div class="k">${a.flight.text}</div><div class="m">${nm(a.lonlat, a.flight.lonlat).toFixed(0)} nm from where the chart plots it (${a.id})</div>`;
-  place(e);
-}
-function showStripTip(e, r, kd) {
-  const v = deg(r.edge);
-  const span = r.axis === "col" ? `${dm(v, "E")}–${dm(v + SIDE, "E")}` : `${dm(v, "N")}–${dm(v + SIDE, "N")}`;
-  tip.innerHTML = `<div class="v">${r.axis === "col" ? "Column" : "Row"} ${r.letter}: ${span}</div>` +
-    `<div class="k">${kd.name} key · ${r.confidence}</div><div class="i">${r.evidence}</div>`;
   place(e);
 }
 function place(e) {
@@ -265,60 +260,48 @@ function hideTip() { tip.style.display = "none"; }
 
 // ── Decoder ───────────────────────────────────────────────────────────────────
 function probe() {
-  const out = document.getElementById("probe-out"), sel = document.getElementById("probe-key");
-  const { code, key: fromSuffix, suffix } = splitCode(document.getElementById("probe").value);
-  const key = fromSuffix || sel.value;
-  if (fromSuffix) sel.value = fromSuffix;
+  const out = document.getElementById("probe-out"), grid = document.getElementById("probe-grid").value;
+  const code = splitCode(document.getElementById("probe").value);
   state.probe = null;
-  if (code.length < 2) { out.innerHTML = `<span class="muted">Type at least the two kana, e.g. <span class="mono">ホク三テへ</span>.</span>`; drawProbe(); return; }
-  const d = decode(code, key), kd = BY_KEY[key];
-  state.probe = { key, d };
-  const col = d.c ? `<b>${dm(d.w, "E")}</b> to ${dm(d.w + SIDE, "E")} <span class="muted">(${d.c.confidence})</span>` : `<span class="muted">column ${code[0]} not placed in this key</span>`;
-  const row = d.r ? `<b>${dm(d.s, "N")}</b> to ${dm(d.s + SIDE, "N")} <span class="muted">(${d.r.confidence})</span>` : `<span class="muted">row ${code[1]} not placed in this key</span>`;
-  out.innerHTML = `<div class="anatomy"><span class="a">${code[0]}</span><span class="b">${code[1]}</span><span class="c">${code.slice(2)}</span><span class="muted">${suffix}</span></div>` +
-    `<table><tbody><tr><td>Key</td><td><span class="swatch" style="background:${kd.color}"></span>${kd.name} <span class="muted">(${kd.what}${fromSuffix ? `; chosen by the suffix ${suffix}` : ""})</span></td></tr>` +
-    `<tr><td>Column ${code[0]}</td><td>${col}</td></tr><tr><td>Row ${code[1]}</td><td>${row}</td></tr>` +
-    (d.c && d.r ? `<tr><td>Square</td><td>centre ${dm(d.s + SIDE / 2, "N")} ${dm(d.w + SIDE / 2, "E")}, about 20 × 19 nm</td></tr>` : "") +
-    `<tr><td>${code.slice(2) || "—"}</td><td class="muted">the point within the square: not decoded</td></tr></tbody></table>`;
+  if (code.length < (grid === "ship" ? 3 : 2)) {
+    out.innerHTML = `<span class="muted">Type at least ${grid === "ship"
+      ? "the block and the two kana, e.g. <span class=\"mono\">ヘメキ55</span>"
+      : "the two kana, e.g. <span class=\"mono\">ホク三テへ</span>"}.</span>`;
+    drawProbe(); return;
+  }
+  const [block, col, row, rest] = grid === "ship"
+    ? [code[0], code[1], code[2], code.slice(3)] : [code[4] || "", code[0], code[1], code.slice(2, 4)];
+  const found = squares(code, grid);
+  state.probe = { found };
+  const known = c => SEQ.includes(c) ? "" : ` <span class="muted">(${c} is not in the sequence)</span>`;
+  const anatomy = grid === "ship"
+    ? `<span class="muted">${block}</span><span class="a">${col}</span><span class="b">${row}</span><span class="c">${rest}</span>`
+    : `<span class="a">${col}</span><span class="b">${row}</span><span class="c">${rest}</span><span class="muted">${block}</span>`;
+  const b = KEY.blocks[block];
+  const blockText = b ? `${block}: ${b.south}°–${b.north}°N, ${b.west}°–${b.east}°E`
+    : block ? `${block}: not known` : `<span class="muted">none: each 15° repeat of the rows from the equator to 45°N</span>`;
+  out.innerHTML = `<div class="anatomy">${anatomy}</div><table><tbody>` +
+    `<tr><td>Column ${col}</td><td>${found.length ? `<b>${dm(found[0].w, "E")}</b> to ${dm(found[0].w + SIDE, "E")}` : ""}${known(col)}</td></tr>` +
+    `<tr><td>Row ${row}</td><td>${found.map(q => `<b>${dm(q.s, "N")}</b> to ${dm(q.s + SIDE, "N")}`).join("; or ")}${known(row)}</td></tr>` +
+    `<tr><td>Block</td><td>${blockText}</td></tr>` +
+    (found.length ? `<tr><td>Square</td><td>${found.map(q => `centre ${dm(q.s + SIDE / 2, "N")} ${dm(q.w + SIDE / 2, "E")}`).join("; or ")}, about 20 × 19 nm</td></tr>` : "") +
+    `<tr><td>${rest || "—"}</td><td class="muted">the point within the square: not decoded</td></tr></tbody></table>`;
   drawProbe();
 }
 function drawProbe() {
   const pg = svg.select(".probe");
   if (pg.empty()) return;
   pg.selectAll("*").remove();
-  const p = state.probe;
-  if (!p || (state.view !== "all" && state.view !== p.key)) return;
-  const kd = BY_KEY[p.key], [[w, s], [e, n]] = kd.extent, d = p.d;
-  const geo = d.c && d.r ? [d.w, d.s, d.w + SIDE, d.s + SIDE] : d.c ? [d.w, s, d.w + SIDE, n] : d.r ? [w, d.s, e, d.s + SIDE] : null;
-  if (!geo) return;
-  const [x0, y0, x1, y1] = geo;
-  pg.append("path").style("--c", kd.color).attr("class", d.c && d.r ? "full" : "partial")
-    .attr("d", path({ type: "Polygon", coordinates: [[[x0, y0], [x0, y1], [x1, y1], [x1, y0], [x0, y0]]] }));
+  for (const q of state.probe?.found || [])
+    pg.append("path").style("--c", "var(--series-attack)").attr("d", path(rect(q.w, q.s, q.w + SIDE, q.s + SIDE)));
   scaleMarks();
 }
 
-// ── The keys so far ──────────────────────────────────────────────────────────
-function buildTables() {
-  const wrap = d3.select("#keys");
-  for (const kd of KEYS) {
-    const L = LETTERS[kd.key];
-    const sec = wrap.append("div").attr("class", "keytab");
-    sec.append("h3").html(`<span class="swatch" style="background:${kd.color}"></span>${kd.name}` +
-      `${kd.suffix ? ` <span class="mono">(…${kd.suffix})</span>` : ""} <span class="muted">${kd.what}</span>`);
-    for (const [axis, label, p] of [["col", "Columns, west to east", "E"], ["row", "Rows, south to north", "N"]]) {
-      const rs = Object.values(L[axis]).sort((a, b) => deg(a.edge) - deg(b.edge));
-      const line = sec.append("div").attr("class", "letters");
-      line.append("span").attr("class", "muted").text(label);
-      // Gaps between known letters show as dots, one per unplaced 20' strip
-      let prev = null;
-      for (const r of rs) {
-        const v = deg(r.edge);
-        if (prev != null) for (let i = Math.round((v - prev) / SIDE) - 1; i > 0; i--) line.append("span").attr("class", "gap").text("·");
-        line.append("span").attr("class", `lt ${r.confidence}`).style("--c", kd.color)
-          .attr("title", `${r.letter}: ${dm(v, p)} (${r.confidence}). ${r.evidence}`)
-          .html(`<b>${r.letter}</b><small>${dm(v, p)}</small>`);
-        prev = v;
-      }
-    }
-  }
+// ── The sequence ──────────────────────────────────────────────────────────────
+function buildSequence() {
+  const g = KEY.grids.aircraft, c0 = deg(g.column_origin), r0 = deg(g.row_origin);
+  const colOf = i => 120 + mod(c0 + i * SIDE - 120, PERIOD), rowOf = i => 5 + mod(r0 - i * SIDE - 5, PERIOD);
+  d3.select("#seq").selectAll("span").data(SEQ).join("span").attr("class", "lt")
+    .attr("title", (d, i) => `${d}: column from ${dm(colOf(i), "E")}, row from ${dm(rowOf(i), "N")} (and every 15°)`)
+    .html((d, i) => `<b>${d}</b><small>${dm(colOf(i), "E")}</small><small>${dm(rowOf(i), "N")}</small>`);
 }
