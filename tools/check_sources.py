@@ -73,6 +73,7 @@ CITES = {
     "bezugspunkte/feb1944.csv": ["frame"],
     "bezugspunkte/jan1944.csv": ["frame"],
     "engagements/positions.csv": ["ref"],
+    "engagements/launches.csv": ["ref"],     # a carrier group's launches on the day, one row a launch
     "film/clips.csv": ["source"],
 }
 # files whose rows don't carry a citation of their own, and why
