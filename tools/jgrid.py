@@ -14,6 +14,7 @@ rows of each repeat from the equator to 45N. How the digit and last kana subdivi
 The key and anchors are hand-edited in reference/jgrid/ (guides/JAPANESE-GRID.md).
 
   python3 tools/jgrid.py decode メキ三ツ [--near 27,130] [--grid ship]
+  python3 tools/jgrid.py encode 26-50N 129-30E   the square's two kana, aircraft and ship codes
   python3 tools/jgrid.py check          the anchors against the key: inside their square, and where in it?
   python3 tools/jgrid.py key            the sequence and where each grid puts it
 """
@@ -68,6 +69,14 @@ def squares(code, key, grid="aircraft", near=None):
     return [(s, s + side, w, w + side) for s in souths for w in wests]
 
 
+def encode(lat, lon, key, grid="aircraft"):
+    """The column and row kana of the square a point lies in: encode(22.283, 129.917, key) -> 'メリ'."""
+    seq, side, g = key["sequence"], key["square_minutes"] / 60, key["grids"][grid]
+    col = math.floor((lon - deg(g["column_origin"])) / side + 1e-9)
+    row = -math.floor((lat - deg(g["row_origin"])) / side + 1e-9)
+    return seq[col % len(seq)] + seq[row % len(seq)]
+
+
 def describe(code, key, grid="aircraft", near=None):
     found = squares(code, key, grid, near)
     if not found:
@@ -113,6 +122,10 @@ def main(argv):
     near = tuple(float(x) for x in argv[argv.index("--near") + 1].split(",")) if "--near" in argv else None
     if cmd == "decode" and len(argv) > 1:
         print(describe(argv[1], key, grid, near))
+    elif cmd == "encode" and len(argv) > 2:
+        lat, lon = deg(argv[1]), deg(argv[2])
+        print(f"{argv[1]} {argv[2]}: aircraft {encode(lat, lon, key)}, ship {encode(lat, lon, key, 'ship')}"
+              " (the ship code adds the large block before them)")
     elif cmd == "check":
         sys.exit(1 if check(key) else 0)
     elif cmd == "key":

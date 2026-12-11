@@ -17,6 +17,7 @@ anchors.
 
 ```bash
 python3 tools/jgrid.py decode メキ三ツ [--near 27,130] [--grid ship]   # the square (each 15° repeat, or the nearest)
+python3 tools/jgrid.py encode 26-50N 129-30E   # a position's two kana, aircraft and ship codes
 python3 tools/jgrid.py check              # every anchor: is it inside its square, and where in it?
 python3 tools/jgrid.py key                # the sequence and where each grid puts it
 ```

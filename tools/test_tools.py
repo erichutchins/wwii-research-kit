@@ -97,6 +97,14 @@ class Grids(unittest.TestCase):
         self.assertEqual(quietly(jgrid.check, jgrid.load_key()), 0,
                          "a firm or second-hand anchor is more than 10 nm outside its square")
 
+    def test_the_kana_grid_encodes_a_position(self):
+        # Itō p. 21: 22-17N 129-55E is ヘテソ22 on the ship chart; the aircraft letters are 22 places back
+        key = jgrid.load_key()
+        lat, lon = jgrid.deg("22-17N"), jgrid.deg("129-55E")
+        self.assertEqual(jgrid.encode(lat, lon, key), "メリ")
+        self.assertEqual(jgrid.encode(lat, lon, key, "ship"), "テソ")
+        self.assertEqual(jgrid.encode(27.5, 129.8, key), "メキ")   # O1, 21 Apr 1945
+
     def test_the_kana_grid_ship_code_decodes_ozawas_waypoints(self):
         # Itō p. 73: four of Ozawa's waypoints, Leyte 1944, with the war history's positions; 55 is the square's
         # centre and 00 its north-west corner
