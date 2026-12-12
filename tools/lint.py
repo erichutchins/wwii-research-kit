@@ -675,8 +675,11 @@ def on_land(rings, lon, lat):
             continue
         c = False
         for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
-            if (ay > lat) != (by > lat) and lon < (bx - ax) * (lat - ay) / (by - ay) + ax:
-                c = not c
+            if (ay > lat) != (by > lat):
+                # an edge that jumps across the antimeridian (Fiji's islands, Chukotka) is the cut along 180°
+                x = 180 if abs(bx - ax) > 180 else (bx - ax) * (lat - ay) / (by - ay) + ax
+                if lon < x:
+                    c = not c
         if c:
             inside = not inside   # a hole inside its polygon cancels it
     return inside
