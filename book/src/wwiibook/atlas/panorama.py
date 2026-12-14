@@ -423,6 +423,9 @@ def panorama(ex: Extent, width_in: float | None = None, highlight: str | None = 
     # the Catholic cathedral, named, for an extent that asks for its churches (the rest are the inset's)
     cathedral_svg: list[str] = []
     cathedral_labels: list[str] = []
+    k_own = float(ex.emphasis.get("own", 1))               # an extent may set its own marks' words larger
+    k_cath = float(ex.emphasis.get("cathedral", 1))
+    k_town = {str(n): float(v) for n, v in (ex.emphasis.get("towns") or {}).items()}
     churches = [f for f in _load(ex, "churches") if f["properties"].get("catholic")
                 and f["properties"]["kind"] == "cathedral"] if ex.churches else []
     for f in churches:
@@ -431,7 +434,7 @@ def panorama(ex: Extent, width_in: float | None = None, highlight: str | None = 
             continue
         cathedral_svg.append(_cathedral(cx, cy))
         labels.occupy(cx - 4, cy - 11, 8, 11)
-        cathedral_labels.append(labels.place(cx, cy - 4, [(f["properties"]["name"], 6.4, CATHEDRAL, "bold", DISPLAY)],
+        cathedral_labels.append(labels.place(cx, cy - 4, [(f["properties"]["name"], 6.4 * k_cath, CATHEDRAL, "bold", DISPLAY)],
                                        force=True, gap=4))
     own, own_labels, own_marks = [], [], record.marks(ex)
     places = [f for f in _load(ex, "places") if f["properties"]["name"] not in ex.not_places]
@@ -474,8 +477,8 @@ def panorama(ex: Extent, width_in: float | None = None, highlight: str | None = 
                 own.append(symbols.symbol(mx, my, m["symbol"], colour=c, scale=1.1))
             else:
                 own.append(f'<circle cx="{mx:.1f}" cy="{my:.1f}" r="2" fill="{c}" stroke="#ffffff" stroke-width="0.6"/>')
-            words = ([(record.span(m), 6.2, c, "bold", DISPLAY)] if towns_of[id(m)] else
-                     [(record.name(m), 6.6, c, "bold", DISPLAY), (record.span(m), 6, c, "normal", DISPLAY)])
+            words = ([(record.span(m), 6.2 * k_own, c, "bold", DISPLAY)] if towns_of[id(m)] else
+                     [(record.name(m), 6.6 * k_own, c, "bold", DISPLAY), (record.span(m), 6 * k_own, c, "normal", DISPLAY)])
             own_labels.append(labels.place(mx, my, words, force=True,
                                            gap=9 if m["current"] and m["symbol"] and m["placed"] != "town" else 3.5))
         else:
@@ -511,7 +514,7 @@ def panorama(ex: Extent, width_in: float | None = None, highlight: str | None = 
         if not (4 < px < W - 4 and 4 < py < H - 4):
             continue
         major = p["name"] in ex.towns or ex.label(p["name"])[0] in ex.towns
-        size = 7.6 if major else 6.2
+        size = (7.6 if major else 6.2) * k_town.get(p["name"], k_town.get(ex.label(p["name"])[0], 1))
         name, today = ex.label(p["name"])
         lines = [(name, size, TOWN if major else MUTED, "bold" if major else "normal", DISPLAY)]
         if today:

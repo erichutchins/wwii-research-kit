@@ -19,6 +19,10 @@ stations:                            # units' own positions and engagements (rec
     from: 1945-01-20
     to: 1945-02-28
     symbol: {arm: antiaircraft, echelon: i, letter: Hq, label: "128"}   # FM 21-30 (1943), chart 26
+emphasis:                            # the followed units' positions, Metz and its cathedral: larger words
+  own: 1.6
+  cathedral: 1.6
+  towns: {Metz: 1.5}
 churches: true                       # the city's Catholic churches: the cathedral on the views, all of them on the inset
 inset:
   title: Metz, the old town

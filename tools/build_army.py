@@ -59,7 +59,7 @@ AGREE_KM = 8
 # situation map, loc-12ag); cp = a headquarters' command post, from the ETO
 # order of battle: its own position; uaar = the unit's own after action report, as transcribed: its own position
 AAR = r"aar3/p\d{3}"
-PAGE = {"mr": r"rg64-\d+/p\d{4}", "btry": r"ok45th-\d+/p\d{2}", "bn": r"ok45th-\d+/p\d{2}",
+PAGE = {"mr": r"rg64-\d+/p\d{4}|fold3-\d+", "btry": r"ok45th-\d+/p\d{2}", "bn": r"ok45th-\d+/p\d{2}",
         "regt": r"rg64-\d+/p\d{4}", "hist": r"hist894/p\d{2}", "aar": AAR,
         "div": AAR + r"|gi9ad|wiki9ad|almanac9ad|etoob-\w+/p\d+(?:-\d+)?|rg64-\d+/p\d{4}|loc-12ag/ict\d+",
         "cp": r"etoob-\w+/p\d+(?:-\d+)?|ok45th-\d+/p\d{2}", "uaar": r"eucmh60aib/\d{4}-\d{2}|ok45th-\d+/p\d{2}"}
