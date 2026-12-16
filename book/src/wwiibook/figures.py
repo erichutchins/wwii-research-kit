@@ -492,7 +492,7 @@ def _locator(f: geo.Frame, x0: float, H: float, cfg: dict) -> str:
 
 def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str], fronts: list[str],
               window: list[str] | None = None, height_in: float | None = None, legs: str = "full",
-              height_of_in: float | None = None) -> tuple[str, dict]:
+              height_of_in: float | None = None, dates: str = "months") -> tuple[str, dict]:
     """A person's stations (his units' positions, as a JSON file a family layer supplies beside its book) on one or more
     panels side by side at one height: say the United States and Europe, with the crossing between them.
 
@@ -511,7 +511,9 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     colour), frames (a detail map's ground outlined: west, south, east, north and its words), lines (a front traced
     from a cited map other than the 12th Army Group's: points, words, at, anchor; drawn as the fronts are). `window` is one span of
     dates or a list of them.
-    Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
+    Fronts are the 12th Army Group's traced lines for the days given, the last one strongest. `dates`: "months" labels
+    each place with the months of its stations ("Apr 1945"), "days" with the days ("17–21 Apr 1945"), for a map of a
+    few weeks."""
     from . import cartography as carto
     # `window`: one span of dates (from, to), or a list of spans, as a map of two separate passages needs
     spans = [] if not window else [window] if isinstance(window[0], str) else list(window)
@@ -599,7 +601,7 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             continue
         (s0, at0), (s1, _) = group[0], group[-1]
         pi, px, py = at0
-        short = any(d in (s0.get("from") or "")[:7] for d in ("1944-06", "1944-07"))
+        short = dates == "days" or any(d in (s0.get("from") or "")[:7] for d in ("1944-06", "1944-07"))
         svg = placers[pi].place(px, py, [(name, 7.2, INK, "bold", carto.DISPLAY),
                                          (_span_words(s0, s1, short), 6.2, MUTED, "normal", carto.DISPLAY)], force=True)
         route_labels.append(svg)
