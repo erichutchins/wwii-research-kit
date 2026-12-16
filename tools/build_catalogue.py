@@ -83,6 +83,7 @@ FILES = {   # a file's name -> what it holds, in a line
     "attacks.csv": "torpedoes fired and gun attacks", "attack_sheets.yml": "torpedo attack data sheets, as typed",
     "japanese.yml": "the Japanese record of the attacks, in the original and in translation",
     "claims.yml": "claims paired with the losses recorded", "frupac.yml": "FRUPAC radio-intelligence map notes",
+    "awards.yml": "the decorations the patrol earned, as their citations give them",
     "ship.yml": "the ship: class, hull, patrols, commanding officers", "README.md": "notes on the transcription",
     "decklog.csv": "deck-log positions (copied by hand at the archive)", "dives.yml": "dives and their context",
     "track.geojson": "the track (generated)", "tracks.geojson": "every track (generated)",

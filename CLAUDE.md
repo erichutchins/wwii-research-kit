@@ -26,7 +26,7 @@ For film of a place and date, follow the skill `find-film` (rules in `records/fi
   are the source of truth; fields in `records/SCHEMA.md`. CSV for tables (RFC 4180: a cell of words, a quote or a
   note, is quoted); long prose goes in YAML or Markdown with front matter; JSON is generated.
   - `boats/<hull>-<name>/ship.yml` + `patrol-N/` (positions, depths, layers, attacks.csv and attack_sheets.yml,
-    japanese.yml, claims.yml, frupac.yml); `ships/<hull>-<name>/`; `engagements/<id>/` (engagement.md, events.yml, claims.yml,
+    japanese.yml, claims.yml, frupac.yml, awards.yml); `ships/<hull>-<name>/`; `engagements/<id>/` (engagement.md, events.yml, claims.yml,
     positions.csv; `guides/ENGAGEMENTS.md`); `convoys/<id>/convoy.md`; `army/`; `seabees/`;
     `silhouettes/silhouettes.yml` (recognition silhouettes, each citing its plate).
   - `inventory.yml`: every report, found or not, and how far along it is. Update it with the work.
