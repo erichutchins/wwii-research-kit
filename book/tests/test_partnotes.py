@@ -16,13 +16,17 @@ BOOK = Path(__file__).resolve().parents[1] / "examples" / "running-text" / "book
 
 MORE = """
 #running-text(title: [A second chapter], recto: false, restart-notes: false)[
-Carried on.#note(cite: "hist313/p90") A note with "quotes", _emphasis_, a \\# and a source line
-(#source-line("rg64-480601116/p0031")).#note[It says "so" at #source-line("hist313/p91")]
+Carried on.#note(cite: "fisher/p90") A note with "quotes", _emphasis_, a \\# and a source line
+(#source-line("rg64-481436282/p0226")).#note[It says "so" at #source-line("fisher/p91")]
 ]
 #running-text(title: [A third chapter], recto: false)[
-Begun again.#note(cite: "rg64-480601116/p0032")[Its words]
+Begun again.#note(cite: "rg64-481436282/p0228")[Its words]
 ]
 """
+
+
+# a secondary source for the added chapters, in the book's sources as a book gives them
+SOURCES = '#show: on-grid.with(sources: (fisher: [Fisher, _Cassino to the Alps_ (1977)],))\n'
 
 
 def _kw(root: Path, mode: str) -> dict:
@@ -36,6 +40,7 @@ def built(tmp_path_factory):
     (copy / "build").mkdir(exist_ok=True)
     (copy / "build" / "assets.json").write_text("{}")
     src = (copy / "book.typ").read_text()
+    src = src.replace("#show: on-grid\n", SOURCES, 1) if "#show: on-grid\n" in src else src
     i = src.index("#section-sources(")
     (copy / "book.typ").write_text(src[:i] + MORE + "\n" + src[i:])
     typst.compile(str(copy / "book.typ"), output=str(copy / "book.pdf"), **_kw(copy, "part"))
@@ -47,7 +52,7 @@ def test_the_text_keeps_its_calls_and_sets_no_notes_or_sources(built):
     copy, got = built
     text = "\n".join(p.get_text() for p in pymupdf.open(str(copy / "book.pdf")))
     assert "NOTES" not in text and "Sources" not in text
-    assert "NAID 480601116, p. 32" not in text      # a note's source line is set nowhere in the text
+    assert "NAID 481436282, p. 228" not in text      # a note's source line is set nowhere in the text
     assert len(got["notes"]) > 10 and got["sources"]
 
 
@@ -57,9 +62,9 @@ def test_every_note_is_written_out_with_its_number_chapter_and_source_line(built
     ns = [v["n"] for v in notes]
     assert ns[-1] == 1 and ns[:-1] == list(range(1, len(ns)))        # carried on into chapter two, begun again in three
     assert [partnotes.plain(v["chapter"]) for v in notes[-3:]] == ["A second chapter"] * 2 + ["A third chapter"]
-    assert "National Archives, RG 64, NAID 480601116, p. 32" in partnotes.plain(notes[-1]["text"])
+    assert "National Archives, RG 64, NAID 481436282, p. 228" in partnotes.plain(notes[-1]["text"])
     inner = partnotes.plain(notes[-2]["text"])
-    assert inner.startswith('It says "so" at History of the 313th Infantry') and "p. 91" in inner
+    assert inner.startswith('It says "so" at Fisher, Cassino to the Alps') and "p. 91" in inner
 
 
 def test_sections_follow_the_numbering(built):
@@ -96,8 +101,8 @@ def test_the_notes_file_sets_every_note_by_section_then_the_sources(built, tmp_p
     nums = [sp["text"].strip() for p in doc for b in p.get_text("dict")["blocks"] for ln in b.get("lines", [])
             for sp in ln["spans"] if re.fullmatch(r"\d+", sp["text"].strip()) and abs(sp["size"] - 7.2) < 0.3]
     assert [int(x) for x in nums] == [v["n"] for v in got["notes"]]
-    assert 'It says “so” at History of the 313th Infantry' in text
+    assert 'It says “so” at Fisher, Cassino to the Alps' in text
     # one list of the whole book's sources, every run's: a source cited in both copies listed once, its pages joined
     listed = text[text.index("SOURCES"):]
-    assert listed.count("Morning Reports for July 1944") == 1 and listed.count("History of the 313th Infantry in World") == 1
-    assert re.search(r"Morning Reports for July 1944: Roll 523 \(5 of 5\), pp\. 9, 10, .*\b32, 58\.", listed)
+    assert listed.count("Morning Reports for July 1944") == 1 and listed.count("Cassino to the Alps") == 1
+    assert re.search(r"Morning Reports for July 1944: Roll 751 \(1 of 5\), pp\. 202, 211, .*\b220, 228\.", listed)

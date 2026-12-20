@@ -290,7 +290,7 @@ def _grid(req: dict, build: Path) -> dict:
     if req["view"] == "ladder":
         svg, notes = gridref.ladder(req["case"], req.get("width") or 7.2, int(req.get("columns") or 2))
     else:
-        svg, notes = gridref.zones(req.get("width") or 7.2)
+        svg, notes = gridref.zones(req.get("width") or 7.2, req.get("cases"))
     name = f"{_slug(req['key'])}.svg"
     (build / name).write_text(svg)
     return {"kind": "grid", "path": f"build/{name}", **notes}

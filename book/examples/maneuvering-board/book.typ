@@ -1,7 +1,8 @@
-// An attack on the Navy's maneuvering board, on the magazine grid: BANG's attacks 3 and 4 on convoy TAKA-909,
-// 19 September 1944, from her attack data sheets (the kit's engagements/taka-909-1944-09-19/engagement.json), solved by
-// the kit's site/engage.js; what BANG recorded of the hits, and the Japanese records' own account of the same minutes;
-// a punched-card QR code to the engagement's page on the kit's site.
+// An attack on the Navy's maneuvering board, on the magazine grid: SPADEFISH's attacks 2A and 2B on convoy HI-81,
+// 17 November 1944, from her attack data sheets (the kit's engagements/shinyo-1944-11-17/engagement.json), solved by
+// the kit's site/engage.js; what SPADEFISH recorded of the hits, and the Japanese records' own account of the same
+// minutes (the other side's record, originals beside our translations); a punched-card QR code to the engagement's
+// page on the kit's site.
 //   uv run wwii-book build examples/maneuvering-board/book.typ
 #import "@local/wwii-book:0.1.0": *
 #let wwii = init(assets: json("build/assets.json"), load: p => read(p, encoding: none))
@@ -10,57 +11,55 @@
   jacar: (title: [JACAR], id: true),   // a JACAR reference code names the item, so it is kept
 ))
 
-#let pr = "rg38-74802831"   // BANG's third war patrol report
+#let pr = "rg38-74850233"   // SPADEFISH's second war patrol report
 
-#part-title[East of Formosa, 1944]
+#part-title[The Yellow Sea, 1944]
 
 #running-text(
-  eyebrow: [19 September 1944 · east of Formosa · zone K (−10)],
-  title: [Bow and stern in fifty-five seconds],
-  standfirst: [Two salvos at two ships of convoy TAKA-909, plotted as a fire-control party would have plotted them,
-    and set beside what the convoy's escorts wrote down.],
+  eyebrow: [17 November 1944 · the Yellow Sea · zone I (−9)],
+  title: [Bow and stern in a minute],
+  standfirst: [Two salvos at two ships of convoy HI-81, plotted as a fire-control party would have plotted them,
+    and set beside what the convoy's escort division wrote down.],
 )[
-BANG had to "run under bow and beam escort to get in", tracking by sound alone for twenty minutes below periscope
-depth.#note(cite: pr + "/p17") At 0915 she fired four torpedoes from the bow tubes at one AK "similar to ADEN MARU";
-at 0915-55, fifty-five seconds later by the sheet's typed seconds, she fired four from the stern at a
-second.#note(cite: pr + "/p19") Then she "went immediately to 400 feet as I had seen another escort ... at about 2000
-yards with a 0° angle on the bow".#note(cite: pr + "/p07")
+SPADEFISH made both attacks on the surface at night, "using TBT bearings and radar ranges".#note(cite: pr + "/p29")
+At 2303 she fired her six bow tubes at "One large escort carrier"; at 2304 she fired four from the stern at the
+convoy's "Large tanker", the target zigging after her second torpedo.#note(cite: pr + "/p31")
 
-Plotted from the sheets' numbers, the two targets lay on either side of her: the first fine on the port bow at 1,400
-yards, the second astern at 1,200. She fired from inside the convoy.
+Plotted from the sheets' numbers, the two targets lay apart: the carrier at 4,110 yards, the tanker at 2,980. She
+turned between the salvos, and her own course and speed at the second, 075° at 7 knots, are not those of the first,
+175° at 14.#note(cite: pr + "/p29")#note(cite: pr + "/p31")
 
 == What each side wrote down
 
-The sheets type "2 Hits" for each salvo and do not say which torpedoes hit. For the first BANG claimed one AK damaged,
-having "heard two timed hits"; for the second, one sunk, with "prolonged breaking up noises through
-hull".#note(cite: pr + "/p17")#note(cite: pr + "/p19")
+The first sheet has "four hits" and the carrier "sinking by the stern"; the second claims the tanker damaged, from an
+explosion "which timed correctly for torpedo from No. 10 tube".#note(cite: pr + "/p29")#note(cite: pr + "/p31") The
+narrative is plainer about the second: "No explosion was seen. Every one was watching the CVE burn
+up".#note(cite: pr + "/p12")
 
-The convoy's escorts kept their own clock, zone I, an hour behind BANG's. The minesweeper W-15's diary has the
-convoy's seventh ship, Tosei Maru, torpedoed at 0820: five minutes after BANG's first salvo, 0815 by the escorts'
-clock.#note(cite: "jacar:C08030607800/p53") The 4th Surface Escort Division's diary has No. 2 Tosei Maru
-sunk,#note(cite: "jacar:C08030144100/p12") and the Navy's daily summary of escort events calls her a 500-ton cargo
-ship.#note(cite: "jacar:C16120660000/p07") No Japanese record names a second ship hit. Neither side's record says
-which of BANG's two targets Tosei Maru was, and the board does not choose: her position, as W-15 reckoned it, lies
-nine miles from where BANG reckoned her own, a gap of the size two navigators' dead reckoning often leaves.
+The convoy's escort division kept the same clock, zone I. Its table of warships lost has the escort carrier Shinyō
+sunk at 2307 on the 17th,#note(cite: "jacar:C08030141700/p49") four minutes after the first salvo and two after the
+first hit SPADEFISH saw. Its convoy chart gives the same, beside HI-81's track,#note(cite: "jacar:C08030141700/p52")
+and it lists no HI-81 ship damaged that night. The tanker of the second attack has no match in the Japanese tables;
+the board draws the claim and leaves it unmatched.
 
-#across(at: top, (wwii.maneuvering-board)("taka-909-1944-09-19", ("Attack 3", "Attack 4"), boat: "bang",
+#across(at: top, (wwii.maneuvering-board)("shinyo-1944-11-17", ("Attack 2A", "Attack 2B"), boat: "spadefish",
   width: 4.6in, parts: ("figure", "key"),
-  caption: [BANG's attacks 3 and 4 on one board, own ship at the centre at 0915 K. In pencil, each target where the
-  sheet's range and the solution put it at firing (A, forward; B, aft) and its course while the torpedoes ran,
-  assumed steady. In BANG's blue, each torpedo on own course plus its typed gyro angle, drawn from the first ring out,
-  as far as its run; a dashed ring is what BANG recorded of that salvo. In red, the Japanese records' ship torpedoed
-  and sunk, placed by their own positions: off the board, so on its rim at their bearing and distance. The escort she
-  dived from has no bearing in the record and is not drawn.]))
+  caption: [SPADEFISH's attacks 2A and 2B on one board, own ship at the centre at 2303 I. In pencil, each target where
+  the sheet's range and the solution put it at firing (A, the carrier; B, the tanker) and its course while the
+  torpedoes ran, assumed steady. In SPADEFISH's blue, each torpedo on own course plus its typed gyro angle, drawn from
+  the first ring out, as far as its run; a dashed ring is what SPADEFISH recorded of that salvo. In red, the Japanese
+  records' ships sunk, placed by their own positions: off the board, so on its rim at their bearing and distance.]))
 
-#(wwii.maneuvering-board)("taka-909-1944-09-19", ("Attack 3", "Attack 4"), boat: "bang", width: 4.6in,
-  parts: ("japanese",), japanese-intro: [The Japanese records of 19 September that the kit holds for convoy TAKA-909,
-    as written, with our translations. J02 and J04 both rest on the escorts' reports, so they count once.])
+#(wwii.maneuvering-board)("shinyo-1944-11-17", ("Attack 2A", "Attack 2B"), boat: "spadefish", width: 4.6in,
+  parts: ("japanese",), japanese-intro: [The Japanese records of 17 November that the kit holds for convoy HI-81, as
+    written, with our translations. J01 and J02 are the same headquarters' summaries of each loss, so they count
+    once. Mayasan Maru, at 1812, is PICUDA's hour, not SPADEFISH's.])
 
-#see-it-move[The kit's page for this engagement plays the same records on one clock: BANG's track, the attacks, the
-escorts' records and her depth through the four and a half hours of depth charges that followed.]
+#see-it-move[The kit's page for this engagement plays the same records on one clock: SPADEFISH's and PICUDA's
+tracks, the attacks, and the escort division's record of the two ships lost.]
 
-#(wwii.punch-card)("https://erichutchins.github.io/wwii-research-kit/engagement.html?e=taka-909-1944-09-19",
-  fields: ("U.S.S. BANG\n(SS-385)", "TAKA-909", "182315Z\nSEP 44"), heads: ("VESSEL", "CONVOY", "DATE-TIME GROUP"))
+#(wwii.punch-card)("https://erichutchins.github.io/wwii-research-kit/site/engagement.html?e=shinyo-1944-11-17",
+  fields: ("U.S.S. SPADEFISH\n(SS-411)", "HI-81", "171403Z\nNOV 44"), heads: ("VESSEL", "CONVOY", "DATE-TIME GROUP"))
 
-#section-sources(titles: ("74802831": "USS Bang, August 1944 - September 1944"))
+#section-sources(titles: ("74850233": "USS Spadefish, October 1944 - December 1944"))
 ]

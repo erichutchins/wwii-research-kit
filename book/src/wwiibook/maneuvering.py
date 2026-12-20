@@ -323,7 +323,17 @@ def board(engagement: str, attacks: list[str], width_in: float = 5.5, boat: str 
             brg, nm = _bearing_nm(own["lat"], own["lon"], e["lat"], e["lon"])
             rec.update(bearing=round(brg), nm=round(nm, 1))
         japanese.append(rec)
-    placed = [j for j in japanese if "bearing" in j]
+    # two records of one loss at one position and time (a headquarters' table and its chart) are one mark, labelled
+    # with both records
+    groups: dict[tuple, dict] = {}
+    for j in japanese:
+        if "bearing" in j:
+            key = (j["ship"], j["local"], j["kind"], j["bearing"], j["nm"])
+            if key in groups:
+                groups[key] = {**groups[key], "record": f"{groups[key]['record']}, {j['record']}"}
+            else:
+                groups[key] = j
+    placed = list(groups.values())
     for k, j in enumerate(sorted(placed, key=lambda j: j["bearing"])):
         a_ = math.radians(j["bearing"])
         r_yd = j["nm"] * 2025.4

@@ -1,8 +1,8 @@
 // The grid section: how a unit's typed grid reference finds its place, from the grid's lettered 100 km squares to the
-// hundred metres of a six-figure reference. Two worked cases from the kit's records, each a unit's own morning report
-// read down onto the map it worked from: Battery C, 62nd CA (AA) at Lake Bizerte (North West Africa grid, July 1943)
-// and Company B, 313th Infantry at La Haye-du-Puits (French Lambert Zone I, July 1944). The period instructions are
-// the ones a 1942 Army Map Service sheet prints in its margin. Figures: gridref.py, book/grids/cases.yml.
+// hundred metres of a six-figure reference. A worked case from the kit's records, a unit's own morning report read
+// down onto the map it worked from: Battery A, 62nd CA (AA) at Lake Bizerte (North West Africa grid, July 1943). The
+// period instructions are the ones a 1942 Army Map Service sheet prints in its margin. Figures: gridref.py,
+// book/grids/cases.yml.
 //   uv run wwii-book build examples/grid-references/book.typ
 #import "@local/wwii-book:0.1.0": *
 #let wwii = init(assets: json("build/assets.json"), load: p => read(p, encoding: none))
@@ -14,8 +14,8 @@
   grid: [Position computed from the reference (the kit's tools/grid_ref.py)],
 ))
 
-#let bz = "rg64-427182819"   // Battery C, 62nd CA (AA): July 1943
-#let mr = "rg64-480601116"   // Company B, 313th Infantry: July 1944
+#let bz = "rg64-427180737"   // Battery A, 62nd CA (AA): June and July 1943
+#let it = "rg64-478085645"   // Battery C, 894th AAA AW Bn: late June 1944
 
 #part-title[Reading the records]
 
@@ -57,61 +57,47 @@ the records' references fall on, and every station in the records that a unit ga
 grid the letters repeat in every 500 km block, and no record read prefixes the block: a reference is put in the block
 nearest the town the same report names. On Lambert Zone I the 500 km square is V, and the clerks typed it.
 
-== Two references, read down
+== A reference, read down
 
-Battery C, 62nd Coast Artillery (Antiaircraft), gave its station from 4 to 7 July 1943 as "J 775914 Sheet 6,
-1:50,000 Br N.W.A. Grid": square J, 77.5 kilometres east, 91.4 north, on the sheet of Djebel Ichkeul.#note(cite: bz + "/p0546")[The
-report of 5 July. On the 4th's, a serial number stamped over the station covers the letter] Read
-down, it falls on the south-east shore of Lake Bizerte, about eight kilometres east of Ferryville, where the battery's
-June report had put it "on east shore of Lake Bizerte".#note(cite: "grid")[The square letter is the nearest J to
-Ferryville; one J further would be 500 km away]
+Battery A, 62nd Coast Artillery (Antiaircraft), reached the shore of Lake Bizerte on 20 June 1943, after five days on
+the road from Algiers, and the next day gave its station as "J-814958".#note(cite: bz + "/p0651") From 1 July the
+daily forms add the sheet and the grid: "J814958 Sheet 6, 1:50,000 Br NWA Grid", square J, 81.4 kilometres east,
+95.8 north, on the sheet of Djebel Ichkeul.#note(cite: bz + "/p0655")[The same on the forms of 6, 11 and 16 July] Read
+down, it falls on the east shore of the lake, about eleven kilometres south of Bizerte.#note(cite: "grid")[The
+square letter is the nearest J to Bizerte, the town the report of 20 June names; one J further would be 500 km
+away]
 
-Company B, 313th Infantry, gave its station on 11 July 1944 as "1/4 Mile NW VO 1683 French Lambert Zone 1".#note(cite: mr + "/p0027")
-Four figures name a kilometre square, not a point. And here the letter is wrong: from 5 July the clerk typed square O
-where the figures belong to square T, a hundred kilometres to the south. Read as typed, the company is in the
-Channel; read as VT, it is a kilometre and a half west of La Haye-du-Puits, where the regiment's attack of the 11th
-went in.#note(cite: mr + "/p0014")[The kit keeps the reference as typed and places the company at VT 1683, with the
-reason in the row's note] A letter is a hundred kilometres. A wrong letter is easy to catch, because the figures
-still fit the town; a wrong figure is not.
+A letter is a hundred kilometres, and a wrong one is easy to catch, because the figures still fit the town; a wrong
+figure is not. In Italy a year later Battery C, 894th AAA Automatic Weapons Battalion, gave its station on 27 June
+1944 as "Castelnouvo, QE 09", and on the next day's form as "Castelnuovo, QE 99".#note(cite: it + "/p0011")[The
+form of 28 June is p0013] Two letters and two figures name a square ten kilometres on a side, and one figure moves
+it ninety kilometres east. Only the town the clerk typed beside it says which form is right, and the kit keeps both
+as typed.
 ]
 
 #pagebreak()
 #across-all(at: top)[
-  #(wwii.grid-figure)(view: "zones", width: 7.2in)
+  #(wwii.grid-figure)(view: "zones", cases: ("lake-bizerte",), width: 7.2in)
   #photo-caption(
     ours: [The grids the records use, with their 100 km squares lettered as the kit's tools letter them: the North
       West Africa grid (purple; its letters repeat in every 500 km block, the heavy lines), the French Lambert Zone I
       (blue; the 500 km square V) and the Nord de Guerre (green; one block). Each is drawn over the ground the
-      records' references fall on, not the zone's official limits. A dot is a station a unit gave by grid; the two
-      rings are the references read down on the next pages, and the dashed ring is the second one as its clerk typed
-      it.],
+      records' references fall on, not the zone's official limits. A dot is a station a unit gave by grid; the ring is
+      the reference read down on the next page.],
     credit: [Drawn for this book from the kit's grid definitions (tools/grid_ref.py)])
 ]
 
 #pagebreak()
 #across-all(at: top)[
-  #(wwii.facsimile)(bz + "/p0546", crop: (0.1, 0.035, 0.85, 0.085), width: 4.6in, bare: true)
+  #(wwii.facsimile)(bz + "/p0655", crop: (0.03, 0.03, 0.95, 0.105), width: 4.6in, bare: true)
   #v(6pt)
-  #(wwii.grid-figure)(view: "ladder", case: "bizerte", width: 6.7in)
+  #(wwii.grid-figure)(view: "ladder", case: "lake-bizerte", width: 6.7in)
   #photo-caption(
-    ours: [Battery C, 62nd CA (AA), 5 July 1943: its morning report's heading, and its station read down from the
+    ours: [Battery A, 62nd CA (AA), 1 July 1943: its morning report's heading, and its station read down from the
       100 km square J to the hundred metres the six figures name. Panels 1 and 2 draw the coast in the grid's own
       projection; panels 3 and 4 the War Office's own sheet, resampled into the grid by its purple lines, and the
       kit's computed grid lies on the sheet's printed one.],
-    credit: [Facsimile; G.S.G.S. 4225 sheet 6, University of Texas Libraries], cite: bz + "/p0546")
-]
-
-#pagebreak()
-#across-all(at: top)[
-  #(wwii.facsimile)(mr + "/p0027", crop: (0.08, 0.035, 0.86, 0.1), width: 4.6in, bare: true)
-  #v(6pt)
-  #(wwii.grid-figure)(view: "ladder", case: "la-haye", width: 5.9in)
-  #photo-caption(
-    ours: [Company B, 313th Infantry, 11 July 1944: "VO 1683" as typed, read as VT. Panel 1 hatches square O, where
-      the letter as typed would put the company. Four figures name the whole kilometre square. In panels 3 and 4 the
-      nearest map online, IGN's 1950 series, resampled into the 1944 grid (blue); it prints a later kilometre grid of
-      its own in magenta. The names below the report's heading are left out of the crop.],
-    credit: [Facsimile; IGN SCAN 50 Historique], cite: mr + "/p0027")
+    credit: [Facsimile; G.S.G.S. 4225 sheet 6, University of Texas Libraries], cite: bz + "/p0655")
 ]
 
 #pagebreak()

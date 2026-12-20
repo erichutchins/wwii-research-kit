@@ -1,152 +1,129 @@
 // Running text on the magazine grid: two text columns and an outer note column, running heads and folios that
 // alternate by side, numbered side notes made from the citations the components carry, a record quote, facsimiles
-// with caption and credit. Filled from Company B, 313th Infantry's July 1944 in the kit's records (army/stations.csv,
-// army/actions.csv, army/relations.csv) and the company's morning reports.
+// with caption and credit, and a ledger table. Filled from Battery C, 894th AAA AW Battalion's June 1944 (the former
+// Battery G, 67th CA (AA)) in the kit's records (army/stations.csv, army/actions.csv) and the battery's morning
+// reports.
 //   uv run wwii-book build examples/running-text/book.typ
+//   uv run wwii-book build examples/running-text/book.typ --input notes=end    # the notes at the chapter's end
 #import "@local/wwii-book:0.1.0": *
 #let wwii = init(assets: json("build/assets.json"), load: p => read(p, encoding: none))
 #show: book.with(preset: "blurb-magazine")
-#show: on-grid.with(sources: (
-  hist313: [_History of the 313th Infantry in World War II_ (1947)],
-  breakout: [Blumenson, _Breakout and Pursuit_ (1961), ch.],
-  etoob-79ID: [_Order of Battle of the US Army, WWII: ETO_, 79th Infantry Division],
-  ddbzp: [_Hamburger Tageblatt_, 12 July 1944],
-  gallica: [_L'Ouest-Éclair_, 12 July 1944],
-  lastampa: [_La Stampa_, 12 July 1944],
-))
+#show: on-grid
 
-#let mr = "rg64-480601116"   // the company's morning reports, July 1944
-#let jn = "rg64-478558151"   // and June
+#let jn = "rg64-478084644"   // the battery's morning reports, June 1944
+#let jl = "rg64-478085645"   // late June
+#let ju = "rg64-481436282"   // and July
 
-#part-title[The Cotentin, 1944]
+#part-title[The Italian campaign, 1944]
 
 #running-text(
-  eyebrow: [Company B, 313th Infantry · 26 June to 11 July 1944],
-  title: [Towards La Haye-du-Puits],
-  standfirst: [A rifle company's fortnight, from the fall of Cherbourg to the high ground west of La Haye-du-Puits, as
-    its morning reports give it day by day and as the regiment's history tells the two attacks between.],
+  eyebrow: [Battery C, 894th AAA AW Battalion · 2 June to 5 July 1944],
+  title: [North from Rome],
+  standfirst: [An antiaircraft battery's month behind the advance, from the Alban Hills to the walls of Siena, as its
+    morning reports give it day by day: where it was, whom it was guarding, and the night the war came to it.],
 )[
-The 313th Infantry is listed first among the 79th Infantry Division's units,#note(cite: "etoob-79ID/p262") and Company B
-one of the three rifle companies of its 1st Battalion. Each night the company's clerk typed a morning report: who had
-joined and who had left, the strength, and, at the head of the form, where the company was. That heading is the
-station, and it is all the company says of its own whereabouts. It is the spine of this chapter.
+The battery had been Battery G of the 67th Coast Artillery (Antiaircraft) until March, when Fifth Army's general
+order made it Battery C of the 894th AAA Automatic Weapons Battalion.#note(cite: "rg64-466430104/p0094")[General
+Orders No. 42, Headquarters Fifth Army, 14 March 1944, effective 20 March] Its guns were 40 mm and .50 calibre,#note(cite: "rg64-461580516/p0276")[As Battery G it
+reported its rounds by both, 12 January 1944, at Filignano] and its work in these weeks was to keep aircraft off two field artillery battalions, the 933rd and the 17th. Each night its
+clerk typed a morning report: who had joined and who had left, the strength, and, at the head of the form, where the
+battery was. That heading is the station, and it is the spine of this chapter.
 
-On 26 June the station was Cherbourg, the day the port fell.#note(cite: jn + "/p0425") The next day the company was at
-La Glacerie, four miles south-west of a grid point on the French Lambert Zone I grid,#note(cite: jn + "/p0430")[The distance and bearing are
-from the grid point, not from the hamlet; the position is made from both, and is a hamlet's, not a field's]
-and on the 28th at Le Valdécie, inland on the road south.#note(cite: jn + "/p0433") The division had come under VII
-Corps for the drive on the port. From 1 July it was under VIII Corps,#note(cite: "etoob-79ID/p262") and the company's stations turn south, through the hedgerow country towards La Haye-du-Puits.
+On 2 June the station was Carpineto, in the hills south-east of Rome, and the report had nothing else to say: "N/C",
+no change, where the names would be.#note(cite: jn + "/p0961") The strength stood at 165 enlisted men, 163 of them
+present for duty, under one captain, four first lieutenants and a second lieutenant.#note(cite: jn + "/p0961")[As read
+from the scan; the strength is the report's own count]
 
-== The march south
+== The road past Rome
 
-The reports for the first days of July read as a march. On the 2nd the station was Le Mesnil St Martin, at VT 0893;#note(cite: mr + "/p0009") on the 3rd, Barneville sur Mer, on the coast at VT 0395.#note(cite: mr + "/p0010") A
-four-figure reference names a square of the grid a kilometre on a side, and the company is placed in that square, not
-at a point within it. On the 4th the station was given as half a mile north of a grid point near Baudreville, on the eve of the attack south:
+The reports for the next days read as a march. On the 3rd the station was Gavignano, typed with a vowel the scan
+does not settle;#note(cite: jn + "/p0963")[Typed "Gevign?no": the vowel after the g is unclear] on the 4th
+Colleferro, on the 5th the Tenuta di Lunghezza, on the Via Collatina east of the city.#note(cite: jn + "/p0967") Two
+days later it was at Marino in the Alban Hills, and on the 10th at Viterbo, some forty miles north of Rome.#note(cite: jn + "/p0977")
 
-#record-quote(source: [Morning report, Co B, 313th Inf, 4 July 1944, station], cite: mr + "/p0012")[
-  Baudreville, France \ 1/2 Mi N VT 1286 French Lambert Zone 1]
+#record-quote(source: [Morning report, Btry C, 894th AAA (AW) Bn, 14 June 1944, station], cite: jn + "/p0985")[
+  Vicinity of Bolsena, Italy.]
 
-The clerk's form gives the place first, then the grid reference with its distance and bearing, then the grid it is
-on. The distance and bearing run from the grid point, not from the village; where the two disagree, the village is
-the clerk's nearest name and the grid point the more exact.
+"Vicinity of" gives no distance and no bearing, and the kit draws the battery at the town, saying so. Montefiascone
+on the 12th, Bolsena on the 14th and Proceno on the 16th put it on the road up the east side of the lake. On the
+17th the record of events has two men wounded in action, "result of enemy tank shelling";#note(cite: jn + "/p0992")[The
+record names the men; the kit's records do not] they are the first casualties in this month's reports.
 
-== The attack of 5 July
-
-The regiment attacked at half past six on the morning of the 5th, in a column of battalions with the 1st leading,
-toward a bridge south of Saint-Rémy-des-Landes that the history calls Concentration 55.#note(cite: "hist313/p81")
-Company B was on the battalion's western flank:
-
-#record-quote(source: [On 5 July 1944], cite: "hist313/p82")[
-  The first attack was launched by the 1st Battalion, with A Company on the east and B Company on the west, attacking
-  from a line of departure a hedgerow, which was just to the north of the creek. ... At that point they were met by a
-  deadly concentration of heavy artillery ...]
-
-Two attacks by the battalion were repulsed before nightfall, and the companies were withdrawn after dark. The history
-says only that "Our losses had been extremely high".#note(cite: "hist313/p82") The Army's official history has the
-regiment and the task force beside it driven several miles back.#note(cite: "breakout/4/p74") The history's account is
-the regiment's, written after the war; the company's own report for the day gives its station and its men, not the
-attack, and the ground of the attack is not given closer than the creek north of the bridge. The company is placed at
-its station that day.
+== The first grid reference
 
 #across(at: bottom)[
-  #(wwii.facsimile)(mr + "/p0014", crop: (0.08, 0.028, 0.86, 0.1), width: 95%, bare: true)
-  #photo-caption(
-    ours: [The heading of the company's morning report for 5 July 1944. The station is typed "2 Miles SW VO 1185": the
-      clerk's VO for VT, which runs from this report to the 11th. Square O would put the company a hundred kilometres
-      north, in the Channel; the figures fit square T, a kilometre or two from Saint-Rémy-des-Landes, and the company
-      is placed at the village. The names below the heading are left out of the crop.],
-    credit: [Facsimile], cite: mr + "/p0014")
-]
-
-The station that night was Saint-Rémy-des-Landes, two miles south-west of a grid point,#note(cite: mr + "/p0014")[Typed "VO 1185" for VT
-1185; placed at the village] and it is the first of the reports to carry a slip the reader has to
-catch. From the 5th the clerk types the square as VO where the figures belong to VT. Read as typed, the reference is
-in the sea; read as VT, it is a kilometre or two from the village the station names. The kit's records keep the
-reference as typed and place the company at the village, with the reason in the row's note. Nothing is overwritten:
-the reading and the correction stand side by side, and either can be checked against the scan.
-
-== Hedgerows
-
-From the 7th the station was La Gosselinerie, a quarter of a mile north-west of VT 1584, and it stayed there through
-the 10th.#note(cite: mr + "/p0018")[Typed "VO 1584"; placed at VT 1584 and a quarter mile north-west. Through 10 July]
-Four days at one station is the longest stay in these reports. The reports do not say why the company held there; the
-regimental history moves to the next attack. What the reports do give, day by day, is the company's strength and the
-men it lost and gained, and those are the record's own count, not a reckoning made from the history.
-
-On the 11th the regiment attacked again:
-
-#record-quote(source: [On 11 July 1944], cite: "hist313/p83")[
-  At 6:00 A.M. on that date the Regiment continued the attack to the south, again passing through the 315th Infantry.
-  ... The attack was launched in a column of battalions, in order: 2d, 1st, 3d.]
-
-The regiment's left boundary was the road from La Haye-du-Puits to Lessay; it crossed the stream and came up near
-Angoville.#note(cite: "hist313/p83") Company B's station that night was La Surellerie, a quarter of a mile north-west
-of VT 1683, about a kilometre and a half west of La Haye-du-Puits.#note(cite: mr + "/p0027")[Typed "VO 1683"; placed at VT 1683 and a
-quarter mile north-west]
-
-#across(at: top)[
   #grid(columns: (1fr, 1fr), column-gutter: 12pt,
-    (wwii.facsimile)(mr + "/p0028", crop: (0.09, 0.04, 0.85, 0.095), bare: true),
-    (wwii.facsimile)(mr + "/p0028", crop: (0.09, 0.55, 0.85, 0.21), bare: true))
+    (wwii.facsimile)(jn + "/p0997", crop: (0.08, 0.015, 0.88, 0.105), bare: true),
+    (wwii.facsimile)(jl + "/p0003", crop: (0.08, 0.015, 0.88, 0.105), bare: true))
   #photo-caption(
-    ours: [The morning report for 11 July 1944, its heading (left) and its strength (right): five first lieutenants
-      present, one absent and two second lieutenants absent; 130 enlisted men present for duty and 75 absent, of 205
-      assigned. The record of events between them reads, in full, "4 EM Wounded". The ration section below is dated
-      18 July.],
-    credit: [Facsimile], cite: mr + "/p0028")
+    ours: [The headings of the battery's reports for 20 June (left), "Celle sul Rigo, RA 27, APO 464", the first to
+      carry a grid square, and 23 June (right), "1½ mi E Campiglia, RA 18". The names below the headings are left
+      out of the crop.],
+    credit: [Facsimile], cite: jn + "/p0997")
 ]
 
-== The company's record of the day
+From 19 June the station was Celle sul Rigo, and on the 20th the heading changes. The clerk now gives a grid square
+after the town and an Army post office number after that: "Celle sul Rigo, RA 27, APO 464".#note(cite: jn + "/p0997") Two letters and two figures name a square ten kilometres on a side, on the Italian grid the battery's
+maps carried. The same report relieves one man from his detail "for rations with 933rd F.A." and sends a new one to
+eat "with 17th F.A.": the battery's platoons lived with the guns they were guarding.
 
-The company's record of events for the 11th is three words and a figure:
+The next station was three miles north-east of Radicofani, in RA 28,#note(cite: jn + "/p0999") and on the 23rd it
+was a mile and a half east of Campiglia d'Orcia, in RA 18.#note(cite: jl + "/p0003")[Typed "1½ mi E Campiglia";
+the OCR reads 12, 13, 15 and 16 miles on the forms of 24 to 26 June, which on the scan read 1½] The day before, near
+the same village, a gun section of the battalion's Battery D had been shelled, with three men killed and three
+wounded.#note(cite: jl + "/p0063")[Battery D, 894th AAA, the former Battery H, 67th CA; its record of events for 22
+June] A distance and a bearing from a town are the clerk's, and the kit places the battery by them; the grid square
+says only which ten kilometres.
 
-#record-quote(source: [Morning report, Co B, 313th Inf, 11 July 1944, record of events], cite: mr + "/p0028")[
-  4 EM Wounded]
+== Who came and went
 
-The four men went to the 304th Medical Battalion's clearing station, and the first page of the same report lists them by name.#note(cite: mr + "/p0027") A fifth man wounded on the 11th was not entered until the report of 28 July.#note(cite: mr + "/p0058") A morning report is a ledger: an entry is made on the day the clerk learns of it, and the
-date it gives for the event may be days earlier than the report it is typed on. A count of the wounded for a day is
-therefore a count of the entries for that day, and it says so.
+Below the heading, the form is a ledger of men. On 20 June it has two entries. A private went sick to the 401st
+Collecting Company and was relieved of his detail for rations with the 933rd; a corporal joined from the 2nd
+Replacement Depot, by the battalion's special order of the same day, and went to eat with the 17th.#note(cite: jn + "/p0997")[The record names both men; the kit's records do not] On the 23rd the only entry is an officer's: one of the
+first lieutenants went on temporary duty to the Fifth Army rest centre at the Excelsior Hotel in
+Rome.#note(cite: jl + "/p0003")
 
-The strength section of the same report gives 130 enlisted men present for duty and 75 absent, of 205 assigned.#note(cite: mr + "/p0028")[As read from the scan; the strength is the report's own count] The absent are not named
-there; the section gives only the totals. These are the record's figures, and they stand as typed.
+The strength section counts what the entries change. On the 20th the battery had 166 enlisted men assigned, 159 of
+them present for duty, 2 present but not for duty and 5 absent; its officers were a captain, four first lieutenants
+and a second lieutenant. On the 23rd the enlisted count is the same, and one first lieutenant is
+absent.#note(cite: jl + "/p0003")[As read from the scans; the counts are the reports' own] At the foot of each form
+the ration return gives the men fed: 161 on both days, all of them with other units.#note(cite: jn + "/p0997")
 
-== The other side
+A morning report is kept for the Army's books, not for the historian, and it says least about what the reader most
+wants to know. But it was made every day, by a clerk who had the battery in front of him, and it was signed by the
+battery's commander. What it does say, the place and the men, is about as near the day as a record gets.
 
-The German side of the same days survives here only as the newspapers printed the Wehrmacht's report. Of the fighting
-on the 11th, the report of 12 July says the defence went on "im Abschnitt La Haye du Puits" without the enemy having
-yet gained any real success.#note(cite: "ddbzp:O3SIITUMTQ4YJGXDOZ2EZUBUXJ7GSX2F/p1") A French paper of the same day,
-under a Berlin dateline of the 11th, has the right wing of the First American Army still held near Montgardon.#note(cite: "gallica:bpt6k663315n/f1") An Italian paper has the Germans retake La Haye du Puits "per la quarta volta",
-for the fourth time,#note(cite: "lastampa:1944-07-12/p1") which the American official history does not record.#note(cite: "breakout/7/p125") None of the three names a German unit opposite the company, and none is a record of
-the company's ground: they are what the papers' readers were told of the same days.
+== Montalcino to Siena
+
+On the 27th the station was "Castelnouvo, QE 09",#note(cite: jl + "/p0011") and on the 28th "Castelnuovo, QE
+99".#note(cite: jl + "/p0013")[The kit keeps both as typed and places the battery at Castelnuovo dell'Abate] One of
+the two squares is wrong: a figure moves the square ninety kilometres, and only the town beside it says which. On
+the 29th the battery was two miles north-west of Montalcino, in WV 98,#note(cite: jl + "/p0015") and from 1 July,
+two and a half miles north-east of Murlo, the grid's letters are WQ.#note(cite: ju + "/p0202")
+
+On the 3rd it was three miles south of Siena, and on the 5th three miles south-east of Monteriggioni, the walled
+village on the road north of the city.#note(cite: ju + "/p0211") It stayed there for a week, the 1st Platoon with the
+933rd Field Artillery and the 2nd with the 17th.#note(cite: ju + "/p0216")
+
+== A night at Monteriggioni
+
+The record of events on one form from these days has the only aircraft in these weeks' reports:
+
+#record-quote(source: [Morning report, Btry C, 894th AAA (AW) Bn, record of events (probably 9 July 1944)], cite: ju + "/p0220")[
+  2 enemy planes over area 0230. One bomb approximately 250 lbs, some anti-personnel bombs dropped 50 yds from CP.
+  No damage. No casualties. No action.]
+
+"No action" is the battery's own word for its guns: it did not fire. The form's date is not on the page that holds
+the entry, and the kit dates it from the pages around it, saying so.#note(cite: ju + "/p0220")[Date inferred from
+the neighbouring pages] A morning report is a ledger: an entry is made on the day the clerk writes it, and the day it
+gives may not be the day it happened.
 
 == What the records hold
 
-For these sixteen days the company's own record is a run of stations, a strength each day, and the men who came and
-went. The attacks are the regiment's history's, written after the war by the regiment's officers, and the army's
-history's; the company's reports say nothing of them beyond the wounded. Where the records place the company, the
-place is a grid square or a hamlet, and the precision is the record's: a kilometre square where the clerk gave four
-figures, a village where his grid letter was wrong. Where they do not, as on the ground of the attack of the 5th, the
-company is placed at its station and the placing is said to be assumed.
+For these five weeks the battery's own record is a run of stations, a strength each day, the men who came and went,
+and three lines of events. Where the records place the battery, the place is a town, a distance and bearing from a
+town, or a ten-kilometre square, and the precision is the record's. The advance the battery followed is the army's
+history's; its reports say nothing of it beyond the next town.
 
 The figures and the facsimiles in this chapter are the records'; the arrangement is drawn for this research. Every
 note resolves to the page it was read from, and every page can be opened in the National Archives' catalogue at the
@@ -158,47 +135,48 @@ page the note gives.
   #set text(size: 7.8pt, top-edge: 6.1pt, bottom-edge: -1.7pt)
   #let st(date, typed-station, placed, how, prec, cite, n: none) = (date, typed(typed-station), placed, basis(how),
     precision(prec), if n == none { note(cite: cite) } else { note(cite: cite, n) })
-  #block(below: 8pt, eyebrow[The company's stations as typed, 26 June to 11 July 1944])
+  #block(below: 8pt, eyebrow[The battery's stations as typed, 2 June to 5 July 1944])
   #table(columns: (38pt, 1fr, 92pt, auto, auto, 10pt), stroke: none, inset: (x: 3pt, y: 4.2pt),
     align: (left, left, left, left, left, left),
     table.hline(stroke: 0.6pt + tokens.ink),
     table.header(..([Date], [Station, as typed], [Placed at], [How we know], [How precisely], []).map(h =>
       text(font: tokens.display, size: 7pt, weight: "semibold", tracking: 0.08em, fill: tokens.muted, upper(h)))),
     table.hline(stroke: 0.4pt + tokens.rule),
-    ..st([26 June], [Cherbourg, France], [Cherbourg], "reported", "town", jn + "/p0425"),
-    ..st([27 June], [La Glacerie, France / 4 Miles SW VO 1819 French Lambert Zone 1], [La Glacerie], "derived",
-      "hamlet", jn + "/p0430", n: [Made from the hamlet and the grid point together]),
-    ..st([28 June], [Le Valdecie, France / 1 Mile S VT 1099 French Lambert Zone 1], [VT 1099], "derived",
-      "grid square", jn + "/p0433", n: [The mile south of the grid point is not applied]),
-    ..st([2 July], [Le Mesnil St Martin, France / VT 0893 French Lambert Zone 1], [VT 0893], "reported",
-      "grid square", mr + "/p0009"),
-    ..st([3 July], [Barneville Sur Mer, France / VT 0395 French Lambert Zone 1], [VT 0395], "reported",
-      "grid square", mr + "/p0010"),
-    ..st([4 July], [Baudreville, France / 1/2 Mi N VT 1286 French Lambert Zone 1], [Baudreville], "reported",
-      "village", mr + "/p0012"),
-    ..st([5 July], [St Remy des Landes, France / 2 Miles SW VO 1185 French Lambert Zone 1], [Saint-Rémy-des-Landes],
-      "inferred", "village", mr + "/p0014", n: [VO read as VT; placed at the village]),
-    ..st([7 July], [La Gosselinerie, France / 1/4 Mile NW VO 1584 French Lambert Zone 1], [VT 1584, ¼ mile NW],
-      "inferred", "grid square", mr + "/p0018", n: [VO read as VT. Through 10 July]),
-    ..st([11 July], [La Surellerie, France / 1/4 Mile NW VO 1683 French Lambert Zone 1], [VT 1683, ¼ mile NW],
-      "inferred", "grid square", mr + "/p0027", n: [VO read as VT]),
+    ..st([2 June], [Carpineto, Italy.], [Carpineto Romano], "reported", "town", jn + "/p0961"),
+    ..st([3 June], [Gevign?no, Italy.], [Gavignano], "reported", "town", jn + "/p0963",
+      n: [One vowel unclear on the scan]),
+    ..st([5 June], [Ten?ta di Lunghez,a, Italy], [Lunghezza], "reported", "town", jn + "/p0967"),
+    ..st([10 June], [Viterbo, Italy.], [Viterbo], "reported", "town", jn + "/p0977"),
+    ..st([14 June], [Vicinity of Bolsena, Italy.], [Bolsena], "reported", "town", jn + "/p0985",
+      n: [No distance given: drawn at the town]),
+    ..st([20 June], [Celle sul Rigo, RA 27, APO 464], [Celle sul Rigo], "reported", "town", jn + "/p0997"),
+    ..st([21 June], [3 mi. NE Radicofani, RA 28, APO 464], [Radicofani, 3 mi NE], "derived", "offset", jn + "/p0999"),
+    ..st([23 June], [1½ mi E Campiglia, RA 18, APO 464], [Campiglia d'Orcia, 1½ mi E], "derived", "offset",
+      jl + "/p0003"),
+    ..st([27 June], [Castelnouvo, QE 09, APO 464], [Castelnuovo dell'Abate], "inferred", "town", jl + "/p0011",
+      n: [The next day's form types QE 99]),
+    ..st([29 June], [2 mi NW Montalcino, WV 98, APO 464], [Montalcino, 2 mi NW], "derived", "offset", jl + "/p0015"),
+    ..st([1 July], [2½ mi NE Murlo, WQ 80, APO 464], [Murlo, 2½ mi NE], "derived", "offset", ju + "/p0202"),
+    ..st([5 July], [3 mi SE Monteriggioni, WQ 72, APO 464], [Monteriggioni, 3 mi SE], "derived", "offset",
+      ju + "/p0211", n: [The same on every form to 12 July]),
     table.hline(stroke: 0.6pt + tokens.ink),
   )
   #block(above: 6pt, text(size: 7pt, fill: tokens.muted)[Table drawn for this research from the kit's records
     (army/stations.csv), each row read from the morning report its note names. _Reported_: as the record gives it;
-    _derived_: worked out from the record's own figures; _inferred_: a step beyond them (the grid letter read as
-    another). A station is placed only on the days the company reported it; nothing is drawn between them.])
+    _derived_: worked out from the record's own figures (a distance and bearing from a town); _inferred_: a step
+    beyond them (one of two typings chosen by the town beside it). A station is placed only on the days the battery
+    reported it; nothing is drawn between them.])
 ]
 
 == The ledger of stations
 
-The table above sets the company's stations side by side as the clerk typed them, with where the kit places each and
-on what footing. Read down, it is the chapter in brief: a port, two hamlets inland, four grid squares and a village on
-the march south, and three stations whose grid letter had to be read as another before they could be placed at all.
+The table above sets the battery's stations side by side as the clerk typed them, with where the kit places each and
+on what footing. Read down, it is the chapter in brief: towns on the march past Rome, then from 20 June a grid
+square after each town, and from the 21st a distance and bearing before it.
 
 Its notes continue the chapter's numbering, and its last column is the record's page. A station is not a track: the
-company was somewhere between one report's station and the next, and the records do not say where, so nothing joins
+battery was somewhere between one report's station and the next, and the records do not say where, so nothing joins
 them here or on a map.
 
-#section-sources(titles: ("480601116": "Morning Reports for July 1944: Roll 523 (5 of 5)", "478558151": "Morning Reports for June 1944: Roll 662 (1 of 5)"))
+#section-sources(titles: ("478084644": "Morning Reports for June 1944: Roll 547 (3 of 5)", "478085645": "Morning Reports for June 1944: Roll 547 (4 of 5)", "481436282": "Morning Reports for July 1944: Roll 751 (1 of 5)", "466430104": "Morning Reports for March 1944: Roll 537 (5 of 5)", "461580516": "Morning Reports for January 1944: Roll 481 (4 of 4)"))
 ]

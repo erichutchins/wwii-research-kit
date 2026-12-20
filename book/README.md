@@ -8,15 +8,16 @@ citation or by records path, and the build fetches, crops and stages it.
 #let wwii = init(assets: json("build/assets.json"), load: p => read(p, encoding: none))
 #show: book
 
-#(wwii.facsimile)("rg64-469722323/p0712", crop: (0, 0, 1, 0.24),
-  caption: [Morning report, HQ Battery, 128th AAA Gun Battalion, 14 April 1944])
-#(wwii.records)("boats/ss-385-bang/patrol-1/attacks.csv", torpedo-ledger)
+#(wwii.facsimile)("rg64-454453373/p0503", crop: (0, 0, 1, 0.12),
+  caption: [Morning report, Battery G, 67th Coast Artillery (AA), 13 October 1943])
+#(wwii.records)("boats/ss-411-spadefish/patrol-2/attacks.csv", torpedo-ledger)
 ```
 
 ```bash
 cd book
-uv run wwii-book build examples/bang-patrol-1/book.typ     # -> examples/bang-patrol-1/book.pdf
-uv run wwii-book fetch rg38-74802746/p16                   # one page into the scan cache
+uv run wwii-book build examples/spadefish-patrol-2/book.typ   # -> examples/spadefish-patrol-2/book.pdf
+uv run wwii-book specimen                                    # every example, bound as examples/examples.pdf
+uv run wwii-book fetch rg38-74850233/p29                     # one page into the scan cache
 uv run pytest
 ```
 
@@ -59,7 +60,7 @@ scans are about 1,800 pixels wide, so about six inches is the most they can prin
 | `src/wwiibook/convoy_route.py` | A convoy's route on the lanes of the time beside its engagement's map, or alone (`zoom: false`): origin and destination named, the attack on it, held to the page |
 | `src/wwiibook/torpedoes.py` | Each torpedo of an attack as a silhouette, forward and after tubes, red where the sheet records a hit (`torpedo-salvos`) |
 | `src/wwiibook/typst/local/wwii-book/0.1.0/` | The Typst package: `core.typ` (tokens, page, type, the request plumbing), `components/`, `templates/`, `requests/` (one file each), and `lib.typ`, which imports them and assembles `init` |
-| `examples/` | Books built from the public records alone, naming no one's relative |
+| `examples/` | Books built from the public records alone, naming no one's relative; `examples.pdf` binds them all (below) |
 
 ## An engagement's figures
 
@@ -202,9 +203,33 @@ use, from the kit's own definitions of them (`tools/grid_ref.py`) and the worked
   letter) hatches the square as typed.
 
 The example `examples/grid-references/` sets it as a section: running text, the zones map across the live area
-(`across-all`, which reaches over the note column), the two cases (Battery C, 62nd CA (AA) at Lake Bizerte, July 1943;
-Company B, 313th Infantry at La Haye-du-Puits, July 1944) with their morning reports' headings, and the instructions
-an Army Map Service sheet of 1942 prints in its margin ("To give a grid reference on this sheet").
+(`across-all`, which reaches over the note column; `cases:` names the worked cases it rings, all of them when left
+out), one case (Battery A, 62nd CA (AA) at Lake Bizerte, July 1943) with its morning report's heading, and the
+instructions an Army Map Service sheet of 1942 prints in its margin ("To give a grid reference on this sheet").
+
+## The examples
+
+Each folder under `examples/` is a book of a few pages that shows a template at the size a book uses it, filled from
+the public records alone, drawing on a spread of units, ships and theatres so that between them they show what the
+records hold. `uv run wwii-book specimen` builds them all and binds them,
+behind a contents page with a bookmark each, as `examples/examples.pdf`, which is committed so a reader can see the
+templates without building anything; rebuild it when an example or a template changes. A figure the build could not
+prepare (a scan the cache lacks) stays a placeholder, and the contents page says which.
+
+| Example | What it shows | Filled from |
+| --- | --- | --- |
+| `running-text` | Running text on the magazine grid: side notes, record quotes, facsimiles, a stations ledger; `--input notes=end` moves the notes to the end | Battery C, 894th AAA AW Bn, June–July 1944: its morning reports |
+| `chapter-endnotes` | A chapter opener, endnotes, a situation map with a division ringed, a call to action | 60th Armored Infantry Bn, March 1945: its after action report; HQ Twelfth Army Group's map of 7 March |
+| `morning-report` | A morning-report heading by its citation | Battery G, 67th CA (AA), October 1943 |
+| `unit-chain` | A chain of command as a timeline, a ladder and a strip of patches | 60th Armored Infantry Bn; 45th Infantry Division; 9th Armored Division |
+| `grid-references` | A grid reference read down onto the period sheet, and the grids the records use | Battery A, 62nd CA (AA) at Lake Bizerte, July 1943 |
+| `atlas-campiglia` | An atlas extent's panorama and oblique view | Batteries B, C and D, 894th AAA AW Bn, June 1944 |
+| `spadefish-patrol-2` | A patrol's page: an attack data sheet, the Japanese record, the torpedo ledger, a QR tag | SPADEFISH's second war patrol and convoy HI-81 |
+| `tama-21c` | An engagement's map and GMT timeline from records on three clocks | PIRANHA, GUARDFISH and THRESHER, July 1944 |
+| `torpedo-salvos` | Each torpedo of a night's attacks as a silhouette | SPADEFISH, 17–18 November 1944 |
+| `fire-control` | An explainer: the fire-control triangle and the Torpedo Data Computer, worked through one attack | SPADEFISH's Attack 2A |
+| `maneuvering-board` | Two salvos on the maneuvering board, the other side's record beside them, a punched card | SPADEFISH's attacks 2A and 2B |
+| `convoy-spread-mi-11` | A convoy as a spread: its route, its ships at one scale, claims beside credits and records | Convoy MI-11 and Coordinated Attack Group 17.15 |
 
 ## The style
 

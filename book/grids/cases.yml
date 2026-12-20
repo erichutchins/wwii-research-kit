@@ -57,6 +57,16 @@ cases:
     page: rg64-427182819/p0546       # page a stamped serial number covers the letter, on the 5th's it reads clearly
     typed: "J 775914 Sheet 6, 1:50,000 Br N.W.A. Grid"
     map: {kind: gsgs, series: gsgs4225, sheet: "6"}
+  lake-bizerte:
+    title: "Lake Bizerte, 1 July 1943"
+    grid: nwa
+    ref: "J 814958"
+    near: [37.2744, 9.8739]          # Bizerte, the town the 20 June entry names: the letters repeat every 500 km
+    unit: 62ca-a
+    date: 1943-07-01                 # the station of 21 June to 16 July (army/stations.csv's rows of 21 June and 1 July)
+    page: rg64-427180737/p0655
+    typed: "J814958 Sheet 6, 1:50,000 Br NWA Grid"
+    map: {kind: gsgs, series: gsgs4225, sheet: "6"}
   la-haye:
     title: "La Haye-du-Puits, 11 July 1944"
     grid: lambert1

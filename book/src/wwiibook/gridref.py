@@ -133,7 +133,8 @@ def _stations() -> list[dict]:
 
 # ---------------------------------------------------------------- the larger grid
 
-def zones(width_in: float = 7.2) -> tuple[str, dict]:
+def zones(width_in: float = 7.2, cases: list[str] | None = None) -> tuple[str, dict]:
+    """`cases`: the worked cases to ring, by id (all of them when None)."""
     cfg = config()
     W = width_in * 72
     w, s, e, n = (float(v) for v in cfg["map"]["box"])
@@ -217,7 +218,9 @@ def zones(width_in: float = 7.2) -> tuple[str, dict]:
         body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.7" fill="{cfg["grids"][st["on"]]["colour"]}" '
                     f'stroke="#ffffff" stroke-width="0.6"/>')
     # the worked cases, ringed
-    for case in cfg["cases"].values():
+    for cid, case in cfg["cases"].items():
+        if cases is not None and cid not in cases:
+            continue
         p = _point(case)
         x, y = f.xy(p["lon"], p["lat"])
         col = cfg["grids"][case["grid"]]["colour"]

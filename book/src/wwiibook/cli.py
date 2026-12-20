@@ -8,6 +8,7 @@
   wwii-book atlas la-haye-du-puits [--reconstruct] [--qgis]
   wwii-book softproof blurb.icc [proof/page-01.png ...]           the palette (and pages) as the press will print them
   wwii-book punchlist book.pdf [--cover cover.pdf] [-o punchlist/]  a review page: every page, notes pinned to figures
+  wwii-book specimen [--no-build] [-o examples/examples.pdf]       every example book bound as one PDF
 """
 import argparse
 import sys
@@ -55,7 +56,20 @@ def main(argv: list[str] | None = None) -> int:
     pl.add_argument("-o", "--output", default="punchlist", help="the folder to write (default: punchlist/)")
     pl.add_argument("--remap", metavar="OLD_PAGES_JSON",
                     help="list the ids whose page moved since this older pages.json, after building")
+    sm = sub.add_parser("specimen", help="build every example book and bind them as one PDF, examples/examples.pdf")
+    sm.add_argument("--no-build", action="store_true", help="bind the examples' PDFs as they are")
+    sm.add_argument("-o", "--output", help="the PDF to write (default: examples/examples.pdf)")
     a = ap.parse_args(argv)
+
+    if a.cmd == "specimen":
+        from pathlib import Path
+
+        from .specimen import specimen
+        r = specimen(Path(a.output) if a.output else None, do_build=not a.no_build)
+        print(f"{r['pdf']}: {r['examples']} examples, {r['pages']} pages")
+        for name, keys in r["failed"].items():
+            print(f"  {name}: not prepared, drawn as a placeholder: {', '.join(keys)}", file=sys.stderr)
+        return 0
 
     if a.cmd == "punchlist":
         return _punchlist(a)

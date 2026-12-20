@@ -90,7 +90,7 @@ def sheet(series_name: str, number: str) -> SheetDef:
     d = series(series_name)
     s = d["sheets"][str(number)]
     return SheetDef(series=series_name, number=str(number), name=s["name"],
-                    file=paths.cache() / d["cache"] / s["file"], url=d["url"].format(file=s["file"]),
+                    file=paths.cache() / d["cache"] / s["file"], url=d["url"].format(file=s.get("remote", s["file"])),
                     grid=d["grid"], ink=d["ink"], east0_km=float(s["east0_km"]), north0_km=float(s["north0_km"]),
                     edition=str(s.get("edition") or d.get("edition", "")),
                     frame=tuple(float(v) for v in s["frame"]) if s.get("frame") else None,

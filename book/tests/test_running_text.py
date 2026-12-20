@@ -43,7 +43,7 @@ def test_the_notes_and_the_text_alternate_sides(built):
     import pymupdf
     pdf, _ = built
     doc = pymupdf.open(str(pdf))
-    assert len(doc) >= 4
+    assert len(doc) >= 3
     for i, page in enumerate(doc, start=1):
         recto = i % 2 == 1
         trim_left = 0.0 if recto else BLEED
