@@ -264,6 +264,12 @@ function render() {
 
   const shown = state.patrol === null ? DATA.tracks : [current()];
   const fitTo = { type: "MultiLineString", coordinates: shown.map(t => t.coords) };
+  // a patrol known from one placed position (HARDER's last, seen by HAKE) has no extent to fit: open a degree around it
+  const all = fitTo.coordinates.flat();
+  if (all.length && d3.max(all, c => c[0]) - d3.min(all, c => c[0]) < 0.5 && d3.max(all, c => c[1]) - d3.min(all, c => c[1]) < 0.5) {
+    const [x, y] = [d3.mean(all, c => c[0]), d3.mean(all, c => c[1])];
+    fitTo.coordinates.push([[x - 1, y - 1], [x + 1, y + 1]]);
+  }
   proj = d3.geoMercator().rotate([SHIP.rotate ?? -160, 0]).fitExtent([[30, 30], [W - 90, H - 30]], fitTo);
   path = d3.geoPath(proj);
 
@@ -766,7 +772,7 @@ function el(tag, cls, text) {
 
 // "Air 3" -> "Aircraft contact No. 3"; narrative rows use their own wording ("depart Midway")
 function title(d) {
-  if (d.kind === "narrative") return d.ref[0].toUpperCase() + d.ref.slice(1);
+  if (d.kind === "narrative") return d.ref ? d.ref[0].toUpperCase() + d.ref.slice(1) : LABEL.narrative;   // a noon read from the narrative has no wording of its own
   const no = ["air", "attack", "gun", "ship"].includes(d.kind) ? d.ref.replace(/^\D+/, "") : "";
   return no ? `${LABEL[d.kind]} No. ${no}` : LABEL[d.kind];
 }
