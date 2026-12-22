@@ -111,7 +111,7 @@ def test_tonnage_and_names_as_written():
 
 
 def test_a_loss_lists_slightly_damaged_ships_are_not_among_the_sunk():
-    sunk, damaged = convoy_ships._listed({"translation": "Sunk: A Maru, B Maru. (Slightly damaged) C Maru."})
+    sunk, damaged = c._listed({"translation": "Sunk: A Maru, B Maru. (Slightly damaged) C Maru."})
     assert "A Maru" in sunk and "C Maru" not in sunk
     assert "C Maru" in damaged
-    assert convoy_ships._listed({"translation": "Sunk: A Maru."}) == ("Sunk: A Maru.", "")
+    assert c._listed({"translation": "Sunk: A Maru."}) == ("Sunk: A Maru.", "")
