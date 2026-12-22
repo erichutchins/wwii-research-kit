@@ -195,6 +195,17 @@ def main():
         used[resolve(c)] += 1
         catalog_item(c, nara, groups)
     files += yml
+    # a patrol's awards (awards.yml), each citing its citation's transcription
+    ayml = sorted(RECORDS.rglob("awards.yml"))
+    for path in ayml:
+        for n, row in enumerate(records.load_yaml(path) or [], 1):
+            if not row.get("source"):
+                uncited[rel(path)] += 1
+            elif resolve(row["source"]) is None:
+                bad.append(f"{rel(path)} #{n}: {row['source']!r}")
+            else:
+                used[resolve(row["source"])] += 1
+    files += ayml
     # the glossary (reference/glossary.yml): every entry cites where its explanation comes from, checked by build_glossary
     import build_glossary
     _, gproblems, gcited = build_glossary.build()

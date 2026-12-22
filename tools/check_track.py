@@ -137,7 +137,7 @@ def load(unit):
     is no place to draw, so it is left out here."""
     rows, events = [], []
     for r in csv.DictReader(open(folder(unit) / "positions.csv")):
-        if not r["time"]:
+        if not (r["time"] or r["time_fix"]):
             continue
         r["utc"] = to_utc(r["date_fix"] or r["date"], r["time_fix"] or r["time"], r["zone"])
         r["lat"] = parse_coord(r["lat_fix"] or r["lat_raw"])
