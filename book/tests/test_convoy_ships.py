@@ -115,3 +115,5 @@ def test_a_loss_lists_slightly_damaged_ships_are_not_among_the_sunk():
     assert "A Maru" in sunk and "C Maru" not in sunk
     assert "C Maru" in damaged
     assert c._listed({"translation": "Sunk: A Maru."}) == ("Sunk: A Maru.", "")
+    sunk, damaged = c._listed({"translation": "(c) Minor damage: A Maru. Moderate damage: B Maru"})
+    assert "Maru" not in sunk and "A Maru" in damaged and "B Maru" in damaged

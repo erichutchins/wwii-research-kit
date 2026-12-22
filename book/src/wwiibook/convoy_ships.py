@@ -138,9 +138,9 @@ def _japanese_records(e: dict) -> list[dict]:
 
 
 def _listed(r: dict) -> tuple[str, str]:
-    """A month's loss list in two parts: the ships before its "(Slightly damaged)" or "(Damaged)" heading, which it
-    has sunk, and the ships after it."""
-    parts = re.split(r"\((?:slightly )?damaged\)", r.get("translation") or "", maxsplit=1, flags=re.I)
+    """A month's loss list in two parts: the ships before its first heading for the damaged ("(Slightly damaged)",
+    "Minor damage:"), which it has sunk, and the ships after it."""
+    parts = re.split(r"\((?:slightly )?damaged\)|\b(?:slight|minor|moderate|heavy) damage:", r.get("translation") or "", maxsplit=1, flags=re.I)
     return parts[0], parts[1] if len(parts) > 1 else ""
 
 
