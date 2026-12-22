@@ -5,7 +5,9 @@
 # grids: how each grid is drawn on the section's large map: the box (lon/lat) it is drawn over, which is the ground
 # the records' references fall on, not the zone's official limits; its colour; its 100 km letters as tools/grid_ref.py
 # letters them (`block`: one lettered 500 km block, its south-west corner in the grid's metres; `repeat`: the letters
-# repeat in every 500 km block).
+# repeat in every 500 km block; `major`: every 500 km block has its own letter, which the map leaves off). Grids drawn
+# in one colour share one line of the key: `key: false` leaves a grid out of it, and `key_name`/`key_note` word the
+# shared line.
 
 grids:
   nwa:
@@ -23,16 +25,60 @@ grids:
     box: [-5.3, 47.7, 0.9, 50.6]
     letters: {block: [0, 0], prefix: V}
     note: "Lambert, Clarke 1880, origin 49.5° N on the Paris meridian; the 500 km square V, its 100 km squares A to Z"
+    key_name: French Lambert Zones I, II and III
+    key_note: "Lambert, Clarke 1880, on the Paris meridian; Zone I in block V, II and III in one block"
+  lambert2:
+    name: French Lambert Zone II
+    short: Lambert Zone II
+    colour: "#2a6fc9"
+    box: [4.3, 45.45, 7.3, 48.05]
+    letters: {block: [500000, 0]}
+    note: "Lambert, Clarke 1880, origin 46.8° N on the Paris meridian; one 500 km block, shared with Zone III"
+    key: false
+  lambert3:
+    name: French Lambert Zone III
+    short: Lambert Zone III
+    colour: "#2a6fc9"
+    box: [4.3, 43.0, 7.3, 45.45]
+    letters: {block: [500000, 0]}
+    note: "Lambert, Clarke 1880, origin 44.1° N on the Paris meridian; one 500 km block, shared with Zone II"
+    key: false
+  italy-s:
+    name: South Italy Zone
+    short: South Italy Zone
+    colour: "#b5601a"
+    box: [11.4, 36.5, 16.5, 43.05]
+    letters: major
+    note: "Lambert, Bessel 1841, origin 39.5° N, 14° E; every 500 km block lettered, all these in r"
+    key_name: South and North Italy Zones
+    key_note: "Lambert, Bessel 1841, on 14° E; South Italy's 500 km blocks each lettered (all here in r)"
+  italy-n:
+    name: North Italy Zone
+    short: North Italy Zone
+    colour: "#b5601a"
+    box: [10.0, 43.05, 12.8, 44.4]
+    letters: {block: [500000, 200000]}
+    note: "Lambert, Bessel 1841, origin 45.9° N, 14° E; one 500 km block, w"
+    key: false
   ndg:
     name: Lambert Nord de Guerre
     short: Nord de Guerre
     colour: "#008f78"
-    box: [2.3, 46.6, 12.6, 51.4]
+    box: [6.3, 48.05, 12.6, 51.4]
     letters: {block: [400000, 100000]}
     note: "Lambert, Clarke 1880, origin 49.5° N, 5° 24′ east of Paris; one 500 km block, its 100 km squares A to Z"
+    key_note: "Lambert, Clarke 1880, origin 49.5° N, 5° 24′ east of Paris; two 500 km blocks, the western one V"
+  ndg-w:
+    name: Lambert Nord de Guerre (western block)
+    short: Nord de Guerre
+    colour: "#008f78"
+    box: [1.8, 48.05, 6.3, 49.4]
+    letters: {block: [-100000, 100000], prefix: V}
+    note: "The same grid's western block, lettered V"
+    key: false
 
 map:
-  box: [-9.5, 33.0, 12.6, 52.0]     # Morocco to Bavaria, the Sahara's edge to the Channel
+  box: [-9.5, 32.4, 16.6, 53.3]     # Morocco to Bavaria and southern Italy, the Sahara's edge to the Channel
   places:                           # name, lon, lat
     - [Algiers, 3.0588, 36.7538]
     - [Tunis, 10.1815, 36.8065]
@@ -45,6 +91,9 @@ map:
     - [Munich, 11.5820, 48.1351]
     - [Marseille, 5.3698, 43.2965]
     - [Rome, 12.4964, 41.9028]
+    - [Naples, 14.2681, 40.8518]
+    - [Palermo, 13.3615, 38.1157]
+    - [Lyon, 4.8357, 45.7640]
 
 cases:
   bizerte:

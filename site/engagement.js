@@ -246,7 +246,7 @@
     ...[...new Set(D.positions.filter(r => r.opposed && r.lat != null).map(r => r.of))].map(of =>
       `<span class="boat"><svg width="10" height="10" viewBox="-5 -5 10 10"><rect x="-3.5" y="-3.5" width="7" height="7" fill="var(--japan)"/></svg>${esc(E.nation(of))}: a place or a unit on the ground (its ink)</span>`),
     ...LANED.map(p => `<span class="boat"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="${colour(p.id)}" stroke-width="2.5"/></svg>${esc(p.name)}</span>`),
-    TRACKED.some(p => p.context) && `<span class="boat"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--ink-2)" stroke-width="1.2"/></svg>${esc(TRACKED.filter(p => p.context).map(p => p.name).join(", "))}: straight between their own fixes</span>`,
+    TRACKED.some(p => p.context) && `<span class="boat"><svg width="22" height="10"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--ink-2)" stroke-width="1.2"/></svg>${(ctx => ctx.length > 8 ? `the ${ctx.length} other ships listed under <i>Who</i>, each` : esc(ctx.map(p => p.name).join(", ")))(TRACKED.filter(p => p.context))}: straight between their own fixes</span>`,
     has(e => e.kind === "attack") && `<span>${EV.legendMark.attack("var(--ink-2)")}Torpedo attack</span>`,
     D.fixes.some(f => f.on_track) && `<span><svg width="10" height="10" viewBox="-5 -5 10 10"><circle r="3.5" fill="var(--ink-2)"/></svg>Reported position</span>`,
     D.fixes.some(f => f.kind === "ship") && `<span>${EV.legendMark.sighted("var(--ink-2)")}Ship sighted (the target's position)</span>`,

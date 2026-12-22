@@ -51,6 +51,7 @@
   let notes-w = if side { reach } else { 0pt }      // the note column and its gap, where there is one
   let lead = g.baseline - g.size
   _notes-on.update(true)
+  _on-grid.update(true)
   _notes-mode.update(mode)
   _note-sources.update(sources)
   set page(
@@ -98,6 +99,11 @@
   } else { it }
   // a figure's caption on the grid as a photograph's is (photo-caption): the notes' type, at the same gap
   set figure(gap: 0pt)
+  // a figure in the flow takes whole lines (core.typ's `snap`), so the text after it keeps the grid
+  show figure: it => if it.placement == none { snap(it) } else { it }
+  show math.equation.where(block: true): it => snap(it)
+  // a table too, padded at its foot, since a long one may break across columns
+  show table: it => snap(breakable: true, it)
   show figure.caption: it => _photo-caption-grid(none, it.body, none, none)
   show heading.where(level: 2): it => block(above: g.baseline + lead, below: lead, sticky: true,
     text(font: tokens.display, size: 9pt, weight: "semibold", tracking: 0.12em, .._edges(g.size), upper(it.body)))

@@ -56,7 +56,10 @@
 
 // A citation's source line, read against `titles` (the book's sources). `short`: the form a repeated citation takes
 // (an archive item by its NAID and page; another source by its own `short:` title where it gives one).
+// A citation written over two lines of a book's file reads as one; a source cited whole (`cite: "danfs"`) is its title.
 #let _source-line(cite, titles, short: false) = {
+  let cite = cite.replace(regex("\s+"), " ")
+  if cite in titles { return _entry-title(titles.at(cite), short: short) }
   let m = cite.match(_nara)
   let o = cite.match(_other)
   let pre = if o != none and o.captures.at(0) in titles { none } else { _prefixed(cite, titles) }
@@ -79,6 +82,11 @@
 // its key and its full title as the note gives it (an identifier kept after it, as a JACAR code is, included);
 // `declared`: whether the source gives its own short title. Needs no context.
 #let _cited(cite, titles) = {
+  let cite = cite.replace(regex("\s+"), " ")
+  if cite in titles {
+    let e = titles.at(cite)
+    return (key: cite, title: _entry-title(e), declared: type(e) == dictionary and "short" in e)
+  }
   let m = cite.match(_nara)
   let o = cite.match(_other)
   let pre = if o != none and o.captures.at(0) in titles { none } else { _prefixed(cite, titles) }

@@ -12,6 +12,7 @@ caches. Nothing else under `sources/` is touched, so anything a family layer kee
   uv run tools/cache_sync.py status                 what would be sent, by folder (no credentials needed)
   uv run tools/cache_sync.py push [folder ...]      upload new and changed files
   uv run tools/cache_sync.py pull [folder ...]      download what is missing locally
+  uv run tools/cache_sync.py pull nara/rg24-190327559/p0998   only the keys under a prefix inside a public folder
 
 Credentials, from the environment (never from a file in the repository):
   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, and optionally R2_BUCKET (default wwii-cache) or
@@ -33,7 +34,7 @@ PUBLIC = [
     "janac-ia", "frupac", "ntmj", "ndl-ussbs", "t312", "t314", "t315", "t1022", "luftwaffe", "seabee-museum",
     "silhouettes", "silhouettes-ja", "insignia", "air-photos", "commons",
     "geo", "natural-earth", "naturalearth", "terrain-tiles", "etopo1", "copernicus", "ign", "maps", "gsgs-italy",
-    "osm", "osm-rail", "era5", "isd", "german-grids", "blurb", "hathitrust", "googlebooks",
+    "osm", "osm-rail", "era5", "isd", "german-grids", "blurb", "hathitrust", "googlebooks", "sumner-plans",
 ]
 
 
@@ -63,6 +64,14 @@ def _bucket() -> str:
 
 def _folders(args: list[str]) -> list[str]:
     bad = [a for a in args if a not in PUBLIC]
+    if bad:
+        sys.exit("not in the public list: " + ", ".join(bad))
+    return args or PUBLIC
+
+
+def _prefixes(args: list[str]) -> list[str]:
+    """Folders, or key prefixes inside one (`nara/rg24-190327559/p0998`): a prefix's first part must be public."""
+    bad = [a for a in args if a.split("/", 1)[0] not in PUBLIC]
     if bad:
         sys.exit("not in the public list: " + ", ".join(bad))
     return args or PUBLIC
@@ -121,8 +130,8 @@ def push(args):
 
 def pull(args):
     s3 = _client()
-    for d in _folders(args):
-        have = _remote(s3, d + "/")
+    for d in _prefixes(args):
+        have = _remote(s3, d if "/" in d else d + "/")
         todo = [k for k, (size, _) in have.items()
                 if not (CACHE / k).exists() or (CACHE / k).stat().st_size != size]
         print(f"{d}: {len(todo)} to fetch", flush=True)

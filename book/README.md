@@ -244,13 +244,33 @@ face the package doesn't ship (Typst substitutes silently, and knows some famili
 "IBM Plex Sans").
 
 **Chapter heads.** `running-text` opens a chapter on a new page (a recto unless `recto: false`) with its head across
-both text columns: the eyebrow, the title at 30 pt, the standfirst at 12 pt italic, a rule. `opener: "column"` opens
+both text columns: the eyebrow, the title at 30 pt (`title-size` sets another: 17 pt, the column opener's, for a
+lesser page such as a book's reading guide), the standfirst at 12 pt italic, a rule. `opener: "column"` opens
 it where the chapter before ends instead, with no page break: the same head scaled to one text column (the eyebrow as
 before, the title at 17 pt, a short standfirst at 10.5 pt italic, the rule), three lines of space above it, the whole
 a whole number of the grid's lines so the text after it stays on the baseline in both columns. It keeps with the text
 after it, restarts the notes as the full opener does, and leaves the page its running head. It is for the shorter
 chapters of a section, which would otherwise each leave the page before them partly empty; `tests/test_column_opener.py`
 checks it.
+
+**The baseline grid.** On the grid every line of the text stands on one of the page's 13 pt lines, level across the
+two columns and across facing pages, however many figures, boxes and heads come between. A paragraph's lines are 13 pt
+apart and it is spaced from what is next to it by the 3 pt leading; anything else in the flow keeps the text after it
+on the grid by taking a whole number of lines (`core.typ`'s `snap`: its height rounded up to n lines less the leading,
+spaced by the leading). Figures, tables, display maths, captions, record quotes, the other side's boxes, the call to
+action, punch cards and facsimiles do it themselves; a photograph set at its natural height and at least an inch tall
+is cropped to the nearest line (at most 6.5 pt), anything else is given the white to the next line. Floats
+(`across`, `across-all`, the chapter opener) round their height with their clearance (`float-on-grid`). A section's own
+block goes in `snap(...)` (`lines-above:`/`lines-below:` for a blank line round it, `breakable: true` for one that may
+break, padded at its foot) and a section's own float in `float-on-grid(clearance, ...)`; a bare `v(...)` between blocks
+puts what follows off the grid.
+
+**Boxes.** `info-box(title, kind: "wider" | "machine" | "unit" | "other", label: auto)[...]` sets a short aside in
+the running text: a rule down its left, the eyebrow (*The wider war*, *The machine*, *The unit*, *The other side*, or
+`label`), the title, then the body at 8.4 pt on its own tighter line, the box as a whole snapped to the grid. A wider-war box gives the official
+histories' view of the campaign round a unit; a machine box a weapon's or vehicle's figures from its manual, which
+`info-figures(([Weight], [...]), ...)` sets as a two-column list; an other-side box takes the other side's ink.
+Every sentence in it is cited like the text's.
 
 **Notes.** On the grid a note is numbered in the text and set in the outer column beside its call. `on-grid.with(notes:
 "end")` (or `--input notes=end` to the build, which overrides it) gives the column up: the text's two columns run across
