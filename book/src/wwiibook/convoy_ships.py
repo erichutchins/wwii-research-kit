@@ -335,7 +335,7 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
     body.append(_t(sx + 50 * k, y - 5, "100 ft", 6.2, INK, anchor="middle"))
     body.append(_t(sx - 6, y, "every ship at one scale", 5.8, MUTED, anchor="end", family=SERIF, italic=True))
 
-    # ships with no plate: by name, not drawn, in the plates' columns (name, role and tonnage on one line, and a fate)
+    # ships with no plate: by name, not drawn, in the plates' columns (her name, then her role and tonnage, and a fate)
     if plain:
         # the heading shares the scale bar's line when no boat stands there for scale
         y += 14 if boat else 0
@@ -354,12 +354,12 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
                     body.append(_mark(f["mark"], x + 3.0, ly - 2.4, 2.6))
                     tx = x + 9
                 ja = written(s)
-                role = " · ".join(v for v in (str(s.get("role") or ""), tonnage(s)) if v)
-                # one text run, so the role follows the name however wide the face sets it
-                body.append(f'<text x="{tx:.1f}" y="{ly:.1f}" font-family="{DISPLAY}" font-size="6.8" fill="{INK}">'
-                            f'<tspan font-weight="bold">{escape(s["ship"])}</tspan>'
-                            + (f'<tspan font-family="{JA}" font-size="6.4"> {escape(ja)}</tspan>' if ja else "")
-                            + (f'<tspan font-size="6.2"> · {escape(role)}</tspan>' if role else "") + '</text>')
+                # as the drawn ships: the name and her Japanese name, then her role and tonnage on a line of their own
+                body.append(_t(tx, ly, s["ship"], 6.8, INK, weight="bold"))
+                if ja:
+                    body.append(_t(tx + len(s["ship"]) * 3.3 + 5, ly, ja, 6.4, INK, family=JA))
+                ly += 7.2
+                body.append(_t(x, ly, " · ".join(v for v in (str(s.get("role") or ""), tonnage(s)) if v), 6.2, INK))
                 if f.get("words"):
                     for ln in _wrap(f"{f['words']} ({'; '.join(ref_words(r) for r in f['refs'])})", int(cw / 2.75)):
                         ly += 7.2
