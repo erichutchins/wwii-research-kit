@@ -63,11 +63,10 @@ sightline:                           # the section (atlas/sightline.py)
   width_in: 9.4
 units: 1945-04-26                    # records/fronts/12ag-<day>.geojson: the divisions as the army group drew them
 locator:
-  bbox_lonlat: [9.6, 47.9, 12.6, 49.7]      # Bavaria from Ulm to the Isar, Nuremberg to Munich
+  bbox_lonlat: [9.85, 48.05, 12.1, 49.55]    # Bavaria from Ulm to the Isar, Nuremberg to Munich
   places:                                   # name, lon, lat
     - [Nuremberg, 11.0767, 49.4521]
     - [Ingolstadt, 11.4250, 48.7665]
-    - [Augsburg, 10.8978, 48.3705]
     - [Munich, 11.5820, 48.1351]
     - [Ulm, 9.9876, 48.4011]
 block:                               # the block view (atlas/block.py): the crossing's ground, looking north over the Danube
@@ -113,6 +112,7 @@ block:                               # the block view (atlas/block.py): the cros
     - at: [11.1436, 48.7837]         # the engagement's `bergen`: the 189th FA Bn from 1015
       words: Battery D (assumed)
       sub: with the 189th Field Artillery at Bergen
+      anchor: end                  # to the left of its ring: the 616th Division's symbol and the 179th's arrow stand to its right
       assumed: true
   arrows:
     - from: [11.19, 48.805]          # the 179th Infantry: by Ried, across into the south of Neuburg
@@ -140,4 +140,4 @@ block:                               # the block view (atlas/block.py): the cros
   near_side: german                  # looking north, the German side is the near one
   near_v: 0.08
   far_words: the American side
-  compass: [11.27, 48.86]
+  compass: [11.268, 48.717]        # on open ground south of the river, clear of the front line and the words
