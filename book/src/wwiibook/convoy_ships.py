@@ -197,6 +197,7 @@ def basis_words(sil: str, basis: str | None) -> str:
         return f"a type standing for her, assumed: {name}"
     if basis and basis.startswith("class, assumed"):
         why = basis.split(":", 1)[1].strip() if ":" in basis else ""
+        why = re.sub(r"\s*\([^()]*\.yml\)", "", why)      # the records file the match was made in is not for print
         return f"her class, assumed: {name}" + (f" ({why})" if why else "")
     if basis and basis.startswith("own"):     # the manual draws her by name (alone, or with a sister on one plate)
         return f"her own plate: {name}"
@@ -338,7 +339,7 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
     if plain:
         # the heading shares the scale bar's line when no boat stands there for scale
         y += 14 if boat else 0
-        body.append(_t(0, y, "NOT DRAWN: NO PLATE IN THE LIBRARY FOR THESE SHIPS OR THEIR CLASS", 6.2, MUTED,
+        body.append(_t(0, y, "NOT DRAWN: NO RECOGNITION PLATE FOUND FOR THESE SHIPS OR THEIR CLASS", 6.2, MUTED,
                        weight="bold"))
         y += 1
         for i in range(0, len(plain), cols):

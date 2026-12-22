@@ -100,8 +100,9 @@
 }
 
 // Something set across both text columns, at the top or the foot of a page (a facsimile, a photograph, a wide table),
-// with the text flowing round it. `key:` names it for a layout plan (above).
-#let across(at: top, key: none, body) = {
+// with the text flowing round it. `key:` names it for a layout plan (above). `full: true` gives it the whole page: for a
+// drawing so tall that only a few lines are left under it, where a block that can't break would run off the foot.
+#let across(at: top, key: none, full: false, body) = {
   _across-n.step()
   context {
     let k = if key != none { key } else { "a" + str(_across-n.get().first()) }
@@ -111,8 +112,11 @@
     let body = if sc != 1.0 { align(center, scale(sc * 100%, reflow: true, body)) } else { body }
     // one line of the grid between the figure and the text (its caption is snapped to the grid already: a clearance
     // over a line rounds up to two, which left a gap of three or four lines under a caption)
-    place(at, float: true, scope: "parent", clearance: grid-step, float-on-grid(grid-step, at: at, block(width: 100%,
-      [#context [#metadata((key: k, page: here().page()))<wwii-across>]#body])))
+    let mark = context [#metadata((key: k, page: here().page()))<wwii-across>]
+    if p.at("full", default: full) {
+      place(at, float: true, scope: "parent", clearance: 0pt, block(width: 100%, height: 100%, breakable: false, [#mark#body]))
+    } else { place(at, float: true, scope: "parent", clearance: grid-step, float-on-grid(grid-step, at: at, block(width: 100%,
+      [#mark#body]))) }
   }
 }
 

@@ -17,9 +17,10 @@
 ]
 
 // On the grid its lines are the text's (a 13 pt line, the first baseline 7.8 pt under the box's top), and it takes
-// whole lines with a blank line over and under it (`snap`), so the text round it keeps the grid.
-#let _record-quote-grid(body, cite, source) = snap(lines-above: 1, lines-below: 1, block(inset: (left: 10pt),
-                                                  stroke: (left: 1.2pt + tokens.accent), above: 0pt, below: 0pt)[
+// whole lines with a blank line over and under it (`snap`), so the text round it keeps the grid. It may break from one
+// column to the next: held in one piece, a quote with no room under a tall float runs off the page's foot.
+#let _record-quote-grid(body, cite, source) = snap(lines-above: 1, lines-below: 1, breakable: true, block(inset: (left: 10pt),
+                                                  stroke: (left: 1.2pt + tokens.accent), above: 0pt, below: 0pt, breakable: true)[
   #set par(justify: false, first-line-indent: 0pt, leading: grid-step - 9.5pt, spacing: grid-step - 9.5pt)
   #set text(font: tokens.typed, size: 8.6pt, top-edge: 7.8pt, bottom-edge: -1.7pt, number-type: "lining")
   #body#if source != none or cite != none { note(source, cite: cite) }
