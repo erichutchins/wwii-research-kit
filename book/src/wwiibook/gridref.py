@@ -75,7 +75,7 @@ def _letter(system: str, x: float, y: float) -> str | None:
     lettered block."""
     gr = _gr()
     spec = config()["grids"][system]["letters"]
-    if spec == "repeat":
+    if spec in ("repeat", "major"):
         col, row = int(x // 1e5) % 5, int(y // 1e5) % 5
         return gr.MINOR[(4 - row) * 5 + col]
     x0, y0 = spec["block"]
@@ -88,7 +88,7 @@ def _letter(system: str, x: float, y: float) -> str | None:
 def _block(system: str, x: float, y: float) -> tuple[float, float]:
     """The south-west corner of the 500 km block holding (x, y)."""
     spec = config()["grids"][system]["letters"]
-    if spec == "repeat":
+    if spec in ("repeat", "major"):
         return math.floor(x / 5e5) * 5e5, math.floor(y / 5e5) * 5e5
     return tuple(spec["block"])
 
@@ -157,7 +157,7 @@ def zones(width_in: float = 7.2) -> tuple[str, dict]:
         spec = g["letters"]
 
         def inside_block(x, y):
-            if spec == "repeat":
+            if spec in ("repeat", "major"):
                 return np.ones_like(np.asarray(x), dtype=bool)
             bx, by = spec["block"]
             return (np.asarray(x) >= bx - 1) & (np.asarray(x) <= bx + 5e5 + 1) & \
@@ -184,7 +184,7 @@ def zones(width_in: float = 7.2) -> tuple[str, dict]:
                             f'stroke-opacity="{0.95 if heavy else 0.7}"/>')
 
         def heavy_at(v, axis):
-            if spec == "repeat":
+            if spec in ("repeat", "major"):
                 return abs(v / 5e5 - round(v / 5e5)) < 1e-9
             b = spec["block"][0 if axis == "x" else 1]
             return abs(v - b) < 1 or abs(v - b - 5e5) < 1
@@ -237,17 +237,18 @@ def zones(width_in: float = 7.2) -> tuple[str, dict]:
     body += over
     body.append("</g>")
     # the key, in the Atlantic
+    keyed = [g for g in cfg["grids"].values() if g.get("key", True)]
     kx, ky = f.xy(-9.2, 46.6)
-    body.append(f'<rect x="{kx - 4:.1f}" y="{ky - 10:.1f}" width="150" height="{22 + 30 * len(cfg["grids"]):.1f}" '
+    body.append(f'<rect x="{kx - 4:.1f}" y="{ky - 10:.1f}" width="162" height="{22 + 30 * len(keyed):.1f}" '
                 f'fill="#ffffff" fill-opacity="0.88" stroke="{RULE}" stroke-width="0.5"/>')
     body.append(_text(kx, ky, "THE GRIDS THE RECORDS USE", 6.8, INK, weight="bold", halo_=False))
     yy = ky + 13
-    for g in cfg["grids"].values():
+    for g in keyed:
         body.append(f'<rect x="{kx:.1f}" y="{yy - 6:.1f}" width="14" height="9" fill="none" stroke="{g["colour"]}" '
                     f'stroke-width="1.2"/><text x="{kx + 7:.1f}" y="{yy + 1:.1f}" font-family="{DISPLAY}" '
                     f'font-size="6.5" font-weight="bold" fill="{g["colour"]}" text-anchor="middle">A</text>')
-        body.append(_text(kx + 20, yy, g["name"], 6.6, g["colour"], weight="bold", halo_=False))
-        words = g["note"]
+        body.append(_text(kx + 20, yy, g.get("key_name", g["name"]), 6.6, g["colour"], weight="bold", halo_=False))
+        words = g.get("key_note", g["note"])
         cut = words.rfind(";", 0, 70)
         body.append(_text(kx + 20, yy + 8, words[:cut] if cut > 0 else words[:68], 5.5, MUTED, halo_=False))
         if cut > 0:

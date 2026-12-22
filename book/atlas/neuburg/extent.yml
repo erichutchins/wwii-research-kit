@@ -63,18 +63,17 @@ sightline:                           # the section (atlas/sightline.py)
   width_in: 9.4
 units: 1945-04-26                    # records/fronts/12ag-<day>.geojson: the divisions as the army group drew them
 locator:
-  bbox_lonlat: [9.6, 47.9, 12.6, 49.7]      # Bavaria from Ulm to the Isar, Nuremberg to Munich
+  bbox_lonlat: [9.85, 48.05, 12.1, 49.55]    # Bavaria from Ulm to the Isar, Nuremberg to Munich
   places:                                   # name, lon, lat
     - [Nuremberg, 11.0767, 49.4521]
     - [Ingolstadt, 11.4250, 48.7665]
-    - [Augsburg, 10.8978, 48.3705]
     - [Munich, 11.5820, 48.1351]
     - [Ulm, 9.9876, 48.4011]
-block:                               # the block view (atlas/block.py): the crossing's ground, looking south over the Danube
-  azimuth: 180                       # looking south, the way the 45th Division crossed
+block:                               # the block view (atlas/block.py): the crossing's ground, looking north over the Danube
+  azimuth: 0                         # looking north, as the route map beside it is drawn
   tilt: 40
   exaggeration: 5
-  width_in: 5.55
+  width_in: 7.25
   bbox_lonlat: [10.84, 48.665, 11.30, 48.875]   # Monheim's edge to Neuburg's east, Wellheim to Rohrenfels: about 34 by 23 km
   wash_below: 0                      # inland: no marsh wash
   sheet:                             # the period sheet under the ground (atlas/sheetfit.py writes it)
@@ -96,7 +95,7 @@ block:                               # the block view (atlas/block.py): the cros
         corners: [[812, 1376], [18173, 1374], [18243, 14551], [722, 14511]]
         projection: *ndg
   ground_words: "Ground: the Army Map Service's 1:100,000 of 1943 (GSGS 4416) on Copernicus GLO-30."
-  front_ticks: north                 # the American side, toward the reader
+  front_ticks: north                 # the American side, beyond the river
   places:                            # name, lon, lat: the engagement's positions (records/engagements/neuburg-1945-04-26)
     - [Neuburg, 11.1790, 48.7370]    # the old town, where the 1943 sheet prints it (the engagement's OSM point is 1 km north-east)
     - [Rennertshofen, 11.0490, 48.7564]
@@ -113,6 +112,7 @@ block:                               # the block view (atlas/block.py): the cros
     - at: [11.1436, 48.7837]         # the engagement's `bergen`: the 189th FA Bn from 1015
       words: Battery D (assumed)
       sub: with the 189th Field Artillery at Bergen
+      anchor: end                  # to the left of its ring: the 616th Division's symbol and the 179th's arrow stand to its right
       assumed: true
   arrows:
     - from: [11.19, 48.805]          # the 179th Infantry: by Ried, across into the south of Neuburg
@@ -136,7 +136,8 @@ block:                               # the block view (atlas/block.py): the cros
       guide: [[10.84, 48.722], [10.90, 48.722], [10.945, 48.736], [11.00, 48.742], [11.05, 48.745], [11.10, 48.741], [11.15, 48.738], [11.19, 48.738], [11.24, 48.745], [11.30, 48.752]]
       band: 0.008
       label_at: [11.11, 48.728]
-  near_words: the American side
+  near_words: the German side
+  near_side: german                  # looking north, the German side is the near one
   near_v: 0.08
-  far_words: the German side
-  compass: [11.27, 48.86]
+  far_words: the American side
+  compass: [11.268, 48.717]        # on open ground south of the river, clear of the front line and the words

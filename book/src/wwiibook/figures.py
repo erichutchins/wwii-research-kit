@@ -433,6 +433,14 @@ def _day(d: str | None) -> str:
 
 def _span_words(first: dict, last: dict, short: bool) -> str:
     a, b = first.get("from"), last.get("to")
+    if short and a and b:
+        # days, with the year once: "10–13 Jun 1944", "28 Jun – 5 Jul 1944"
+        ta, tb = date.fromisoformat(a), date.fromisoformat(b)
+        if ta == tb:
+            return f"{ta.day} {ta:%b} {ta.year}"
+        if (ta.year, ta.month) == (tb.year, tb.month):
+            return f"{ta.day}–{tb.day} {tb:%b} {tb.year}"
+        return f"{ta.day} {ta:%b} – {tb.day} {tb:%b} {tb.year}"
     f = _day if short else _month
     return f(a) if (f(a) == f(b) or not b) else f"{f(a)} – {f(b)}"
 
@@ -454,8 +462,37 @@ def _units(day: str) -> list[dict]:
             for x in json.loads(path.read_text())["features"] if x["properties"].get("kind") == "unit"]
 
 
+def _locator(f: geo.Frame, x0: float, H: float, cfg: dict) -> str:
+    """A panel's locator: a small map of the country round it (`box`), set in a corner of the panel (`corner`: bl, tl,
+    br, tr; `width` in points), with the panel's own frame drawn on it, and the `places` it names (name, lon, lat)."""
+    from . import cartography as carto
+    lf = geo.fit(tuple(cfg["box"]), float(cfg.get("width", 78)), pad=0.0)
+    w, h = lf.width, lf.height
+    corner = cfg.get("corner", "bl")
+    lx = x0 + 6 if corner[1] == "l" else x0 + f.width - 6 - w
+    ly = 18 if corner[0] == "t" else H - 6 - h
+    out = [f'<g transform="translate({lx:.1f},{ly:.1f})">',
+           f'<defs><clipPath id="loc{int(lx)}{int(ly)}"><rect width="{w:.1f}" height="{h:.1f}"/></clipPath></defs>',
+           f'<rect width="{w:.1f}" height="{h:.1f}" fill="{carto.SEA}"/><g clip-path="url(#loc{int(lx)}{int(ly)})">']
+    wide = (lf.lon0 - 0.5, lf.lat0 - 0.5, lf.lon1 + 0.5, lf.lat1 + 0.5)
+    for ring in geo.land_rings(wide):
+        d = carto._path(lf, 0.0, ring, tol=0.3, close=True)
+        if d:
+            out.append(f'<path d="{d}" fill="{carto.LAND}" stroke="{carto.COAST}" stroke-width="0.4"/>')
+    (ax, ay), (bx, by) = lf.xy(f.lon0, f.lat1), lf.xy(f.lon1, f.lat0)
+    out.append(f'<rect x="{ax:.1f}" y="{ay:.1f}" width="{bx - ax:.1f}" height="{by - ay:.1f}" fill="none" '
+               f'stroke="{OWN}" stroke-width="1"/>')
+    for name, lon, lat in cfg.get("places", ()):
+        px, py = lf.xy(lon, lat)
+        out.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="1" fill="{INK}"/>')
+        out.append(_text(px + 2.5, py + 2, name, 5.2, INK, halo=True))
+    out.append(f'</g><rect width="{w:.1f}" height="{h:.1f}" fill="none" stroke="{INK}" stroke-width="0.5"/></g>')
+    return "".join(out)
+
+
 def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str], fronts: list[str],
-              window: list[str] | None = None, height_in: float | None = None, legs: str = "full") -> tuple[str, dict]:
+              window: list[str] | None = None, height_in: float | None = None, legs: str = "full",
+              height_of_in: float | None = None, dates: str = "months") -> tuple[str, dict]:
     """A person's stations (his units' positions, as a JSON file a family layer supplies beside its book) on one or more
     panels side by side at one height: say the United States and Europe, with the crossing between them.
 
@@ -468,16 +505,36 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     admin (state and province lines), countries (whose region names to print), rivers (none unless asked: a list of the
     rivers to draw by name, where a river means something on the map; a number for every river up to that Natural
     Earth rank; "auto" by the map's scale), towns (how many to try to label), units (a date: the 12th Army Group's division boxes that day),
+    locator (a small map of the country round the panel, its frame drawn on it: box, corner, width, places),
     courses (assumed passages the records give no track for: each its points, its words and where they go, `at`,
-    drawn dashed).
-    Fronts are the 12th Army Group's traced lines for the days given, the last one strongest."""
+    drawn dashed), areas (names set without a dot, centred on a point: an island, or with "own" a note in the route's
+    colour), frames (a detail map's ground outlined: west, south, east, north and its words), lines (a front traced
+    from a cited map other than the 12th Army Group's: points, words, at, anchor; drawn as the fronts are). `window` is one span of
+    dates or a list of them.
+    Fronts are the 12th Army Group's traced lines for the days given, the last one strongest. `dates`: "months" labels
+    each place with the months of its stations ("Apr 1945"), "days" with the days ("17–21 Apr 1945"), for a map of a
+    few weeks."""
     from . import cartography as carto
-    stops = [s for s in data["stops"] if not window or (s["from"] or "") <= window[1] and (s["to"] or "9") >= window[0]]
+    # `window`: one span of dates (from, to), or a list of spans, as a map of two separate passages needs
+    spans = [] if not window else [window] if isinstance(window[0], str) else list(window)
+    stops = [s for s in data["stops"] if not spans or any((s["from"] or "") <= w[1] and (s["to"] or "9") >= w[0]
+                                                          for w in spans)]
     W = width_in * 72
     gap = 16.0
     boxes = [p["box"] for p in panels]
     ratio = [(geo.fit(tuple(b), 100, pad=0).height / 100) for b in boxes]     # height per point of width
     H = height_in * 72 if height_in else (W - gap * (len(boxes) - 1)) / sum(1 / r for r in ratio)
+    if height_of_in:
+        # as tall as the map would be at `height_of_in` wide, and `width_in` wide: each panel shows more ground east
+        # and west, round its own middle, rather than growing taller (a wider page, not a bigger map)
+        H = (height_of_in * 72 - gap * (len(boxes) - 1)) / sum(1 / r for r in ratio)
+        k = (W - gap * (len(boxes) - 1)) / sum(H / r for r in ratio)
+        if k > 1:
+            boxes = [[(b[0] + b[2]) / 2 - (b[2] - b[0]) * k / 2, b[1], (b[0] + b[2]) / 2 + (b[2] - b[0]) * k / 2, b[3]]
+                     for b in boxes]
+            ratio = [(geo.fit(tuple(b), 100, pad=0).height / 100) for b in boxes]
+            for p, b in zip(panels, boxes):
+                p["box"] = b
     frames, x0s, x = [], [], 0.0
     for b, r in zip(boxes, ratio):
         w = H / r
@@ -523,6 +580,11 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
     for (_a, pa), (_b, pb) in zip(placed, placed[1:]):
         if pa and pb and pa[0] == pb[0]:
             placers[pa[0]].line([(pa[1], pa[2]), (pb[1], pb[2])])
+    # a panel's own front lines (`lines`: points, words, at): a front traced from a cited map that isn't the 12th Army
+    # Group's (an official history's), drawn as the fronts are
+    lines = [(i, x0, f, ln) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for ln in p.get("lines", ())]
+    for i, x0, f, ln in lines:
+        placers[i].line([(x0 + px, py) for px, py in (f.xy(lo, la) for lo, la in ln["points"])])
     # a panel's assumed courses (`courses`: points, words, at): a passage the records give no track for, dashed
     courses = [(i, x0, f, c) for i, (f, x0, p) in enumerate(zip(frames, x0s, panels)) for c in p.get("courses", ())]
     for i, x0, f, c in courses:
@@ -539,7 +601,7 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             continue
         (s0, at0), (s1, _) = group[0], group[-1]
         pi, px, py = at0
-        short = any(d in (s0.get("from") or "")[:7] for d in ("1944-06", "1944-07"))
+        short = dates == "days" or any(d in (s0.get("from") or "")[:7] for d in ("1944-06", "1944-07"))
         svg = placers[pi].place(px, py, [(name, 7.2, INK, "bold", carto.DISPLAY),
                                          (_span_words(s0, s1, short), 6.2, MUTED, "normal", carto.DISPLAY)], force=True)
         route_labels.append(svg)
@@ -557,6 +619,15 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
                 last = k == len(fronts) - 1
                 under.append(f'<polyline points="{pts}" fill="none" stroke="{FRONT}" stroke-width="{1.5 if last else 0.7}" '
                              f'stroke-opacity="{1 if last else 0.5}" stroke-linejoin="round" stroke-linecap="round"/>')
+        for ln in p.get("lines", ()):
+            pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in ln["points"]))
+            under.append(f'<polyline points="{pts}" fill="none" stroke="{FRONT}" stroke-width="1.5" '
+                         'stroke-linejoin="round" stroke-linecap="round"/>')
+            if ln.get("words"):
+                wx, wy = f.xy(*ln["at"])
+                for k, line in enumerate(ln["words"].split("\n")):
+                    over.append(_text(x0 + wx, wy + k * 7.5, line, 6.2, FRONT, anchor=ln.get("anchor", "middle"),
+                                      italic=True, halo=True))
         for un in _shown_units(p, f):
             ux, uy = f.xy(un["lon"], un["lat"])
             under.append(symbols.symbol(x0 + ux, uy, un, highlight=bool(p.get("highlight")) and un.get("unit") == p["highlight"]))
@@ -572,6 +643,8 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
                                 max_len=f.width / 4, anchor="end")
         over.append(bar)
         over.append(mapmarks.north(x0 + f.width - 12, 34, 0))
+        if p.get("locator"):
+            over.append(_locator(f, x0, H, p["locator"]))
     # precision rings, legs, stations
     for s, at in placed:
         if not at:
@@ -599,6 +672,25 @@ def route_map(data: dict, width_in: float, panels: list[dict], labels: list[str]
             for k, line in enumerate(a["words"].split("\n")):
                 over.append(_text(x0 + wx, wy + k * 7.5, line, 6.2, OWN, anchor=a.get("anchor", "middle"), italic=True,
                                   halo=True))
+    # a panel's area names (`areas`: words, lon, lat, and "own" to set them in the route's colour): an island, a sea,
+    # or a note on a place, centred on the point, without a dot
+    for f, x0, p in zip(frames, x0s, panels):
+        for a in p.get("areas", ()):
+            words, lon, lat = a[0], a[1], a[2]
+            own = len(a) > 3 and a[3] == "own"
+            if f.lon0 < lon < f.lon1 and f.lat0 < lat < f.lat1:
+                ax, ay = f.xy(lon, lat)
+                for k, line in enumerate(words.split("\n")):
+                    over.append(_text(x0 + ax, ay + k * 7.5, line, 6.2 if own else 7.0, OWN if own else carto.TOWN,
+                                      family=DISPLAY if own else carto.SERIF, anchor="middle", italic=True, halo=True))
+    # a panel's frames (`frames`: (west, south, east, north, words)): the ground a detail map shows, outlined
+    for f, x0, p in zip(frames, x0s, panels):
+        for fr in p.get("frames", ()):
+            (ax, ay), (bx, by) = f.xy(fr[0], fr[3]), f.xy(fr[2], fr[1])
+            marks.append(f'<rect x="{x0 + ax:.1f}" y="{ay:.1f}" width="{bx - ax:.1f}" height="{by - ay:.1f}" fill="none" '
+                         f'stroke="{INK}" stroke-width="0.6"/>')
+            if len(fr) > 4 and fr[4]:
+                over.append(_text(x0 + ax + 2, by + 7.5, fr[4], 6.2, INK, italic=True, halo=True))
     for _i, x0, f, c in courses:
         pts = " ".join(f"{x0 + px:.1f},{py:.1f}" for px, py in (f.xy(lo, la) for lo, la in c["points"]))
         marks.append(f'<polyline points="{pts}" fill="none" stroke="{OWN}" stroke-width="1" stroke-dasharray="3 2.2" '

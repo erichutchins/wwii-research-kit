@@ -16,7 +16,8 @@
     if a == none {
       figure(_pending(cite), caption: cap, kind: image)
     } else {
-      layout(size => {
+      // `layout` sets its result as a block of the default spacing, so it is spaced here, by the baseline grid's leading
+      block(above: grid-lead, below: grid-lead, layout(size => {
         let natural = a.px.at(0) / 300 * 1in
         let w = if width == auto { calc.min(natural, size.width) } else if type(width) == ratio { size.width * width } else { width }
         let dpi = a.px.at(0) / (w / 1in)
@@ -31,7 +32,7 @@
           }
         })
         if bare { img } else { figure(img, caption: cap) }
-      })
+      }))
     }
   }
   facsimile

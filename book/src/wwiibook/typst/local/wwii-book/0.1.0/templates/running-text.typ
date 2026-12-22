@@ -44,19 +44,30 @@
   }))
 }
 
+// A float's block made a whole number of the grid's lines with its clearance (core.typ's `grid-float-height`), the
+// slack under it at the top of a page and over it at the foot, so the text beside it keeps the baseline grid. For a
+// section's own float: `place(top, float: true, clearance: 18pt, float-on-grid(18pt, block(...)))`.
+#let float-on-grid(clearance, at: top, body) = context {
+  if not _on-grid.get() { return body }
+  block(width: 100%, layout(size => {
+    let h = measure(block(width: size.width, body)).height
+    block(width: 100%, height: grid-float-height(h, clearance), align(if at == bottom { bottom } else { top }, body))
+  }))
+}
+
 #let running-text(title: none, eyebrow: none, standfirst: none, recto: true, restart-notes: true, opener: "page",
-                  preset: "blurb-magazine", ship: none, body) = {
+                  preset: "blurb-magazine", ship: none, title-size: 30pt, body) = {
   assert(opener in ("page", "column"), message: "opener: \"page\" or \"column\", not " + repr(opener))
   if opener == "page" { pagebreak(weak: true, to: if recto { parity("odd") } else { none }) }
   // a chapter restarts its notes at 1; a part continuing the same section (restart-notes: false) carries them on
   if restart-notes { note-counter.update(0) }
   if opener == "column" { _column-opener(title, eyebrow, standfirst, preset, ship: ship) } else {
-    place(top, float: true, scope: "parent", clearance: 26pt, block(width: 100%)[
+    place(top, float: true, scope: "parent", clearance: 26pt, float-on-grid(26pt, block(width: 100%)[
       #set par(justify: false, first-line-indent: 0pt)
       #if ship != none { block(below: 8pt, ship) }
       #if eyebrow != none { block(below: 10pt, _eyebrow(eyebrow)) }
       #{
-        show heading: it => block(below: 12pt, text(font: tokens.display, size: 30pt, weight: "bold",
+        show heading: it => block(below: 12pt, text(font: tokens.display, size: title-size, weight: "bold",
           top-edge: "cap-height", bottom-edge: "baseline", upper(it.body)))
         { set text(hyphenate: false); heading(level: 1, title) }
       }
@@ -65,7 +76,7 @@
           par(leading: 4pt, standfirst)))
       }
       #line(length: 100%, stroke: if section-colour != none { 0.8pt + section-colour } else { 0.5pt + tokens.rule })
-    ])
+    ]))
   }
   body
 }
@@ -77,9 +88,37 @@
   box(height: 14pt, align(bottom, text(font: tokens.display, size: 6.8pt, fill: tokens.muted, tracking: 0.04em,
     top-edge: "cap-height", bottom-edge: "baseline", words)))))
 
+// A layout plan (`sys.inputs.layout-plan`, JSON written by the family's layout planner from a part's layout file) can
+// move a float without editing the part: keyed by the float's `key:` or else its order in the part (a1, a2, ...), an
+// entry {"at": "top" | "bottom", "scale": 0.94} overrides where the part put it, or sets it a little smaller (the
+// whole float, caption too, centred). With no plan, nothing changes.
+#let layout-plan = json(bytes(sys.inputs.at("layout-plan", default: "{}")))
+#let _across-n = counter("wwii-across")
+#let _plan-at(p, at) = {
+  let a = p.at("at", default: none)
+  if a == "top" { top } else if a == "bottom" { bottom } else { at }
+}
+
 // Something set across both text columns, at the top or the foot of a page (a facsimile, a photograph, a wide table),
-// with the text flowing round it.
-#let across(at: top, body) = place(at, float: true, scope: "parent", clearance: 18pt, block(width: 100%, body))
+// with the text flowing round it. `key:` names it for a layout plan (above). `full: true` gives it the whole page: for a
+// drawing so tall that only a few lines are left under it, where a block that can't break would run off the foot.
+#let across(at: top, key: none, full: false, body) = {
+  _across-n.step()
+  context {
+    let k = if key != none { key } else { "a" + str(_across-n.get().first()) }
+    let p = layout-plan.at(k, default: (:))
+    let at = _plan-at(p, at)
+    let sc = p.at("scale", default: 1.0)
+    let body = if sc != 1.0 { align(center, scale(sc * 100%, reflow: true, body)) } else { body }
+    // one line of the grid between the figure and the text (its caption is snapped to the grid already: a clearance
+    // over a line rounds up to two, which left a gap of three or four lines under a caption)
+    let mark = context [#metadata((key: k, page: here().page()))<wwii-across>]
+    if p.at("full", default: full) {
+      place(at, float: true, scope: "parent", clearance: 0pt, block(width: 100%, height: 100%, breakable: false, [#mark#body]))
+    } else { place(at, float: true, scope: "parent", clearance: grid-step, float-on-grid(grid-step, at: at, block(width: 100%,
+      [#mark#body]))) }
+  }
+}
 
 // A short passage set in two balanced columns, across both text columns, where the columns would otherwise leave the
 // right one empty: a chapter of a few paragraphs, or the last of a chapter that ends near a page's head. The passage
@@ -115,5 +154,5 @@
   let extra = if _notes-mode.get() == "side" { note-reach(preset: preset) } else { 0pt }
   let verso = not recto-at(here().page())
   place(at, float: true, scope: "parent", clearance: 18pt, dx: if verso { -extra } else { 0pt },
-    block(width: 100% + extra, body))
+    float-on-grid(18pt, at: at, block(width: 100% + extra, body)))
 }

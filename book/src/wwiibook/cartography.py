@@ -497,7 +497,7 @@ def base(f: geo.Frame, x0: float, H: float, *, relief_zoom: int | None = None, a
                     under.append(f'<path d="{d}" fill="none" stroke="{BORDER}" stroke-width="0.8" '
                                  f'stroke-dasharray="4 1.4 1 1.4"/>')
     # edge ticks, not a grid: every degree, or every half or quarter on a close map
-    step = next(s for s in (0.25, 0.5, 1, 2, 5, 10) if (f.lon1 - f.lon0) / s <= 8)
+    step = next(s for s in (0.25, 0.5, 1, 2, 5, 10, 15, 20, 30) if (f.lon1 - f.lon0) / s <= 8)
     k = math.ceil(f.lon0 / step)
     while k * step <= f.lon1:
         lon = k * step

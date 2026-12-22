@@ -1,6 +1,7 @@
 // Part of the wwii-book package (lib.typ imports it).
 // A request function: `init` makes it with the book's asset lookup (get) and file loader (load).
 #import "../core.typ": *
+#import "../components/note.typ": source-line
 #import "../components/other-side.typ": other-side
 
 // An attack on the Navy's maneuvering board: own ship at the centre, each target where the kit's fire-control
@@ -47,7 +48,7 @@
         )
         text(size: 6.5pt, fill: tokens.muted)[
           #if a.disagree.len() > 0 [*Not as typed.* #a.disagree.join("; "). ]
-          *Assumed:* #a.assumed.join("; "). *Sources:* the attack data sheets, #a.cites.map(typed).join(", ").]
+          *Assumed:* #a.assumed.join("; "). *Sources:* the attack data sheets, #a.cites.map(source-line).join("; ").]
       }
       // the other side's record of the same minutes: its originals beside our translations
       if "japanese" in parts and a.japanese.len() > 0 {

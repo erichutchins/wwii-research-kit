@@ -3,6 +3,15 @@
 #import "../core.typ": *
 #import "../components/other-side.typ": other-side-source
 
+// A recognition manual's name as it prints it, from its key in the records' sources (oni-208-j-sup3: ONI 208-J,
+// Supplement 3)
+#let _plate-name(key) = {
+  let m = key.match(regex("^oni-(.+?)(?:-sup(\d+))?$"))
+  if m == none { key } else {
+    [ONI #upper(m.captures.first())] + if m.captures.last() != none { [, Supplement #m.captures.last()] }
+  }
+}
+
 // A convoy that several boats attacked (convoy_ships.py, from the kit's engagement.json, the boats' attack data sheets
 // and the Japanese records). `parts` chooses what this call sets, so a page can place them apart from one asset:
 // "silhouettes" (the convoy's ships at one scale, each marked with her fate as the Japanese records give it: a red
@@ -58,10 +67,16 @@
       return
     }
     if "silhouettes" in parts {
-      std.figure(image(load(a.path), width: width), caption: caption)
-      block(above: 3pt, small[Plates from the kit's silhouette library (records/silhouettes: #a.silhouette_sources.join(", ")),
-        drawn for this research at one scale. *Sources:* #a.cites.map(c => if c.starts-with("jacar:") {
-          other-side-source(c, none) } else { raw(c) }).join("; ").])
+      // the plates' sources inside the figure, above its caption, so a caption the book sets in its own place never
+      // lands on them
+      std.figure({
+        image(load(a.path), width: width)
+        block(above: 3pt, width: width, align(left, small[Drawn for this research at one scale, from the recognition
+          plates in #a.silhouette_sources.map(_plate-name).join(", ", last: ", and "). *Sources:* #a.cites.map(c =>
+          if c.starts-with("jacar:") { other-side-source(c, none) }
+          else if c.starts-with("combinedfleet:") { [combinedfleet.com] }
+          else { raw(c) }).dedup().join("; ").]))
+      }, caption: caption)
     }
     if "tally" in parts {
       let t = a.tally

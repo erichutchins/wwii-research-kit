@@ -40,6 +40,7 @@ class Extent:
     panorama: dict = field(default_factory=dict)
     oblique: dict = field(default_factory=dict)
     block: dict = field(default_factory=dict)    # the block view (block.py): camera, arrows, compass
+    emphasis: dict = field(default_factory=dict)  # larger words on the panorama: {own: k, cathedral: k, towns: {name: k}}
 
     @classmethod
     def load(cls, where: str | Path) -> "Extent":
