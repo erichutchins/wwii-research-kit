@@ -3,8 +3,8 @@
 // with caption and credit, and a ledger table. Filled from Battery C, 894th AAA AW Battalion's June 1944 (the former
 // Battery G, 67th CA (AA)) in the kit's records (army/stations.csv, army/actions.csv) and the battery's morning
 // reports.
-//   uv run wwii-book build examples/running-text/book.typ
-//   uv run wwii-book build examples/running-text/book.typ --input notes=end    # the notes at the chapter's end
+//   uv run wwii-book build tests/fixtures/running-text/book.typ
+//   uv run wwii-book build tests/fixtures/running-text/book.typ --input notes=end    # the notes at the chapter's end
 #import "@local/wwii-book:0.1.0": *
 #let wwii = init(assets: json("build/assets.json"), load: p => read(p, encoding: none))
 #show: book.with(preset: "blurb-magazine")

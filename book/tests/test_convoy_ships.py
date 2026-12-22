@@ -108,3 +108,10 @@ def test_tonnage_and_names_as_written():
     assert c.written(ships["Manazuru"]) == "真鶴"
     assert c.basis_words("no13-minesweeper", ships["W-15"]["sil_basis"]).startswith("her class, assumed: No. 13 class")
     assert c.basis_words("type-k-ore-carrier", "representative").startswith("a type standing for her, assumed")
+
+
+def test_a_loss_lists_slightly_damaged_ships_are_not_among_the_sunk():
+    sunk, damaged = convoy_ships._listed({"translation": "Sunk: A Maru, B Maru. (Slightly damaged) C Maru."})
+    assert "A Maru" in sunk and "C Maru" not in sunk
+    assert "C Maru" in damaged
+    assert convoy_ships._listed({"translation": "Sunk: A Maru."}) == ("Sunk: A Maru.", "")

@@ -13,7 +13,6 @@ A third page gives the historical reference as scanned:
 cd book
 uv run wwii-book atlas la-haye-du-puits --qgis       # reconstruct if needed, draw the views, write the GeoPackage
 uv run wwii-book atlas bizerte --reconstruct           # rebuild the network from the sources
-uv run wwii-book build examples/atlas-campiglia/book.typ # the pair as book pages
 ```
 
 In a book: `atlas-view("<extent>", view: "panorama" | "oblique" | "sheet" | "inset", highlight: "<unit id>")`.

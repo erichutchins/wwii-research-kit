@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
         r = specimen(Path(a.output) if a.output else None, do_build=not a.no_build)
         print(f"{r['pdf']}: {r['examples']} examples, {r['pages']} pages")
         for name, keys in r["failed"].items():
-            print(f"  {name}: not prepared, drawn as a placeholder: {', '.join(keys)}", file=sys.stderr)
+            print(f"  {name}: not prepared, drawn as a placeholder (do not publish this PDF): {', '.join(keys)}", file=sys.stderr)
         return 0
 
     if a.cmd == "punchlist":

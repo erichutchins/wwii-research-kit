@@ -399,7 +399,8 @@ def ladder(case_id: str, width_in: float = 7.2, columns: int = 2) -> tuple[str, 
         if i < 3 or unit >= 1000:
             ax, ay = at(nx0, ny0 + nL)
             panel.append(f'<rect x="{ax:.1f}" y="{ay:.1f}" width="{nL * sc:.1f}" height="{nL * sc:.1f}" '
-                         f'fill="{col}" fill-opacity="{0.22 if i < 2 else 0.0}" stroke="{col}" stroke-width="2"/>')
+                         + (f'fill="{col}" fill-opacity="0.22" ' if i < 2 else 'fill="none" ')
+                         + f'stroke="{col}" stroke-width="2"/>')
         # the slip: the square as typed, hatched, in the block's panel
         if slip and i == 0:
             qx, qy = math.floor(slip["x"] / 1e5) * 1e5, math.floor(slip["y"] / 1e5) * 1e5

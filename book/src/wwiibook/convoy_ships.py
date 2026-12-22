@@ -137,6 +137,13 @@ def _japanese_records(e: dict) -> list[dict]:
     return out
 
 
+def _listed(r: dict) -> tuple[str, str]:
+    """A month's loss list in two parts: the ships before its "(Slightly damaged)" or "(Damaged)" heading, which it
+    has sunk, and the ships after it."""
+    parts = re.split(r"\((?:slightly )?damaged\)", r.get("translation") or "", maxsplit=1, flags=re.I)
+    return parts[0], parts[1] if len(parts) > 1 else ""
+
+
 def fates(engagement: str) -> dict[str, dict]:
     """Each convoy ship's fate as the Japanese records give it: {'mark': 'sunk' | 'damaged' | None, 'words', 'refs'}."""
     e = _engagement(engagement)
@@ -146,8 +153,10 @@ def fates(engagement: str) -> dict[str, dict]:
         for s in c["ships"]:
             name = s["ship"]
             sunk = [r for r in recs if r.get("event") in SUNK_EVENTS and name in _names(r.get("ship"))]
-            listed = [r for r in recs if r.get("event") == "loss_list" and name in (r.get("translation") or "")]
+            lists = [r for r in recs if r.get("event") == "loss_list"]
+            listed = [r for r in lists if name in _listed(r)[0]]
             hit = [r for r in recs if r.get("event") in DAMAGE_EVENTS and name in _names(r.get("ship"))]
+            hit += [r for r in lists if name in _listed(r)[1]]
             prim_sunk = [r for r in sunk + listed if _primary(r.get("cite"))]
             prim_hit = [r for r in hit if _primary(r.get("cite"))]
             if prim_sunk:
@@ -187,7 +196,7 @@ def tonnage(s: dict) -> str:
 def written(s: dict) -> str:
     """Her name in the record's own characters, where her note quotes them ('written 真鶴')."""
     m = re.search(r"[Ww]ritten ([^\s,;(]+)", s.get("note") or "")
-    return m.group(1) if m and re.search(r"[぀-鿿]", m.group(1)) else ""
+    return m.group(1).rstrip(".。") if m and re.search(r"[぀-鿿]", m.group(1)) else ""
 
 
 def basis_words(sil: str, basis: str | None) -> str:
@@ -214,7 +223,7 @@ def _t(x, y, s, size=7.0, fill=INK, anchor="start", weight="normal", family=DISP
 
 def _wrap(s: str, chars: int) -> list[str]:
     out, line = [], ""
-    for w in s.split():
+    for w in s.split(" "):                 # a no-break space keeps a figure with its unit
         if line and len(line) + len(w) + 1 > chars:
             out.append(line)
             line = w
@@ -239,9 +248,10 @@ def _mark(kind: str | None, x: float, y: float, r: float = 3.2) -> str:
 
 
 def _order(c: dict) -> list[dict]:
-    """By role: escorts, then merchant ships, each in the convoy's own order."""
+    """By role: escorts, then merchant ships, each in the convoy's own order. A ship entered twice, for two legs of the
+    voyage ("Shimushu (onward)"), is one ship here."""
     rank = {"escort": 0, "merchant": 1}
-    return sorted(c["ships"], key=lambda s: rank.get(s.get("role"), 2))
+    return sorted((s for s in c["ships"] if not s["ship"].endswith("(onward)")), key=lambda s: rank.get(s.get("role"), 2))
 
 
 def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True) -> tuple[str, dict]:
@@ -302,7 +312,7 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
                     body.append(_t(tx + len(s["ship"]) * 3.7 + 5, ty, ja, 7.0, INK, family=JA))
                 ly = ty + 8.2
                 body.append(_t(x, ly, " · ".join(v for v in (str(s.get("role") or ""), tonnage(s)) if v), 6.2, INK))
-                for ln in _wrap(basis_words(s["sil"], s.get("sil_basis")) + f", {sh['length']} ft", int(cw / 3.05)):   # 5.8 pt serif italic: about 3 pt a character
+                for ln in _wrap(basis_words(s["sil"], s.get("sil_basis")) + f", {sh['length']}\u00a0ft", int(cw / 3.05)):   # 5.8 pt serif italic: about 3 pt a character
                     ly += 7.0
                     body.append(_t(x, ly, ln, 5.8, MUTED, family=SERIF, italic=True))
                 if f.get("words"):
@@ -316,7 +326,7 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
     # for scale: the first boat with a plate, and a 100-ft bar, both at the ships' scale
     y += 2
     body.append(f'<line x1="0" y1="{y:.1f}" x2="{W:.1f}" y2="{y:.1f}" stroke="{RULE}" stroke-width="0.5"/>')
-    y += 8
+    y += 13                                 # the bar's own figure clear under the rule
     if boat:
         sh = lib[boat["sil"]]
         wl = y + _height(sh["d"]) * k + 2

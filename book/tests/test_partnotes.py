@@ -12,7 +12,7 @@ import pytest
 import typst
 from wwiibook import partnotes, paths
 
-BOOK = Path(__file__).resolve().parents[1] / "examples" / "running-text" / "book.typ"
+BOOK = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "running-text" / "book.typ"
 
 MORE = """
 #running-text(title: [A second chapter], recto: false, restart-notes: false)[

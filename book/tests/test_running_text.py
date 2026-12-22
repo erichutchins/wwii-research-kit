@@ -11,7 +11,7 @@ import typst
 from wwiibook import paths
 from wwiibook.preflight import check
 
-BOOK = Path(__file__).resolve().parents[1] / "examples" / "running-text" / "book.typ"
+BOOK = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "running-text" / "book.typ"
 TRIM_W, BLEED = 612.0, 9.0
 
 
