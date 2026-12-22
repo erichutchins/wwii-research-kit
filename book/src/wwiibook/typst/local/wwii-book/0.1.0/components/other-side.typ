@@ -1,5 +1,6 @@
 // Part of the wwii-book package (lib.typ imports it).
 #import "../core.typ": *
+#import "note.typ": source-line
 
 // The other side's record, as written: each entry's original (in its own script and face) beside our translation,
 // with the record's time as written and its page. `entries`: (record, local, ship, original, translation, cite, href),
@@ -9,8 +10,10 @@
 
 #let other-side-source(cite, href) = {
   let m = if cite == none { none } else { cite.match(_jacar) }
-  let words = if m != none [JACAR #m.captures.at(0), p. #str(int(m.captures.at(1)))] else { raw(cite) }
-  if href != none { link(href, words) } else { words }
+  let words = if m != none [JACAR #m.captures.at(0), p. #str(int(m.captures.at(1)))] else if cite != none {
+    source-line(cite)       // read against the book's sources, as a note's source line is
+  }
+  if href != none and words != none { link(href, words) } else { words }
 }
 
 #let other-side(entries, heading: [The other side's record], intro: none) = {

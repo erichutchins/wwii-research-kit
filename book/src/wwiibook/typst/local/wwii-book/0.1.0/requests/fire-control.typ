@@ -1,6 +1,7 @@
 // Part of the wwii-book package (lib.typ imports it).
 // A request function: `init` makes it with the book's asset lookup (get) and file loader (load).
 #import "../core.typ": *
+#import "../components/note.typ": source-line
 
 // How a torpedo was aimed (fire_control.py), every value the kit's site/engage.js under Node:
 //   view: "triangle"  an attack's fire-control triangle, north up, to scale (needs engagement and attack)
@@ -36,7 +37,7 @@
         )
         text(size: 6.5pt, fill: tokens.muted)[
           #if a.disagree.len() > 0 [*Not as typed.* #a.disagree.join("; "). ]
-          *Assumed:* #a.assumed.join("; "). *Source:* the attack data sheet, #a.cites.map(typed).join(", ").]
+          *Assumed:* #a.assumed.join("; "). *Source:* the attack data sheet, #a.cites.map(source-line).join("; ").]
       }
     }
   }

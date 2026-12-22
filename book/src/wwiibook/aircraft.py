@@ -201,7 +201,7 @@ def card(kind: str, width_in: float = 4.4, photo: int = 0, faces_ok: bool = Fals
         y += 8.4
         body.append(_t(0, y, ln, 6.6, INK, family=SERIF, italic=True))
     y += 10
-    body.append(_t(0, y, f"{d['source']} ({d['ref']})", 5.6, MUTED))
+    body.append(_t(0, y, d["source"], 5.6, MUTED))
     body.append(f'<line x1="0" y1="{y + 5:.1f}" x2="{W:.1f}" y2="{y + 5:.1f}" stroke="{RULE}" stroke-width="0.6"/>')
     H = y + 8
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.1f}pt" height="{H:.1f}pt" viewBox="0 0 {W:.1f} '
