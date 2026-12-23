@@ -12,7 +12,7 @@ import typst
 from wwiibook import paths
 from wwiibook.preflight import check
 
-BOOK = Path(__file__).resolve().parents[1] / "examples" / "running-text" / "book.typ"
+BOOK = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "running-text" / "book.typ"
 TRIM_W, BLEED, INSIDE, OUTSIDE = 612.0, 9.0, 54.0, 36.0
 
 # the sections' helper for a figure run on into the note column: moved out by it on a verso, widened by it

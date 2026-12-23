@@ -114,3 +114,12 @@ def test_tonnage_and_names_as_written():
     assert c.written(hi67["CH-61"]) == ""                                              # the chart's entry is not legible
     assert c.basis_words("no13-minesweeper", ships["W-15"]["sil_basis"]).startswith("her class, assumed: No. 13 class")
     assert c.basis_words("type-k-ore-carrier", "representative").startswith("a type standing for her, assumed")
+
+
+def test_a_loss_lists_slightly_damaged_ships_are_not_among_the_sunk():
+    sunk, damaged = c._listed({"translation": "Sunk: A Maru, B Maru. (Slightly damaged) C Maru."})
+    assert "A Maru" in sunk and "C Maru" not in sunk
+    assert "C Maru" in damaged
+    assert c._listed({"translation": "Sunk: A Maru."}) == ("Sunk: A Maru.", "")
+    sunk, damaged = c._listed({"translation": "(c) Minor damage: A Maru. Moderate damage: B Maru"})
+    assert "Maru" not in sunk and "A Maru" in damaged and "B Maru" in damaged
