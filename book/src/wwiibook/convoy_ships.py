@@ -85,7 +85,10 @@ def _base(attack: str) -> str:
 
 
 def _names(ship: str | None) -> list[str]:
-    return [s.strip() for s in re.split(r";| and ", ship or "") if s.strip()]
+    """The ships a record names, a numbered one with her number first as the convoys have it ("Tosei Maru No. 2" is
+    No. 2 Tosei Maru)."""
+    names = [s.strip() for s in re.split(r";| and ", ship or "") if s.strip()]
+    return [re.sub(r"^(.+ Maru) (No\. \d+)$", r"\2 \1", n) for n in names]
 
 
 def _primary(cite: dict | None) -> bool:

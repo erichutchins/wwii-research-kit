@@ -54,6 +54,9 @@ def test_fates_match_the_japanese_records():
                                                                  "Toyohi Maru", "Daibu Maru"}
     assert te["Daibu Maru"]["refs"] == ["jacar:C08030140700 p26"]           # the May loss list: no log of her own
     assert te["Kinrei Maru"]["words"] == "sunk 0109 I, 4 May 1944"
+    # the escort's diary writes "Tosei Maru No. 2", the convoy No. 2 Tosei Maru: one ship, and sunk
+    taka909 = c.fates("taka-909-1944-09-19")
+    assert {n for n, f in taka909.items() if f["mark"] == "sunk"} == {"No. 2 Tosei Maru"}
     # every red mark in the drawing is a ship the records have sunk, and nothing else is marked
     for eid, f in (("taka-206-1944-11-22", taka), ("te-04-1944-05-03", te)):
         svg, _ = c.silhouettes(eid, 5.5)
@@ -106,6 +109,9 @@ def test_tonnage_and_names_as_written():
     ships = {s["ship"]: s for s in c._engagement("taka-206-1944-11-22")["convoys"]["taka-206"]["ships"]}
     assert c.tonnage(ships["Hozan Maru"]) == "2,345 tons displacement, as written"     # 二三四五
     assert c.written(ships["Manazuru"]) == "真鶴"
+    hi67 = {s["ship"]: s for s in c._engagement("hi-67-1944-06-29")["convoys"]["hi-67"]["ships"]}
+    assert (c.written(hi67["Miri Maru"]), c.written(hi67["Sarawak Maru"])) == ("みりい丸", "さらわく丸")
+    assert c.written(hi67["CH-61"]) == ""                                              # the chart's entry is not legible
     assert c.basis_words("no13-minesweeper", ships["W-15"]["sil_basis"]).startswith("her class, assumed: No. 13 class")
     assert c.basis_words("type-k-ore-carrier", "representative").startswith("a type standing for her, assumed")
 

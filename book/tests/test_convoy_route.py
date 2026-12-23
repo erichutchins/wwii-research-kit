@@ -144,3 +144,22 @@ def test_the_map_and_overview_are_held_to_the_page(engagement):
     (convoy_route.paths.records() / "engagements" / engagement / "engagement.json").write_text(json.dumps(changed))
     svg, _ = convoy_route.route_figure(engagement, 7.0, layout="above")
     assert float((ET.fromstring(svg).get("height") or "")[:-2]) <= convoy_route.MAX_H + 0.5
+
+
+def test_a_longitude_never_prints_under_the_attacks_label(engagement):
+    """Where the attacks' label stands on the map's foot, the longitude it would cover goes to the head."""
+    changed = json.loads(json.dumps(ENGAGEMENT))
+    changed["convoys"]["taka-206"]["route"] = ["keelung", "naha"]
+    changed["events"][0].update(lon=122.3, lat=24.9)
+    (convoy_route.paths.records() / "engagements" / engagement / "engagement.json").write_text(json.dumps(changed))
+    moved = 0
+    for width, height in ((2.6, 2.0), (2.9, 1.8), (3.3, 2.5)):
+        svg, _ = convoy_route.route_figure(engagement, width, height, zoom=False)
+        texts = [(float(e.get("x") or 0), float(e.get("y") or 0), "".join(e.itertext()))
+                 for e in ET.fromstring(svg).iter(f"{NS}text")]
+        lx, ly, words = next(x for x in texts if "attack" in x[2])
+        lw = len(words) * 7 * 0.52
+        for x, y, _ in (x for x in texts if x[2].endswith("°E")):
+            moved += y < 10
+            assert not (lx < x + 16 and x < lx + lw and abs(y - ly) < 6)
+    assert moved
