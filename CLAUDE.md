@@ -28,10 +28,11 @@ For film of a place and date, follow the skill `find-film` (rules in `records/fi
   - `boats/<hull>-<name>/ship.yml` + `patrol-N/` (positions, depths, layers, attacks.csv and attack_sheets.yml,
     japanese.yml, claims.yml, frupac.yml, awards.yml); `ships/<hull>-<name>/`; `engagements/<id>/` (engagement.md, events.yml, claims.yml,
     positions.csv; `guides/ENGAGEMENTS.md`); `convoys/<id>/convoy.md`; `army/`; `seabees/`;
-    `silhouettes/silhouettes.yml` (recognition silhouettes, each citing its plate).
+    `silhouettes/silhouettes.yml` (recognition silhouettes, each citing its plate); `models/<id>.yml` (3D models, measured
+    from cited drawings; the `.glb` beside each is built).
   - `inventory.yml`: every report, found or not, and how far along it is. Update it with the work.
   - Generated, never edited: `*.geojson`, `ships.json`, `seafloor.csv`, `weather.csv`, `fronts/sitmaps.csv` (from the Library's API),
-    `dives.json`, `engagements/*/engagement.json`, `engagements/index.json`, `convoys/convoys.json`, `silhouettes.json`, `scans.json`, `citations.json`,
+    `dives.json`, `engagements/*/engagement.json`, `engagements/index.json`, `convoys/convoys.json`, `silhouettes.json`, `scans.json`, `citations.json`, `models/*.glb`,
     `army/army.json`, `army/seafloor.csv`, `seabees/seabees.json`, `reference/glossary.json`.
 - `tools/`: Python. Every file opens with a PEP 723 header giving the oldest Python it runs on and the packages it
   imports (`dependencies = []` for the standard library alone; a shared module like `records.py` too), so `uv run`
@@ -108,7 +109,7 @@ PRV001 and runs the kit's `smoke.py` over its own pages (`views()` and `run()`).
   anchors, the land test); `site/engage.test.js` the engagement pages'.
 - `tools/check_builds.sh`: every build checks out, and every generated file a tool can rebuild from the committed records
   alone (the tracks and `ships.json`, `citations.json`, `silhouettes.json`, the army, seabees, operations, dives,
-  engagement and glossary JSON) is committed and up to date, named with its build when it isn't; `scans.json` and the
+  engagement and glossary JSON, the models' `.glb`) is committed and up to date, named with its build when it isn't; `scans.json` and the
   downloaded seafloor, weather and relief files are not checked, since they need the network or `sources/`.
 - ruff (`ruff.toml`: defects and orphans, not style) and ty through `tools/typecheck.py`: ty checks a set of files
   against one environment and doesn't yet read PEP 723 headers for several scripts, so this groups
@@ -138,8 +139,8 @@ prek run --all-files [--hook-stage pre-push]  # the hooks by hand
 After editing any CSV: `check_track.py all --geojson`, `build_dives.py`, `check_sources.py`; after `records/army/`,
 `build_army.py` (and `army_seafloor.py` if a crossing changed); after `records/seabees/`, `build_seabees.py`; after
 `records/operations/`, `build_operations.py`; after an engagement, a convoy, a patrol's japanese.yml or claims.yml, or
-any track, `build_engagement.py`; after `reference/glossary.yml` or `records/SOURCES.yml`, `build_glossary.py`; after any of
-those, a `plain` line, `army/units.yml`, `seabees/units.yml`, `army/leads.yml`, `relations.csv` or `parts.csv`, `build_subjects.py`.
+any track, `build_engagement.py`; after `reference/glossary.yml` or `records/SOURCES.yml`, `build_glossary.py`; after
+`records/models/*.yml`, `build_models.py`; after any of those, a `plain` line, `army/units.yml`, `seabees/units.yml`, `army/leads.yml`, `relations.csv` or `parts.csv`, `build_subjects.py`.
 A count in a README is never typed by hand: it is marked `<!--n:boats-->25<!--/n-->` and filled by `readme_counts.py`
 (`list` names the counts). The commit hook in each repository rewrites a stale number in its own README and stops
 the commit for it to be staged; the build check fails when one is out of date. The about page counts in the browser.
