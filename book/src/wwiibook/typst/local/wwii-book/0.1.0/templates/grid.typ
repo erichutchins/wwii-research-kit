@@ -63,7 +63,7 @@
       let opens = h => h.location().page() == here().page() and not (h.has("label") and h.label == <wwii-column-head>)
       if query(heading.where(level: 1)).any(opens) { return }
       let recto = recto-at(here().page())
-      let before = query(heading.where(level: 1).before(here()))
+      let before = query(heading.where(level: 1)).filter(h => h.location().page() < here().page())
       let chapter = if before.len() > 0 { before.last().body } else { [] }
       set text(font: tokens.display, size: 7.5pt, tracking: 0.14em, fill: tokens.muted, top-edge: "cap-height",
                bottom-edge: "baseline")
