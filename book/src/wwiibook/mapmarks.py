@@ -76,7 +76,10 @@ def scale(x: float, y: float, pt_per_km: float, medium: str = "land", max_len: f
     x0 = x - width if anchor == "end" else x
     h = 10 + (9 if len(bars) > 1 else 0) + (7 if note else 0)
     note_w = len(note) * 5.2 * 0.47 if note else 0
-    bx = min(x0, x0 + width - note_w)
+    # words longer than a bar set by its right end run left from that end, never past it
+    words_w = max(len(w) for _, w, _ in bars) * 6 * 0.5
+    left = anchor == "end" and words_w > width
+    bx = min(x0, x0 + width - max(note_w, words_w if left else 0))
     out.append(f'<rect x="{bx - 3:.1f}" y="{y - 10:.1f}" width="{x0 + width - bx + 6:.1f}" height="{h:.1f}" '
                f'fill="{PAPER}" fill-opacity="0.75"/>')
     out.append(f'<line x1="{x0:.1f}" y1="{y:.1f}" x2="{x0 + width:.1f}" y2="{y:.1f}" stroke="{INK}" stroke-width="0.8"/>')
@@ -85,7 +88,7 @@ def scale(x: float, y: float, pt_per_km: float, medium: str = "land", max_len: f
         out.append(f'<path d="M{x0:.1f},{y:.1f} v{tick} M{x0 + L:.1f},{y:.1f} v{tick}" stroke="{INK}" '
                    'stroke-width="0.8" fill="none"/>')
         ty = y - 4 if side < 0 else y + 9
-        out.append(_text(x0 + L / 2, ty, words, 6, "middle"))
+        out.append(_text(x0 + width, ty, words, 6, "end") if left else _text(x0 + L / 2, ty, words, 6, "middle"))
     if note:                                           # set under the bar, ending where it ends
         out.append(f'<text x="{x0 + width:.1f}" y="{y + (16 if len(bars) > 1 else 8):.1f}" font-family="{DISPLAY}" '
                    f'font-size="5.2" font-style="italic" fill="{INK}" text-anchor="end" stroke="{PAPER}" '

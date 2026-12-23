@@ -71,11 +71,14 @@
       // lands on them
       std.figure({
         image(load(a.path), width: width)
-        block(above: 3pt, width: width, align(left, small[Drawn for this research at one scale, from the recognition
+        block(above: 3pt, width: width, align(left, {
+          set par(leading: 0.45em)
+          set text(top-edge: 0.7em, bottom-edge: -0.2em)
+          small[Drawn for this research at one scale, from the recognition
           plates in #a.silhouette_sources.map(_plate-name).join(", ", last: ", and "). *Sources:* #a.cites.map(c =>
           if c.starts-with("jacar:") { other-side-source(c, none) }
           else if c.starts-with("combinedfleet:") { [combinedfleet.com] }
-          else { raw(c) }).dedup().join("; ").]))
+          else { raw(c) }).dedup().join("; ").] }))
       }, caption: caption)
     }
     if "tally" in parts {

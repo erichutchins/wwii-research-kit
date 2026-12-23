@@ -8,15 +8,16 @@ citation or by records path, and the build fetches, crops and stages it.
 #let wwii = init(assets: json("build/assets.json"), load: p => read(p, encoding: none))
 #show: book
 
-#(wwii.facsimile)("rg64-469722323/p0712", crop: (0, 0, 1, 0.24),
-  caption: [Morning report, HQ Battery, 128th AAA Gun Battalion, 14 April 1944])
-#(wwii.records)("boats/ss-385-bang/patrol-1/attacks.csv", torpedo-ledger)
+#(wwii.facsimile)("rg64-454453373/p0503", crop: (0, 0, 1, 0.12),
+  caption: [Morning report, Battery G, 67th Coast Artillery (AA), 13 October 1943])
+#(wwii.records)("boats/ss-411-spadefish/patrol-2/attacks.csv", torpedo-ledger)
 ```
 
 ```bash
 cd book
-uv run wwii-book build examples/bang-patrol-1/book.typ     # -> examples/bang-patrol-1/book.pdf
-uv run wwii-book fetch rg38-74802746/p16                   # one page into the scan cache
+uv run wwii-book build examples/remagen/book.typ --input first-page=2   # -> examples/remagen/book.pdf
+uv run wwii-book specimen                                    # every example, bound as examples/examples.pdf
+uv run wwii-book fetch rg38-74850233/p29                     # one page into the scan cache
 uv run pytest
 ```
 
@@ -59,7 +60,7 @@ scans are about 1,800 pixels wide, so about six inches is the most they can prin
 | `src/wwiibook/convoy_route.py` | A convoy's route on the lanes of the time beside its engagement's map, or alone (`zoom: false`): origin and destination named, the attack on it, held to the page |
 | `src/wwiibook/torpedoes.py` | Each torpedo of an attack as a silhouette, forward and after tubes, red where the sheet records a hit (`torpedo-salvos`) |
 | `src/wwiibook/typst/local/wwii-book/0.1.0/` | The Typst package: `core.typ` (tokens, page, type, the request plumbing), `components/`, `templates/`, `requests/` (one file each), and `lib.typ`, which imports them and assembles `init` |
-| `examples/` | Books built from the public records alone, naming no one's relative |
+| `examples/` | Books built from the public records alone, naming no one's relative; `examples.pdf` binds them all (below) |
 
 ## An engagement's figures
 
@@ -86,7 +87,7 @@ default) the overview stands beside the numbered engagement map, as before.
 silhouette: one row an attack, the after tubes (7-10) pointing aft and the forward tubes (1-6) forward, in the order
 fired, each tube's number beside it; red where the sheet types "Hit", outlined for a miss or no result. A sheet that
 types its hits once for the salvo (`hits` in `attack_sheets.yml`, "2 Hits") colours no torpedo: the count is written
-beside the salvo, a red dot a hit. It fits a 194 pt column. `examples/torpedo-salvos/` shows it.
+beside the salvo, a red dot a hit. It fits a 194 pt column. `examples/convoy-mi-11/` shows it.
 
 ## A unit's chain of command
 
@@ -119,7 +120,7 @@ their Commons source, licence and credit, and what has been checked of the years
 Division's Thunderbird, from 1939, not its earlier patch; First Army's black A, before the red and white ground of
 1950). Where a formation wore another design before or after the one drawn (VII Corps before 28 April 1944, XIX Corps
 before 3 May 1944), `worn_from` and `worn_to` bound it, and a day outside them gets the FM 21-30 symbol instead. The
-figure's notes list the patches it drew, so a book can credit the CC BY-SA ones. `examples/unit-chain/` shows all three.
+figure's notes list the patches it drew, so a book can credit the CC BY-SA ones.
 
 Not yet: JACAR and Library of Congress pages, Army engagements (fronts and stations rather than tracks), the
 templates beyond the ledger and the engagement figures, fonts.
@@ -201,10 +202,26 @@ use, from the kit's own definitions of them (`tools/grid_ref.py`) and the worked
   kit's computed lines lie on the sheet's printed ones. A case with a `slip:` (a reference typed with the wrong
   letter) hatches the square as typed.
 
-The example `examples/grid-references/` sets it as a section: running text, the zones map across the live area
-(`across-all`, which reaches over the note column), the two cases (Battery C, 62nd CA (AA) at Lake Bizerte, July 1943;
-Company B, 313th Infantry at La Haye-du-Puits, July 1944) with their morning reports' headings, and the instructions
-an Army Map Service sheet of 1942 prints in its margin ("To give a grid reference on this sheet").
+The example `examples/grid-reference/` sets it as a spread: a page of text under the morning report's heading, and the
+ladder as a full-page plate (Battery D, 62nd CA (AA) at Lake Bizerte, July 1943). In a longer section the zones map runs
+across the live area (`across-all`, which reaches over the note column); `cases:` names the worked cases it rings, all of
+them when left out.
+
+## The examples
+
+Three finished pieces, set as a book would set them and filled from the public records alone. Bound in order they make
+one PDF, `examples/examples.pdf`, which is committed so a reader can see the templates without building anything.
+`uv run wwii-book specimen` rebuilds it; do that when an example or a template changes.
+
+| Example | What it is | What it shows | Filled from |
+| --- | --- | --- | --- |
+| `remagen` | A chapter, four pages | A photograph across the opening, a situation map with a division ringed, a chart drawn in Typst, a photograph in one column, a unit's box, endnotes, a punched card | III Corps' after action report, March 1945; HQ Twelfth Army Group's map of 7 March; Signal Corps photographs |
+| `convoy-mi-11` | An action at sea, four pages | A convoy's route joined to the engagement's map, a report's page beside every torpedo it records, the convoy's ships at one scale, both boats' torpedoes on one clock, the Japanese records with translations | PARCHE's and STEELHEAD's war patrol reports, July 1944; the Imperial Navy's summary and escort diaries |
+| `grid-reference` | An explainer, one spread | A morning report's heading, and its grid reference read down onto the period sheet as a full-page plate | Battery D, 62nd CA (AA) at Lake Bizerte, July 1943 |
+
+Each book's header gives the `--input first-page=N` it is built at, which is its place in the PDF, so openings fall on
+the left and spreads face each other. An example earns its place by being finished: text to the foot of the page, no
+figure cropped or shrunk to fit, no page left part empty. A template that needs only a check of its own goes in a test.
 
 ## The style
 
@@ -318,12 +335,11 @@ A template is one file, so several can be built at once without touching each ot
 2. **The preparer**, for a request: a module under `src/wwiibook/` with a function that returns `(svg, notes)`, and a
    `_<kind>(req, build)` in `build.py` that writes the SVG to the book's `build/` folder. Notes carry every citation
    the figure draws on.
-3. **The example**: `examples/<name>/book.typ`, filled from public records only, naming no one's relative. It shows
-   the template at the size a book uses it, with a caption that says what is drawn and from what.
-4. **The checks**: `uv run wwii-book build examples/<name>/book.typ`, then `uv run wwii-book proof
-   examples/<name>/book.typ`, whose PNGs in `proof/` are what a reviewer looks at; `uv run pytest -q` (every example
-   compiles with nothing prepared: `tests/test_examples.py`), and a test of the preparer's computation where it has
-   any; ruff, ty and the kit's lint.
+3. **A page that uses it**: in one of the examples where it belongs there, or in a scratch book of your own, at the size a
+   book uses it, with a caption that says what is drawn and from what. Public records only, naming no one's relative.
+4. **The checks**: `uv run wwii-book build <book.typ>`, then `uv run wwii-book proof <book.typ>`, whose PNGs in
+   `proof/` are what a reviewer looks at; `uv run pytest -q` (every example compiles with nothing prepared:
+   `tests/test_examples.py`), and a test of the preparer's computation where it has any; ruff, ty and the kit's lint.
 5. **Registering it** is one line each, and the merge does it, not the template's author: an `#import` in `lib.typ`,
    the request's entry in `init`, its preparer in `build.py`'s `PREPARERS`.
 

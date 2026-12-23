@@ -236,14 +236,24 @@ def route_figure(engagement: str, width_in: float, height_in: float | None = Non
             body.append(_text(x + dx, y + 2.5 + dy, words, 6, MUTED, anchor, italic=True))
     # what the lane is
     name = ", ".join(c["convoy"] for c in convoys)
-    body.append(_text(ox + 4, oy + 9, f"{name}: the lanes of the time,", 6, MUTED, italic=True))
-    body.append(_text(ox + 4, oy + 16, "not traced from a chart; dotted where assumed", 6, MUTED, italic=True))
+    # its two lines at the first height from the top that is clear of the ports' names and dates and of the box
+    taken = [(by0, by1)] + [(y - 10, y + 5 + 7 * len(stops.get(k, []))) for k in ports
+                            for y in [P(n[k]["lon"], n[k]["lat"])[1]]]
+    ny = next((y for y in range(int(oy) + 9, int(oy + ho) - 12, 4)
+               if all(y + 9 < a or y - 7 > b for a, b in taken)), oy + 9)
+    body.append(_text(ox + 4, ny, f"{name}: the lanes of the time,", 6, MUTED, italic=True))
+    body.append(_text(ox + 4, ny + 7, "not traced from a chart; dotted where assumed", 6, MUTED, italic=True))
     body.append("</g>")
     # scale bar (nautical miles: the sea) and north (a Mercator frame: up)
-    bar, _ = mapmarks.scale(ox + wo - 8, oy + ho - 12, 1 / (f.nm_per_pt() * 1.852), "sea", max_len=wo * 0.3,
+    foot = oy + ho                                         # both above a port in that corner
+    for k in ports:
+        x, y = P(n[k]["lon"], n[k]["lat"])
+        if x > ox + wo - 75 and foot - 95 < y:
+            foot = y - 14
+    bar, _ = mapmarks.scale(ox + wo - 8, foot - 12, 1 / (f.nm_per_pt() * 1.852), "sea", max_len=wo * 0.3,
                             anchor="end")
     body.append(bar)
-    body.append(mapmarks.north(ox + wo - 12, oy + ho - 50, 0))
+    body.append(mapmarks.north(ox + wo - 12, foot - 50, 0))
     body.append(f'<rect x="{ox:.1f}" y="{oy:.1f}" width="{wo:.1f}" height="{ho:.1f}" fill="none" stroke="{INK}" '
                 'stroke-width="0.6"/>')
     # the zoomed map, and the two lines from the box to its frame
