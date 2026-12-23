@@ -8,12 +8,13 @@ Each transcribed row names where it came from in a citation column (CITES below)
 Archives page (rg38-74802746/p05), a JACAR reference code (jacar:C08030140600), a museum item
 (ok45th-17552/p06), a URL... Every citation must match one entry's `match` pattern in SOURCES.yml,
 and every row of a cited file must carry at least one. Files whose rows need no citation of their
-own say why in UNCITED. The `sources:` lists in dives.yml and silhouettes.yml must name SOURCES.yml entries. Every
+own say why in UNCITED. The `sources:` lists in dives.yml, silhouettes.yml and the 3D models (models/*.yml) must name
+SOURCES.yml entries, and every page a model says it was drawn from must resolve. Every
 SOURCES.yml entry says what kind of source it is (`kind`, the vocabulary in records.SOURCE_KINDS; `of`, its author's
 nationality, is optional), since the builds tag every row with both through its citation. And
 records/inventory.yml must agree with the folders: every patrol folder listed as transcribed,
 verified or mapped, and every patrol so listed present. And every ship.yml `silhouette:` must name a
-ship profile in silhouettes.yml.
+ship profile in silhouettes.yml, every model's an entry there.
 And every glossary entry (reference/glossary.yml) cites its source, checked by build_glossary.py.
 
   uv run tools/check_sources.py            check; exits 1 on an unresolved citation or an uncited row
@@ -164,6 +165,14 @@ def main():
     if sil.exists():
         y = records.load_yaml(sil)
         cited += [(sil, c) for group in ("aircraft", "ships", "vehicles") for c in y.get(group, {}).values()]
+    # the 3D models (records/models/*.yml): the sources they name, and every page in `drawn_from` or a part's `from`
+    for path in sorted((RECORDS / "models").glob("*.yml")):
+        y = records.load_yaml(path)
+        cited.append((path, y))
+        files.append(path)
+        for c in model_pages(y):
+            (used.update([resolve(c)]) if resolve(c) else bad.append(f"{rel(path)}: {c!r}"))
+            catalog_item(c, nara, groups)
     for path, c in cited:
         if not c.get("sources"):
             bad.append(f"{rel(path)}: {c.get('name', c.get('event', '?'))} cites no source")
@@ -241,6 +250,19 @@ def main():
     sys.exit(1 if bad or uncited or unknown_files or bad_inventory else 0)
 
 
+def model_pages(model):
+    """The pages a 3D model cites: every `<id>/<page>` in its `drawn_from` and in the `from` of a part, wherever it is."""
+    def froms(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                yield from ([str(v)] if k == "from" else froms(v))
+        elif isinstance(node, list):
+            for v in node:
+                yield from froms(v)
+    text = " ".join([*map(str, model.get("drawn_from") or []), *froms(model)])
+    return re.findall(r"\b[a-z][a-z0-9-]*\d[a-z0-9-]*/[a-z]+\d+\b", text)
+
+
 def catalog_item(cite, nara, groups):
     """Note a National Archives citation (rg38-74802746/p05): its item's cited pages, and the record group it claims."""
     m = re.match(r"^rg(\d+)-(\d+)/p(\d+)$", cite)
@@ -264,10 +286,14 @@ def check_record_groups(groups):
 
 
 def check_silhouette_links():
-    """Every ship.yml `silhouette:` names a ship profile in silhouettes/silhouettes.yml."""
+    """Every ship.yml `silhouette:` names a ship profile in silhouettes/silhouettes.yml, and every 3D model's an entry there."""
     path = RECORDS / "silhouettes" / "silhouettes.yml"
-    have = set(records.load_yaml(path).get("ships", {})) if path.exists() else set()
-    return [f"{rel(d / 'ship.yml')}: silhouette {s!r} is not in silhouettes.yml"
+    shapes = records.load_yaml(path) if path.exists() else {}
+    have = set(shapes.get("ships", {}))
+    drawn = {k for group in ("aircraft", "ships", "vehicles") for k in (shapes.get(group) or {})}
+    models = [(p, records.load_yaml(p).get("silhouette")) for p in sorted((RECORDS / "models").glob("*.yml"))]
+    return [f"{rel(p)}: silhouette {s!r} is not in silhouettes.yml" for p, s in models if s and s not in drawn] + [
+            f"{rel(d / 'ship.yml')}: silhouette {s!r} is not in silhouettes.yml"
             for d in records.vessels() for s in [records.load_yaml(d / "ship.yml").get("silhouette")] if s and s not in have]
 
 

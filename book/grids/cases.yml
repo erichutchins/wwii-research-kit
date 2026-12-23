@@ -106,6 +106,16 @@ cases:
     page: rg64-427182819/p0546       # page a stamped serial number covers the letter, on the 5th's it reads clearly
     typed: "J 775914 Sheet 6, 1:50,000 Br N.W.A. Grid"
     map: {kind: gsgs, series: gsgs4225, sheet: "6"}
+  lake-bizerte:
+    title: "Lake Bizerte, 1 July 1943"
+    grid: nwa
+    ref: "J 759898"
+    near: [37.2744, 9.8739]          # Bizerte: the letters repeat every 500 km
+    unit: 62ca-d
+    date: 1943-07-01                 # army/stations.csv's row of 1 July; the battery moved to J 789898 on the 11th
+    page: rg64-427182819/p0610
+    typed: "J 759898 Sheet 6, 1:50,000 Br NWA Grid"
+    map: {kind: gsgs, series: gsgs4225, sheet: "6"}
   la-haye:
     title: "La Haye-du-Puits, 11 July 1944"
     grid: lambert1

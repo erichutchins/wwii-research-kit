@@ -2,5 +2,6 @@
 build/
 proof/
 *.pdf
+!examples/examples.pdf
 .venv/
 .pytest_cache/

@@ -12,10 +12,15 @@
       upper[Chapter #number]) }
     #v(0.2em)
     #{
-      show heading: it => block(text(size: 38pt, upper(it.body)))
+      // its own line box, so a title of two lines keeps its leading on a page whose text is held to the grid
+      show heading: it => block({
+        set text(size: 38pt, top-edge: "cap-height", bottom-edge: "baseline")
+        set par(leading: 0.3em)
+        upper(it.body)
+      })
       heading(level: 1, outlined: true, title)
     }
-    #v(-0.3em)
+    #v(0.5em)
     #text(font: tokens.display, size: 10pt, weight: "medium", tracking: 0.12em, fill: tokens.muted,
       upper[#when#if where != none [ · #where]])
     #v(1.1em)

@@ -79,7 +79,8 @@
 // In one column, `size` tall: in the flow where it is called (`at: none`), or floated to the column's top or foot.
 #let preset-side(fig, caption: none, credit: none, size: "third", at: none, focus: (50%, 50%), fit: "cover") = {
   let h = _lines(size) - grid-lead
-  let body = _framed(fig, caption, credit, h, focus: focus, fit: fit)
+  let clear = if at == bottom { 7pt } else { 0pt }       // at a column's foot, air between the text and the picture
+  let body = { v(clear, weak: false); _framed(fig, caption, credit, h - clear, focus: focus, fit: fit) }
   if at == none { block(width: 100%, height: h, above: grid-lead, below: grid-lead, breakable: false, body) }
   else { place(at, float: true, scope: "column", clearance: grid-step, block(width: 100%, height: h - grid-step + grid-lead, body)) }
 }

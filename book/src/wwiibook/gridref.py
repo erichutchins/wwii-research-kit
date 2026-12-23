@@ -133,7 +133,8 @@ def _stations() -> list[dict]:
 
 # ---------------------------------------------------------------- the larger grid
 
-def zones(width_in: float = 7.2) -> tuple[str, dict]:
+def zones(width_in: float = 7.2, cases: list[str] | None = None) -> tuple[str, dict]:
+    """`cases`: the worked cases to ring, by id (all of them when None)."""
     cfg = config()
     W = width_in * 72
     w, s, e, n = (float(v) for v in cfg["map"]["box"])
@@ -217,7 +218,9 @@ def zones(width_in: float = 7.2) -> tuple[str, dict]:
         body.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="1.7" fill="{cfg["grids"][st["on"]]["colour"]}" '
                     f'stroke="#ffffff" stroke-width="0.6"/>')
     # the worked cases, ringed
-    for case in cfg["cases"].values():
+    for cid, case in cfg["cases"].items():
+        if cases is not None and cid not in cases:
+            continue
         p = _point(case)
         x, y = f.xy(p["lon"], p["lat"])
         col = cfg["grids"][case["grid"]]["colour"]
@@ -396,7 +399,8 @@ def ladder(case_id: str, width_in: float = 7.2, columns: int = 2) -> tuple[str, 
         if i < 3 or unit >= 1000:
             ax, ay = at(nx0, ny0 + nL)
             panel.append(f'<rect x="{ax:.1f}" y="{ay:.1f}" width="{nL * sc:.1f}" height="{nL * sc:.1f}" '
-                         f'fill="{col}" fill-opacity="{0.22 if i < 2 else 0.0}" stroke="{col}" stroke-width="2"/>')
+                         + (f'fill="{col}" fill-opacity="0.22" ' if i < 2 else 'fill="none" ')
+                         + f'stroke="{col}" stroke-width="2"/>')
         # the slip: the square as typed, hatched, in the block's panel
         if slip and i == 0:
             qx, qy = math.floor(slip["x"] / 1e5) * 1e5, math.floor(slip["y"] / 1e5) * 1e5

@@ -30,6 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bezugspunkt
 import build_engagement
 import build_glossary
+import build_models
 import build_operations
 import build_seabees
 import build_subjects
@@ -1214,6 +1215,81 @@ class SilhouetteDetail(unittest.TestCase):
         p = silhouette_detail.params_for({"x": {"dark": 80, "views": {"plan": {"method": "none"}}}}, "x", "plan",
                                          "ia:Fm30-30/3")
         self.assertEqual((p["method"], p["dark"]), ("none", 80))
+
+
+class Models(unittest.TestCase):
+    """The 3D models' builder: areas and volumes worked by hand, the frames of a ship and of an aircraft, the .glb read back."""
+    BASE = {"name": "test", "sources": ["x"], "drawn_from": ["x"], "paints": {
+        "grey": {"color": "#808080", "top": "deck"}, "deck": {"color": "#202020"}, "red": {"color": "#ff0000"},
+        "two": {"bands": [[1, "red"], [9, "deck"]]}}}
+
+    def model(self, parts, **more):
+        return build_models.Model({**self.BASE, "kind": "destroyer", "parts": parts, **more}, Path("test.yml"))
+
+    def volume(self, node):
+        """The volume the triangles enclose, positive when every face looks outward"""
+        return sum(build_models.dot(a[0], build_models.cross(b[0], c[0])) for t in node.tris.values() for a, b, c in t) / 6
+
+    def test_triangulate(self):
+        # an L of three unit squares, run round either way
+        ell = [(0, 0), (2, 0), (2, 1), (1, 1), (1, 2), (0, 2)]
+        for pts in (ell, ell[::-1]):
+            t = build_models.triangulate(pts)
+            area = sum(abs((pts[j][0] - pts[i][0]) * (pts[k][1] - pts[i][1]) - (pts[j][1] - pts[i][1]) * (pts[k][0] - pts[i][0])) / 2
+                       for i, j, k in t)
+            self.assertEqual((len(t), area), (4, 3))
+
+    def test_volumes(self):
+        # a box of 2 x 3 x 4 feet, on both sides, for a ship and for an aircraft (whose x runs the other way)
+        for kind in ("destroyer", "aircraft"):
+            m = self.model([{"box": [0, 2, 0, 3, 1, 5], "paint": "red", "mirror": True}], kind=kind)
+            self.assertAlmostEqual(self.volume(m.root), 48)
+        # a hull of one square section, 2 wide and 1 deep, 10 long
+        m = self.model([{"loft": [{"x": x, "at": [[0, -1], [1, -1], [1, 0]]} for x in (0, 10)], "paint": "red"}])
+        self.assertAlmostEqual(self.volume(m.root), 20)
+
+    def test_paint(self):
+        m = self.model([{"box": [0, 1, 0, 1, 0, 1], "paint": "grey"}])
+        self.assertEqual((len(m.root.tris["grey"]), len(m.root.tris["deck"])), (10, 2))
+        m = self.model([{"box": [0, 1, 0, 3, 0, 1], "paint": "two"}])   # cut at one foot up
+        self.assertEqual(max(p[1] for t in m.root.tris["red"] for p, _ in t), 1)
+        self.assertEqual(min(p[1] for t in m.root.tris["deck"] for p, _ in t), 1)
+
+    def test_tables(self):
+        m = self.model([{"box": [0, 1, 0, 1, 0, 1], "paint": "red"}], tables={"deck": [[0, 9], [10, 11]]})
+        self.assertEqual((m.y("deck", 5), m.y("deck+2.5", 0), m.y("deck - 1", 99)), (10, 11.5, 10))
+        with self.assertRaises(SystemExit):
+            m.y("dekc", 0)
+
+    def test_mistakes(self):
+        for part in ({"box": [0, 1, 0, 1, 0, 1], "paint": "blue"}, {"box": [0, 1], "paint": "red"}, {"paint": "red"},
+                     {"box": [0, 1, 0, 1, 0, 1], "paint": "red", "miror": True}, {"place": "gun", "at": [0, 0, 0]}):
+            with self.subTest(part), self.assertRaises(SystemExit):
+                self.model([part])
+
+    def test_glb(self):
+        gun = {"parts": [{"box": [-1, 1, 0, 1, -1, 1], "paint": "red"}],
+               "moving": {"barrel": {"at": [0, 2, 0], "elevates": True, "parts": [{"rod": [[0, 0, 0], [5, 0, 0], 0.1], "paint": "red"}]}}}
+
+        def build(x):
+            parts = [{"place": "gun", "at": [x, 0, 10], "train": 90, "mirror": True, "name": ["Mount 1", "Mount 2"]}]
+            return build_models.Glb(self.model(parts, shapes={"gun": gun}, origin=[10, 0])).bytes()
+        b = build(30)
+        self.assertEqual((b[:4], int.from_bytes(b[8:12], "little")), (b"glTF", len(b)))
+        j, _ = build_models.unpack(b)
+        at = {n["name"]: n for n in j["nodes"]}
+        # 20 ft ahead of the origin is +z, 10 ft to starboard is -x, in metres
+        self.assertEqual(at["Mount 1"]["translation"], [-3.048, 0, 6.096])
+        self.assertEqual(at["Mount 2"]["translation"], [3.048, 0, 6.096])
+        self.assertEqual(at["Mount 1"]["rotation"], [0, -0.707107, 0, 0.707107])   # to starboard: clockwise from above
+        self.assertEqual(at["Mount 1, barrel"]["translation"], [0, 0.6096, 0])
+        self.assertEqual(at["Mount 1"]["mesh"], at["Mount 2"]["mesh"])              # one mesh, placed twice
+        self.assertTrue(build_models.same(b, build(30)))
+        self.assertFalse(build_models.same(b, build(30.01)))
+
+    def test_pages(self):
+        m = {"drawn_from": ["Hull: ia-ss381bogp1943/plate03, taic-1 pages 206C-1"], "parts": [{"side": [], "from": "rg38-78679858/p04"}]}
+        self.assertEqual(check_sources.model_pages(m), ["ia-ss381bogp1943/plate03", "rg38-78679858/p04"])
 
 
 if __name__ == "__main__":
