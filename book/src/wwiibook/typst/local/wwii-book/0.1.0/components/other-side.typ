@@ -22,13 +22,15 @@
   // On the baseline grid (core.typ) every part takes whole lines, the last less the leading, so wherever the box
   // breaks between records the text beside and after it keeps the grid.
   let part(top: 4pt, bottom: 4pt, breakable: true, sticky: false, last: false, body) = context {
-    let box-of(height) = block(width: 100%, breakable: breakable, sticky: sticky, above: 0pt, below: 0pt,
-      height: height, inset: (x: 8pt, top: top, bottom: bottom), fill: tokens.other.lighten(40%),
-      stroke: (left: 1.6pt + tokens.other-ink), body)
-    if not _on-grid.get() { box-of(auto) } else {
+    // the lines are made up by white at the part's foot, never by a set height: a part of a set height that breaks
+    // across columns loses the lines its second piece has no room for
+    let box-of(slack) = block(width: 100%, breakable: breakable, sticky: sticky, above: 0pt, below: 0pt,
+      inset: (x: 8pt, top: top, bottom: bottom), fill: tokens.other.lighten(40%),
+      stroke: (left: 1.6pt + tokens.other-ink), { body; if slack > 0pt { v(slack) } })
+    if not _on-grid.get() { box-of(0pt) } else {
       block(width: 100%, breakable: breakable, sticky: sticky, above: 0pt, below: 0pt, layout(size => {
-        let h = measure(block(width: size.width, box-of(auto))).height
-        box-of(if last { grid-height(h) } else { calc.ceil(h / grid-step - 0.001) * grid-step })
+        let h = measure(block(width: size.width, box-of(0pt))).height
+        box-of((if last { grid-height(h) } else { calc.ceil(h / grid-step - 0.001) * grid-step }) - h)
       }))
     }
   }
