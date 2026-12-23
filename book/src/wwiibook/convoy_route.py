@@ -327,11 +327,12 @@ def route_only(engagement: str, width_in: float, height_in: float | None = None,
     body += _land(f, 0.0, 0.0)
     span = f.lon1 - f.lon0
     step = 10 if span > 24 else 5 if span > 10 else 2 if span > 4 else 1
+    meridians = []            # the longitudes' figures, set last, off the attacks' label
     for lon in range(math.ceil(f.lon0 / step) * step, math.floor(f.lon1) + 1, step):
         x, _ = P(lon, f.lat0)
         body.append(f'<line x1="{x:.1f}" y1="0" x2="{x:.1f}" y2="{h:.1f}" stroke="{RULE}" stroke-width="0.4"/>')
         if 10 < x < w - 40:
-            body.append(_text(x + 2, h - 3, f"{lon}°E", 5.5, MUTED, family=DISPLAY))
+            meridians.append((x + 2, f"{lon}°E"))
     for lat in range(math.ceil(f.lat0 / step) * step, math.floor(f.lat1) + 1, step):
         _, y = P(f.lon0, lat)
         body.append(f'<line x1="0" y1="{y:.1f}" x2="{w:.1f}" y2="{y:.1f}" stroke="{RULE}" stroke-width="0.4"/>')
@@ -391,6 +392,7 @@ def route_only(engagement: str, width_in: float, height_in: float | None = None,
         t = figures._t(e["utc"])
         attack_notes.append({"title": e.get("title", ""), "local": e.get("local", ""), "gmt": f"{t.day} {t:%b} {t:%H%M}Z",
                              "lon": e["lon"], "lat": e["lat"], "cite": (e.get("cite") or {}).get("ref", "")})
+    label = None              # the attacks' label's box (x, y, w, h)
     if hits:
         x, y = P(hits[0]["lon"], hits[0]["lat"])
         days = list(dict.fromkeys(_day(e.get("local") or e["utc"])[:-5] for e in hits))   # her own clock's dates
@@ -407,6 +409,10 @@ def route_only(engagement: str, width_in: float, height_in: float | None = None,
         tries = [(first, -5), (not first, -5), (first, 13), (not first, 13)]
         right, dy = next((c for c in tries if clear(*c)), tries[0])
         body.append(_text(x + (7 if right else -7), y + dy, words, 7, colour, "start" if right else "end", family=DISPLAY))
+        label = (x + 7 if right else x - 7 - lw, y + dy - 7, lw, 9)
+    for mx, words in meridians:      # at the foot, or at the head where the attacks' label stands on the foot
+        hidden = label and label[0] < mx + 16 and mx < label[0] + label[2] and label[1] + label[3] > h - 9
+        body.append(_text(mx, 7 if hidden else h - 3, words, 5.5, MUTED, family=DISPLAY))
     body.append("</g>")
     # north (a Mercator frame: up) and the scale, in nautical miles, in the strip above, clear of the ports
     bar, _ = mapmarks.scale(w - 22, HEAD - 5, 1 / (f.nm_per_pt() * 1.852), "sea", max_len=min(50.0, w * 0.25),

@@ -319,7 +319,7 @@ def silhouettes(engagement: str, width_in: float = 6.9, scale_boat: bool = True)
     # for scale: the first boat with a plate, and a 100-ft bar, both at the ships' scale
     y += 2
     body.append(f'<line x1="0" y1="{y:.1f}" x2="{W:.1f}" y2="{y:.1f}" stroke="{RULE}" stroke-width="0.5"/>')
-    y += 8
+    y += 13                                 # the bar's own figure clear under the rule
     if boat:
         sh = lib[boat["sil"]]
         wl = y + _height(sh["d"]) * k + 2
