@@ -13,7 +13,8 @@
 #   army/army.json, seabees/seabees.json, operations/operations.json, boats/ss-385-bang/dives.json,
 #   silhouettes/silhouettes.json, and through their own `check`: engagements/*/engagement.json,
 #   engagements/index.json, convoys/convoys.json (build_engagement.py), subjects.json (build_subjects.py, after the army,
-#   seabees and engagement builds it reads) and reference/glossary.json (build_glossary.py).
+#   seabees and engagement builds it reads) reference/glossary.json (build_glossary.py) and models/*.glb (build_models.py, which compares
+#   the numbers, since two computers' sines may differ in the last digit).
 # Not guarded, because the committed file can't be rebuilt without the network or the git-ignored sources/ cache:
 #   scans.json (nara.py index reads sources/nara/*/urls.txt; without the cache it only rewrites what it has),
 #   seafloor.csv, weather.csv, army/seafloor.csv, seabees/weather.csv (NOAA, ERA5, ISD downloads),
@@ -58,6 +59,8 @@ fresh "silhouettes/silhouettes.json (build_silhouettes.py)" silhouettes/silhouet
 uv run --quiet tools/build_engagement.py check
 uv run --quiet tools/build_subjects.py check
 uv run --quiet tools/build_glossary.py check
+uv run --quiet tools/build_models.py check
+fresh "models/*.glb (build_models.py)" models || stale=1
 python3 tools/readme_counts.py check
 # the catalogue (git-ignored, written at deploy): it builds from the committed records, into a folder thrown away
 cat_dir=$(mktemp -d)
