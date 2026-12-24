@@ -1,0 +1,6 @@
+# Where and when each part is, for tools/night.py: the raft's position in the carrier division's diary, and the time in GMT.
+# Everyone kept Tokyo time (zone I, -9). "night" is BANG's arrival in the area, 2330; "early" the flashes at 0500.
+down: {lat: "24:22", lon: "124:30", gmt: "1945-04-21 08:30:00"}
+night: {lat: "24:22", lon: "124:30", gmt: "1945-04-21 14:30:00"}
+early: {lat: "24:13", lon: "124:23", gmt: "1945-04-21 20:00:00"}
+rescue: {lat: "24:22", lon: "124:30", gmt: "1945-04-21 22:30:00"}
