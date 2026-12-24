@@ -28,7 +28,7 @@ function noiseTexture(n = 256) {           // four channels of periodic fractal 
 const LONG = [[240, 1.05, 31], [186, .85, 48], [139, .66, 20], [108, .5, 57], [84, .38, 38], [66, .28, 12], [53, .22, 66], [42, .17, 30]]
   .map(([len, amp, toward], i) => { const k = 2 * Math.PI / len, b = (toward + (SHOW.waves || 0)) * RAD; return { x: Math.sin(b) * k, z: -Math.cos(b) * k, a: amp, w: Math.sqrt(32.2 * k), p: i * 2.4 }; });
 const seaHeight = (x, z, t) => LONG.reduce((h, w) => h + w.a * Math.sin(w.x * x + w.z * z - w.w * t + w.p), 0);
-const most = f => Math.max(0, ...Object.values(ACTS).map(f)), MAXS = Math.max(10, most(A => A.ships.length + 1)), MAXK = Math.max(6, most(A => A.torps.length)), MAXF = 3, TRAIL = 22;   // ships, torpedoes and fires at once; stretches in a wake
+const most = f => Math.max(0, ...Object.values(ACTS).map(f)), MAXS = clamp(most(A => A.ships.length + 1), 10, 24), MAXK = Math.max(6, most(A => A.torps.length)), MAXF = 3, TRAIL = 22;   // wakes, torpedoes and fires at once; stretches in a wake
 
 function makeSea(renderer, noise) {
   const N = 44, L = 170, W = []; let s = 5; const R = () => (s = s * 16807 % 2147483647) / 2147483647;
