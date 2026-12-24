@@ -38,7 +38,7 @@ and `tools/check.js` says so. Records: `records/engagements/<id>/`.
 | **TAKA-206**, 22–23 November 1944: SHAD, BANG and REDFISH, 2238 to 0612 | `taka-206-1944-11-22` | a low half moon, gone by midnight | Ready. BANG's seven attacks and a minesweeper's log of the same night. Choose which attacks to show |
 | **MI-11**, 31 July 1944: STEELHEAD and PARCHE, 0332 to 0516 | `mi-11-1944-07-31` | no moon | Ready. PARCHE alone fired seven times in 22 minutes, inside the convoy: the most ships and the hardest to follow |
 | **Off Formosa**, 20 September 1944: BANG at 2315 | `bang-east-of-formosa-1944-09-20` | no moon | Ready, and short. No Japanese record of the attack has been found: the page must say so |
-| **Convoy No. 91**, 4 July 1944: SEAHORSE at 0054, BANG at 0506, SEAHORSE at 1338 | `no-91-1944-07-04` | nearly full moon; none; high noon | Ready: night and day on one page |
+| **Convoy No. 91**, 4 July 1944: SEAHORSE at 0054, BANG at 0506, SEAHORSE at 1338 | `no-91-1944-07-04` | nearly full moon; none; high noon | **Done**: `no-91/` |
 | **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | The attack is ready. The hunt itself, at 450 feet, needs several near charges, which the engine draws one after another |
 | **HI-67**, 29 June 1944, and **No. 3905**, 9 September 1944 | `hi-67-1944-06-29`, `no-3905-1944-09-09` | afternoon sun | Ready |
 
@@ -107,7 +107,8 @@ more apart, `chargeFar(t, p)`, `on(id, t, x, y, z)` for a place in a ship's fram
 `r()` for chance. **Use `r()`, never `Math.random()`**: the clock runs both ways, so everything must come out the same each time.
 
 `cameras({ L, on, top, behind })` returns `{ name: (A, t, q) => L(place, look at, degrees) }`, where q runs 0 to 1 through the beat.
-`boat`, `over`, `target` and `sky` exist already and can be used in a beat.
+`boat`, `over`, `target` and `sky` exist already and can be used in a beat. `boat` looks from the bridge or
+through the periscope, and from outside the hull when she is below periscope depth.
 
 `kinds.<name> = { half, wide, heave, column, big, merchant, name, build }` adds a ship: see `KINDS` at the end of
 `engine/ships.js`, and `buildMaru` above it for how one is made from a measured plate. Cite the plate on the page.

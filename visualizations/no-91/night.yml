@@ -1,0 +1,5 @@
+# Where and when each attack began, for tools/night.py: the attack sheets' positions, and the time in GMT.
+# SEAHORSE kept zone H (-8), BANG zone I (-9).
+first: {lat: "19:28", lon: "115:41", gmt: "1944-07-03 15:54:00"}
+second: {lat: "19:32.3", lon: "115:28.5", gmt: "1944-07-03 20:06:00"}
+third: {lat: "20:20", lon: "114:54", gmt: "1944-07-04 04:37:45"}
