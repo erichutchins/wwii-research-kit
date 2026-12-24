@@ -42,6 +42,7 @@
 .visual .go { right: 16px; min-height: 48px; display: grid; place-items: center; padding: 0 22px; background: #f6f5f1; color: #1c1c1a; font-size: 19px; }
 .visual:hover .go { background: #fff; text-decoration: underline; text-underline-offset: 3px; }
 .visual .what { left: 16px; right: 260px; color: #f0ebdc; font-size: 16px; line-height: 1.35; }
+.visual .name { display: none; }
 .cap { font-size: 14.5px; color: var(--ink-3); margin: 0; padding: 8px 14px 10px; line-height: 1.4; border-top: 1px solid var(--rule); }
 .chron-card { padding-bottom: 14px; }
 .chron-card h2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
@@ -142,9 +143,11 @@ a.step.current { background: var(--wash); text-decoration-style: solid; text-dec
   .main, .main.dated.stepped { grid-template-columns: minmax(0, 1fr); }
   .side { height: 60vh; min-height: 320px; }
   .map-box { height: 58vh; }
-  .visual { height: 270px; }
-  .visual .what { right: 16px; bottom: 76px; }
-  .visual .go { left: 16px; }
+  /* on a phone the bar and the breadcrumb fill the first screen: the picture goes above them, with the page's title on it */
+  .visual { order: -1; height: 300px; margin: -18px -20px 0; border-width: 0 0 1px; }
+  .visual .what { display: none; }
+  .visual .name { display: block; left: 20px; right: 20px; bottom: 78px; color: #f0ebdc; font-size: 25px; line-height: 1.15; }
+  .visual .go { left: 20px; right: 20px; }
 }
 </style>
 </head>
@@ -161,7 +164,7 @@ a.step.current { background: var(--wash); text-decoration-style: solid; text-dec
     <nav class="depths" id="depths" aria-label="The page, or the questions behind it"></nav>
   </header>
 
-  <a class="visual" id="visual" hidden><img alt="" width="1600" height="680"><span class="go"></span><span class="what">Drawn in three dimensions from the records, with what is recorded, worked out and assumed</span></a>
+  <a class="visual" id="visual" hidden><img alt="" width="1600" height="680"><span class="go"></span><span class="name"></span><span class="what">Drawn in three dimensions from the records, with what is recorded, worked out and assumed</span></a>
 
   <div class="card account" id="account" hidden>
     <div>

@@ -172,7 +172,7 @@
     const a = document.getElementById("visual"), img = a.querySelector("img");
     a.href = `${VISUALS}${VISUAL.page}/index.html?e=${encodeURIComponent(id)}`;
     img.src = `${VISUALS}${VISUAL.page}/poster.jpg`; img.alt = VISUAL.alt;
-    a.querySelector(".go").textContent = VISUAL.button;
+    a.querySelector(".go").textContent = VISUAL.button; a.querySelector(".name").textContent = D.title;
     a.hidden = false;
   }
   document.getElementById("picker").hidden = IN("questions");
