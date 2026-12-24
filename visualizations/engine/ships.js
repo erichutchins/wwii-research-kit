@@ -2,6 +2,10 @@
 // water, z to starboard. The boats are the records' own model, models/ss-balao.glb.
 //   Freighter: ONI 208-J Supplement 3, p. 10, Type K ore carrier (profile and plan, 403 ft on its scale bar, 59 ft beam)
 //   Escort: ONI 222-J, p. 111, KAIBOKAN No. 1 class (220 ft, 28 ft beam)
+//   Destroyer: ONI 222-J, p. 51, KAMIKAZE class (336 ft 6 in, 30 ft beam)
+//   Coaster: ONI 208-J (Revised), p. 270, AMAKASU MARU No. 1 and 43 more (290 ft on its scale bar, 40 ft beam)
+//   Small tanker: ONI 208-J Supplement 3, p. 13, Type TM (Modified) (315 ft on its scale bar, 50 ft beam)
+// The last three are carried out from the profiles measured in records/silhouettes/silhouettes.yml by plateShip, below.
 // Below the water, and every breadth above the deck that the plans don't show, is assumed.
 function Mesher() {
   const P = [], N = [], C = [], c = new THREE.Color(); let col = [.2, .2, .2];
@@ -85,6 +89,49 @@ function buildEscort() {
   return m.geo();
 }
 
+// A ship carried out from a plate's profile. deck: the hull's top edge from stern to bow, a step being two points at one x;
+// plan: her half breadth as a share of the greatest, along her length; parts, x from the stern and y from the water:
+//   ['box', x0, x1, top, base, half breadth, colour], ['stack', x0, x1, top, base, half breadth], ['hatch', x0, x1, half breadth],
+//   ['mast', x, top, base, radius, z], ['rod', x, y, z, x2, y2, z2, r], ['gun', x, y, 1 forward or -1 aft, barrel], ['boat', x0, x1, y, z]
+// breakAt: where she parts, for a ship that breaks in two. The breadths of the parts, and all below the water, are assumed.
+const MERCHANT_PLAN = [[0, .2], [.02, .5], [.06, .8], [.12, .96], [.17, 1], [.8, 1], [.87, .9], [.93, .62], [.97, .3], [1, .02]], WARSHIP_PLAN = [[0, .5], [.05, .7], [.2, .92], [.4, 1], [.55, 1], [.72, .84], [.85, .54], [.95, .2], [1, .02]];
+function plateShip({ L, B, draft, deck: D, plan = MERCHANT_PLAN, parts, breakAt, hull = '#5b6063', house = '#666b6d', floor = '#3b3833', bul = [] }) {
+  const X = x => x - L / 2, deck = x => { let y = D[0][1]; for (let i = 1; i < D.length; i++) if (x >= D[i - 1][0]) y = D[i][0] === D[i - 1][0] ? D[i][1] : mix(D[i - 1][1], D[i][1], clamp((x - D[i - 1][0]) / (D[i][0] - D[i - 1][0]), 0, 1)); return y; }, beam = x => B / 2 * lerpT(plan, x / L);
+  const steps = D.slice(1).filter((p, i) => p[0] === D[i][0]).map(p => p[0]), dark = '#0a0c0d', grey = '#4c5052';
+  const half = (a, b) => {
+    const m = Mesher(), cuts = [a, ...steps.filter(q => q > a + 1 && q < b - 1).flatMap(q => [q - .01, q + .01]), b]; let S = []; for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] - cuts[i] > .1) S = S.concat(hullSections(L, beam, deck, draft, cuts[i], cuts[i + 1], 7));
+    m.loft(S, y => y < 0 ? '#4a2a23' : y < 2 ? '#25282a' : hull, a > 0 ? '#0b0b0b' : true, b < L ? '#0b0b0b' : false); m.paint(floor); for (let i = 0; i < S.length - 1; i++) { const [xa, A] = S[i], [xb, C] = S[i + 1], p = A[A.length - 1], q = C[C.length - 1]; m.quad([xa, p[1], -p[0]], [xb, q[1], -q[0]], [xb, q[1], q[0]], [xa, p[1], p[0]]); }
+    for (const [x0, x1] of bul) for (let x = Math.max(x0, a); x < Math.min(x1, b) - .1; x += 7) { const e = Math.min(x1, b, x + 7); m.paint(hull); for (const s of [1, -1]) m.quad([X(x), deck(x + .1), s * beam(x)], [X(e), deck(e - .1), s * beam(e)], [X(e), deck(e - .1) + 3.3, s * beam(e)], [X(x), deck(x + .1) + 3.3, s * beam(x)]); }
+    for (const [kind, ...q] of parts) {
+      if (kind === 'box') { let [x0, x1, top, base, w, c] = q; x0 = Math.max(x0, a); x1 = Math.min(x1, b); if (x1 - x0 < .2) continue; m.paint(c || house).box(X(x0), X(x1), base, top, -w, w); if (w > 4 && top - base > 4) { m.paint(floor).box(X(x0) - .6, X(x1) + .6, top, top + .4, -w - .8, w + .8); m.paint(dark); const n = Math.floor((x1 - x0) / 7); for (let y = base + 5; y < top - 1; y += 8) for (let i = 0; i < n; i++) { const x = X(mix(x0, x1, (i + .5) / n)); for (const s of [1, -1]) m.box(x - .55, x + .55, y - .55, y + .55, s * (w + .02) - .08, s * (w + .02) + .08); } } continue; }
+      const at = kind === 'hatch' || kind === 'stack' || kind === 'boat' ? (q[0] + q[1]) / 2 : q[0]; if (at < a || at >= b) continue;
+      if (kind === 'stack') { const [x0, x1, top, base, w] = q, o = [], c = (x0 + x1) / 2, r = (x1 - x0) / 2; for (let i = 0; i < 18; i++) o.push([X(c) + r * Math.cos(i * Math.PI / 9), w * Math.sin(i * Math.PI / 9)]); m.paint('#2a2c2e').prism(o, base, top); m.paint('#101112').prism(o.map(p => [X(c) + (p[0] - X(c)) * .8, p[1] * .8]), top - .2, top + .25); }
+      if (kind === 'hatch') { const [x0, x1, w] = q, y = Math.min(deck(x0), deck(x1)); m.paint('#5a5f61').box(X(x0), X(x1), y - 1, y + 3.2, -w, w); m.paint('#46453d').box(X(x0) + .5, X(x1) - .5, y + 3.1, y + 3.9, -w - .4, w + .4); }
+      if (kind === 'mast') { const [x, top, base, r, z = 0] = q; for (const s of z ? [1, -1] : [1]) m.paint(grey).rod([X(x), base, s * z], [X(x), mix(base, top, .62), s * z], r, r * .8, 8).rod([X(x), mix(base, top, .6), s * z], [X(x), top, s * z], r * .55, r * .25, 6); }
+      if (kind === 'rod') m.paint(grey).rod([X(q[0]), q[1], q[2]], [X(q[3]), q[4], q[5]], q[6], q[6] * .7, 6);
+      if (kind === 'gun') { const [x, y, f, len] = q; m.paint('#33373a').rod([X(x), y, 0], [X(x), y + 3, 0], 2, 1.4, 10).box(X(x) - 3, X(x) + 3, y + 2.4, y + 7, -2.6, 2.6).rod([X(x), y + 5, 0], [X(x) + len * f, y + 5.6, 0], .42, .3); }
+      if (kind === 'boat') { const [x0, x1, y, z] = q, n = 8; m.paint('#8d9088'); for (const s of [1, -1]) for (let i = 0; i < n; i++) { const xa = X(mix(x0, x1, i / n)), xb = X(mix(x0, x1, (i + 1) / n)), wa = .2 + 3 * Math.sin(Math.PI * i / n), wb = .2 + 3 * Math.sin(Math.PI * (i + 1) / n); m.quad([xa, y, s * z - wa], [xb, y, s * z - wb], [xb, y, s * z + wb], [xa, y, s * z + wa]); for (const k of [1, -1]) m.quad([xa, y, s * z + k * wa], [xb, y, s * z + k * wb], [xb, y - 3.4, s * z + k * wb * .25], [xa, y - 3.4, s * z + k * wa * .25]); } }
+    }
+    return m.geo();
+  };
+  return breakAt ? [half(0, breakAt), half(breakAt, L)] : half(0, L);
+}
+
+const buildCoaster = () => plateShip({
+  L: 290, B: 40, draft: 17.5, breakAt: 170, deck: [[0, 19], [100, 19], [100, 14.5], [188, 14.5], [188, 21.5], [222, 21.5], [222, 14.5], [252, 14.5], [252, 20], [290, 23.6]], bul: [[100, 188], [222, 252], [262, 289]],
+  parts: [['box', 26.5, 89, 25.5, 18.5, 14], ['box', 27, 54.5, 35.5, 25.5, 11], ['stack', 65.5, 74.5, 55.5, 25, 4.2], ['mast', 56, 40.5, 25, 1.4, 7], ['mast', 63.5, 39, 25, 1.5, 9], ['mast', 86, 39, 25, 1.5, 7], ['boat', 36, 58, 34, 15], ['mast', 91, 58, 19, 1.4, 9], ['mast', 95.5, 72, 19, 1.4],
+    ['hatch', 106, 138, 10], ['hatch', 150, 182, 10], ['box', 189, 222, 25.5, 21, 16], ['box', 206.5, 222, 40.5, 25.5, 12], ['stack', 202, 205.5, 57, 25, 1.7], ['box', 221.8, 222.2, 38.5, 36, 10.5, '#0a0c0d'], ['hatch', 226, 249, 9], ['mast', 259, 96.7, 21, 1.4], ['box', 268, 273, 25.5, 21.5, 4],
+    ['rod', 97, 24, 3, 142, 38, 9, .5], ['rod', 97, 24, -3, 142, 38, -9, .5], ['rod', 257, 26, 3, 228, 40, 8, .45], ['rod', 257, 26, -3, 228, 40, -8, .45], ['gun', 12, 19, -1, 13]] });
+const buildTanker = () => plateShip({
+  L: 315, B: 50, draft: 19.7, breakAt: 168, deck: [[0, 17.5], [100, 17.5], [108.7, 11.9], [260, 14.5], [265, 15], [272, 21.6], [306, 22.5], [315, 24.4]], bul: [[280, 314]],
+  parts: [['box', 14.6, 21.4, 21.5, 17, 6], ['box', 26.2, 100, 26, 17, 17], ['box', 83.7, 100, 39.8, 26, 13], ['box', 99.8, 100.2, 38, 35.4, 11.5, '#0a0c0d'], ['stack', 50.2, 57.3, 51.3, 25.5, 3.6], ['mast', 38.8, 33.3, 26, .9, 9], ['mast', 59.4, 35.7, 25.5, 1.5, 7], ['mast', 67.5, 33.8, 25.5, 1.5, 8], ['mast', 79.6, 35, 25.5, 1.5, 6], ['mast', 83.2, 63.3, 39.5, 1.2], ['boat', 44, 66, 33, 18],
+    ['mast', 198.5, 52.9, 12.5, 1.4], ['mast', 166.2, 24, 12.5, 1.5, 8], ['box', 178, 184, 16.5, 12, 6], ['hatch', 118, 156, 11], ['hatch', 206, 246, 11], ['box', 274, 278, 25, 21.5, 3], ['box', 283, 290, 25, 21.8, 4], ['rod', 198.5, 22, 2, 160, 32, 8, .5], ['rod', 198.5, 22, -2, 238, 32, -8, .5], ['gun', 9, 17.5, -1, 13]] });
+const buildDestroyer = () => plateShip({
+  L: 336.5, B: 30, draft: 9.6, plan: WARSHIP_PLAN, hull: '#50575b', house: '#575e62', floor: '#33373a', deck: [[0, 8.4], [249.6, 8.4], [268, 9.1], [270, 16.5], [272.5, 18.1], [336.5, 18.8]],
+  parts: [['mast', 27.6, 12.3, 8, 1.2, 5], ['mast', 33.4, 12.3, 8, 1.2, 5], ['box', 46.5, 87.8, 15.6, 8, 6], ['gun', 54.5, 15.8, -1, 15], ['box', 62.7, 71.6, 22.1, 15.6, 3.5], ['gun', 77, 15.8, 1, 15], ['mast', 67.4, 58.3, 22, .6], ['box', 89.1, 112.9, 14, 10.8, 3.6, '#3a3f42'], ['box', 96.3, 106.2, 11, 8, 2.5], ['box', 118.8, 142.1, 14, 10.8, 3.6, '#3a3f42'], ['box', 126.8, 134.9, 11, 8, 2.5],
+    ['box', 143, 161.8, 19.9, 8, 5], ['mast', 146, 26.6, 19.5, 1.4], ['mast', 156.5, 35, 20, 1.3], ['box', 161.8, 226.3, 14.9, 8, 8], ['stack', 163, 176.6, 35.6, 14.5, 4.4], ['gun', 195, 15, 1, 14], ['stack', 209.6, 221.6, 35.4, 14.5, 4.4], ['box', 226.3, 249.6, 29.2, 8, 7.5], ['box', 234.4, 251.9, 32.5, 29.4, 6], ['box', 251.8, 252.1, 31.6, 29.6, 5.2, '#0a0c0d'], ['mast', 230, 71.7, 29.2, .75], ['rod', 230, 58, -7, 230, 58, 7, .22],
+    ['box', 251.6, 268, 14, 10.8, 3.6, '#3a3f42'], ['box', 271.6, 293.6, 20.3, 18, 4.5], ['gun', 281, 19.4, 1, 15], ['box', 2, 14, 11, 8.4, 2, '#2b2e30'], ['mast', 20, 11, 8.4, .9, 7], ['boat', 180, 200, 17, 12]] });
+
 function buildTorpedo() {                                                        // Mark 14 and 23: 21 inches by 20 ft 6 in
   const m = Mesher(), r = .875, T = [[-10.25, .12], [-9.6, .26], [-8.4, .52], [-6.6, .8], [-5, r], [7.6, r], [8.8, .8], [9.6, .58], [10.05, .3], [10.25, .05]];
   for (let i = 0; i < T.length - 1; i++) m.paint(T[i][0] >= 4.4 ? '#8a7443' : '#8b9295').rod([T[i][0], 0, 0], [T[i + 1][0], 0, 0], T[i][1], T[i + 1][1], 20);
@@ -100,4 +147,7 @@ const KINDS = {
   boat: { half: 155, wide: 13, heave: .75, big: 5 },
   maru: { half: 201.5, wide: 29.5, heave: .7, column: 205, big: 3, merchant: true, name: 'Merchant ship', build: buildMaru },
   escort: { half: 110, wide: 14, heave: 1.5, column: 150, big: 5, name: 'Escort', build: buildEscort },
+  destroyer: { half: 168, wide: 15, heave: 1.1, column: 165, big: 5, name: 'Destroyer', build: buildDestroyer },
+  coaster: { half: 145, wide: 20, heave: .9, column: 190, big: 3, merchant: true, name: 'Merchant ship', build: buildCoaster },
+  tanker: { half: 157.5, wide: 25, heave: .8, column: 195, big: 3, merchant: true, name: 'Merchant ship', build: buildTanker },
 };

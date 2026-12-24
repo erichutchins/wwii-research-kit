@@ -2,7 +2,7 @@
 
 Submarine attacks on convoys, rebuilt in three dimensions from both sides' records. Each attack is one page with a clock the
 reader can play, stop and drag, and below it a plain account of what is recorded, worked out and assumed.
-`te-04/` is the finished example: read it beside this file.
+`te-04/` is the finished example: read it beside this file. `tama-17/` is the second, one boat's four attacks.
 
 These were attacks in which people died. Call a page a **visualization**, and its button "Visualize the attack". Never call
 it a film or a movie, on the page or in a file name.
@@ -34,12 +34,12 @@ and `tools/check.js` says so. Records: `records/engagements/<id>/`.
 
 | Attack | Record | Light | What it needs |
 |---|---|---|---|
-| **TAMA-17**, 29–30 April 1944: BANG at 2156, 0253, 0256 and 0418 | `tama-17-1944-04-29` | half moon for the first, then none | Ready. Two ships lost, both to BANG. PARCHE's attack came next morning, in daylight |
+| **TAMA-17**, 29–30 April 1944: BANG at 2156, 0253, 0256 and 0418 | `tama-17-1944-04-29` | half moon for the first, then none | **Done**: `tama-17/` |
 | **TAKA-206**, 22–23 November 1944: SHAD, BANG and REDFISH, 2238 to 0612 | `taka-206-1944-11-22` | a low half moon, gone by midnight | Ready. BANG's seven attacks and a minesweeper's log of the same night. Choose which attacks to show |
 | **MI-11**, 31 July 1944: STEELHEAD and PARCHE, 0332 to 0516 | `mi-11-1944-07-31` | no moon | Ready. PARCHE alone fired seven times in 22 minutes, inside the convoy: the most ships and the hardest to follow |
 | **Off Formosa**, 20 September 1944: BANG at 2315 | `bang-east-of-formosa-1944-09-20` | no moon | Ready, and short. No Japanese record of the attack has been found: the page must say so |
 | **Convoy No. 91**, 4 July 1944: SEAHORSE at 0054, BANG at 0506, SEAHORSE at 1338 | `no-91-1944-07-04` | nearly full moon; none; high noon | Ready: night and day on one page |
-| **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | The attack is ready. The hunt itself, at 450 feet, needs several near charges (the engine draws one) |
+| **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | The attack is ready. The hunt itself, at 450 feet, needs several near charges, which the engine draws one after another |
 | **HI-67**, 29 June 1944, and **No. 3905**, 9 September 1944 | `hi-67-1944-06-29`, `no-3905-1944-09-09` | afternoon sun | Ready |
 
 ## Build one
@@ -74,9 +74,12 @@ seconds from that torpedo. A ship's own frame: x forward, y up, z to starboard, 
 
 - `track(p0, t0, [[t, course, knots], ...])` makes a ship's path: straight legs, each turn eased from its `t`. A leg's fourth
   entry set to 1 turns the long way round; the fifth is the seconds the turn takes. The first leg starts at -400.
-- a ship: `{ id, kind, at: track, hits: [[t, feet forward of amidships], ...], fate }`. `kind` is `maru`, `escort` or one of
-  yours. `fate` is how she goes after the first hit: `fast`, `hurt`, `fire`, `break`, `stern`, `list`, `blaze`, `gone`, or
+- a ship: `{ id, kind, at: track, hits: [[t, feet forward of amidships], ...], fate }`. `kind` is `maru`, `coaster`,
+  `tanker`, `escort`, `destroyer` or one of yours. `fate` is how she goes after the first hit: `fast`, `hurt`, `fire`, `break`, `stern`, `list`, `blaze`, `gone`, or
   `unknown`, which leaves her afloat (`fate()` in `engine/main.js`).
+  It can be a function of the page's own instead: `d => [[y, p, r], [y, p, r]]`, d seconds after the first hit, for the after and
+  fore parts: feet up, degrees bow up, degrees of list to starboard.
+- `through([[t, x, z], ...])` makes a smooth path through places, for an escort whose bearings a report gives but not her course.
 - a torpedo: `torpHit(boat, BOW or STERN, fired, hit, ship track, feet forward, side 1 or -1, half breadth)` or
   `torpMiss(boat, BOW or STERN, fired, course)`.
 
@@ -99,8 +102,8 @@ overhead chart that no beat names.
 | `effects(A, fx)` | what burns, fires and explodes. Water and flash at each hit are drawn already |
 
 `fx` has `burn(id, x, from, to, power, every)`, `ball(id, x, t, n, size)`, `bursts(id, [[x, z], ...], from, to, {w, spread, flash})` for
-guns firing at the submarine, `shot(...)`, `column(p, t, height)`, `torpedoBubbles(torpedo, every)`, `chargeNear(t, p)` once an
-attack, `chargeFar(t, p)`, `on(id, t, x, y, z)` for a place in a ship's frame, `P` and `T` to add your own puffs and tracers, and
+guns firing at the submarine, `shot(...)`, `column(p, t, height)`, `torpedoBubbles(torpedo, every)`, `chargeNear(t, p)`, a second or
+more apart, `chargeFar(t, p)`, `on(id, t, x, y, z)` for a place in a ship's frame, `P` and `T` to add your own puffs and tracers, and
 `r()` for chance. **Use `r()`, never `Math.random()`**: the clock runs both ways, so everything must come out the same each time.
 
 `cameras({ L, on, top, behind })` returns `{ name: (A, t, q) => L(place, look at, degrees) }`, where q runs 0 to 1 through the beat.
@@ -108,6 +111,8 @@ attack, `chargeFar(t, p)`, `on(id, t, x, y, z)` for a place in a ship's frame, `
 
 `kinds.<name> = { half, wide, heave, column, big, merchant, name, build }` adds a ship: see `KINDS` at the end of
 `engine/ships.js`, and `buildMaru` above it for how one is made from a measured plate. Cite the plate on the page.
+`plateShip({...})` there builds one from a profile already measured in `records/silhouettes/silhouettes.yml`: give it the deck
+line, the beam and the parts, as `coaster`, `tanker` and `destroyer` do, or `bigtanker` in `tama-17/show.js`.
 
 ### beats.js
 
