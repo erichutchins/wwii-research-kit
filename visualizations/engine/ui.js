@@ -28,7 +28,7 @@ function UI(api) {
   // the view from overhead: every ship named, and a key with north and the scale
   function chartNames(s) {
     const px = api.ftPx(), A = s.A, half = k => KINDS[k].half * KINDS[k].big;
-    return A.all.map(o => { const p = o.at(s.t), told = BEATS.flatMap(k => k.a === A.key && k.tags || []).filter(k => k[0] === o.id).pop(), me = o.kind === 'boat', n = me ? A.show.boat + (A.show.depth ? ', submerged' : '') : SHOW.names[o.id] || o.hits && told && told[1] || KINDS[o.kind].name; const fate = !o.hits || s.t < o.hits[0][0] ? '' : !api.posOf(o.id) ? ', sunk' : o.fate === 'unknown' ? ', perhaps hit' : ', hit'; return [o.id, n + fate, me ? 'me' : o.hits ? 'aim' : 'min', half(o.kind) * Math.abs(Math.cos(p.h * RAD)) / px + 2, half(o.kind) * Math.abs(Math.sin(p.h * RAD)) / px + 4, p]; }).sort((a, b) => (a[2] === 'min') - (b[2] === 'min'));
+    return A.all.map(o => { const p = o.at(s.t), told = BEATS.flatMap(k => k.a === A.key && k.tags || []).filter(k => k[0] === o.id).pop(), me = o.kind === 'boat', n = me ? A.show.boat + (A.show.depth && A.show.depth(s.t) < -20 ? ', submerged' : '') : SHOW.names[o.id] || o.hits && told && told[1] || KINDS[o.kind].name; const fate = !o.hits || s.t < o.hits[0][0] ? '' : !api.posOf(o.id) ? ', sunk' : o.fate === 'unknown' ? ', perhaps hit' : ', hit'; return [o.id, n + fate, me ? 'me' : o.hits ? 'aim' : 'min', half(o.kind) * Math.abs(Math.cos(p.h * RAD)) / px + 2, half(o.kind) * Math.abs(Math.sin(p.h * RAD)) / px + 4, p]; }).sort((a, b) => (a[2] === 'min') - (b[2] === 'min'));
   }
   const key = $('#key'); let keyed = '';
   function chartKey(s) {
