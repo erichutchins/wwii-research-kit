@@ -23,16 +23,16 @@ function makeTracers(rounds) {              // rounds: {p:[x,y,z] muzzle, v:[ft/
 // kinds: 2 water, 3 fire turning to smoke, 4 fire's dark smoke, 5 flash, 6 bubbles under water, 7 flash under water
 const PK = 4;
 function makePuffs(list, noise, L) {        // L: {moon, tint, k, amb} for the attack; lights the water and the smoke
-  const n = Math.max(list.length, 1), d = new Float32Array(n * PK * 4);
+  const n = Math.max(list.length, 1), rows = Math.ceil(n / 256), d = new Float32Array(rows * 256 * PK * 4);   // 256 to a row: a graphics card has a limit to a texture's height
   list.forEach((q, i) => d.set([...q.p, q.t0, ...q.v, q.life, q.r0, q.r1, q.kind, q.seed, q.grav || 0, q.drag || 0, q.dens === undefined ? 1 : q.dens, q.floor || 0], i * PK * 4));
-  const tex = new THREE.DataTexture(d, PK, n, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
+  const tex = new THREE.DataTexture(d, PK * 256, rows, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const order = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); order.setUsage(THREE.DynamicDrawUsage); g.setAttribute('id', order); g.instanceCount = 0;
   const wind = new THREE.Vector3(Math.sin(37 * RAD) * 14, 0, -Math.cos(37 * RAD) * 14);
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
     uniforms: { D: { value: tex }, t: { value: 0 }, uNoise: { value: noise }, uMoon: { value: L.moon }, uTint: { value: L.tint }, uK: { value: L.k }, uAmb: { value: L.amb }, wind: { value: wind }, uF: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uUnder: { value: 0 }, uBig: { value: 1 }, uDay: DAY },
     vertexShader: `attribute float id; uniform sampler2D D; uniform float t,uBig; uniform vec3 wind; varying vec2 q; varying vec4 k; varying vec3 R,U,F,W; varying float dn;
-      void main(){ int i=int(id+.5); vec4 a=texelFetch(D,ivec2(0,i),0), b=texelFetch(D,ivec2(1,i),0), c=texelFetch(D,ivec2(2,i),0), e=texelFetch(D,ivec2(3,i),0);
+      void main(){ int i=int(id+.5); ivec2 o=ivec2((i%256)*4,i/256); vec4 a=texelFetch(D,o,0), b=texelFetch(D,o+ivec2(1,0),0), c=texelFetch(D,o+ivec2(2,0),0), e=texelFetch(D,o+ivec2(3,0),0);
         float s=t-a.w, f=s/b.w; vec3 wd=c.z>5.5?vec3(0.):wind*step(.001,e.y); if(c.z>2.5&&c.z<4.5) wd.y=c.z>3.5?17.:11.; float dr=e.y>0.?(1.-exp(-e.y*s))/e.y:s; vec3 P=a.xyz+(b.xyz-wd)*dr+wd*s; P.y-=.5*e.x*s*s; if(e.w>.5&&e.w<1.5) P.y=max(P.y,0.); if(e.w>1.5) P.y=min(P.y,-1.);
         float r=mix(c.x,c.y,1.-pow(1.-clamp(f,0.,1.),2.2))*uBig; q=position.xy; k=vec4(f,c.z,c.w,s); dn=e.z;
         R=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]); U=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); F=vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
