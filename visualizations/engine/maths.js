@@ -24,6 +24,12 @@ function track(p0, t0, legs, ease = 40) {
   const raw = t => { const f = clamp(t - A, 0, N - .001), i = Math.floor(f), k = f - i; return [mix(X[i], X[i + 1], k), mix(Z[i], Z[i + 1], k)]; }, o = raw(t0);
   return t => { const p = raw(t); return { x: p[0] - o[0] + p0[0], z: p[1] - o[1] + p0[1], h: cAt(t), kn: sAt(t), turn: (cAt(t + 1) - cAt(t - 1)) / 2 }; };
 }
+// a path through places nobody gives a course for, an escort's or a rescuer's: P = [[t, x, z], ...], smooth, her heading the way she moves
+function through(P) {
+  const n = P.length, V = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)]; return [(b[1] - a[1]) / (b[0] - a[0]), (b[2] - a[2]) / (b[0] - a[0])]; });
+  const at = t => { if (t <= P[0][0]) return [P[0][1] + V[0][0] * (t - P[0][0]), P[0][2] + V[0][1] * (t - P[0][0])]; if (t >= P[n - 1][0]) return [P[n - 1][1] + V[n - 1][0] * (t - P[n - 1][0]), P[n - 1][2] + V[n - 1][1] * (t - P[n - 1][0])]; let i = 0; while (t > P[i + 1][0]) i++; const d = P[i + 1][0] - P[i][0], u = (t - P[i][0]) / d, h = [2 * u ** 3 - 3 * u * u + 1, (u ** 3 - 2 * u * u + u) * d, 3 * u * u - 2 * u ** 3, (u ** 3 - u * u) * d]; return [1, 2].map(k => h[0] * P[i][k] + h[1] * V[i][k - 1] + h[2] * P[i + 1][k] + h[3] * V[i + 1][k - 1]); };
+  const cAt = t => brg(at(t - .5), at(t + .5)); return t => { const p = at(t); return { x: p[0], z: p[1], h: cAt(t), kn: dist(at(t - .5), at(t + .5)) / KN, turn: ((cAt(t + 1) - cAt(t - 1) + 540) % 360 - 180) / 2 }; };
+}
 const point = (s, fwd, stbd) => { const u = dir(s.h); return [s.x + u[0] * fwd - u[1] * stbd, s.z + u[1] * fwd + u[0] * stbd]; };
 
 // a torpedo: from a tube to a place on a ship, arriving at the second she was seen to be hit; or a miss on its own course

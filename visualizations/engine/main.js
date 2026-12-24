@@ -29,7 +29,7 @@ function start(boatScene) {
   // ---- how a hit ship goes down. The end is the record's; the way there is ours. y feet, p bow up, r to starboard, degrees
   const S = (t, a, b) => smooth((t - a) / (b - a));
   function fate(s, t) {
-    const h = s.hits ? s.hits[0][0] : 1e9, d = t - h, one = (y, p, r) => [[y, p, r], [y, p, r]]; if (d < 0) return one(0, 0, 0);
+    const h = s.hits ? s.hits[0][0] : 1e9, d = t - h, one = (y, p, r) => [[y, p, r], [y, p, r]]; if (d < 0) return one(0, 0, 0); if (typeof s.fate === 'function') return s.fate(d);     // a page's own: seconds since the first hit to [after part, fore part]
     switch (s.fate) {
       case 'fast': return one(-176 * S(t, h + 25, 260), -26 * S(t, h + 4, 210), 7 * S(t, h, h + 60));
       case 'hurt': return one(-2.5 * S(d, 2, 60), -.8 * S(d, 0, 40), 3.5 * S(d, 0, 50));
@@ -65,16 +65,16 @@ function start(boatScene) {
       if (s.fate === 'blaze') { ball(s, x, t + .25, i ? 80 : 46, i ? 95 : 60); } if (s.fate === 'gone') ball(s, x, t + .2, i === 2 ? 130 : 48, i === 2 ? 135 : 62); if (s.fate === 'break') ball(s, x, t + .2, 34, 60); if (s.fate === 'fire') ball(s, x, t + .3, 22, 40); if (s.fate === 'list') ball(s, x, t + .3, 20, 40);
       A.fires.push({ s, x, t0: t, t1: t + 1.6, power: 1.3, blink: 1 });
       // the sea boiling where a ship goes under
-      if (i === 0 && ['fast', 'break', 'stern', 'blaze', 'gone'].includes(s.fate)) for (let u = t + 12; u < t + (s.fate === 'stern' ? 470 : 200); u += s.fate === 'stern' ? 1.6 : .5) { const y = fate(s, u)[0][0]; if (y > -34 || y < -168) continue; const c = on(A, s.id, u, G() * 150, 0, G() * 26); P.push({ p: c.toArray(), v: [G() * 5, 7 + 13 * r(), G() * 5], t0: u, life: 3 + 3 * r(), r0: 4, r1: 15 + 12 * r(), kind: 2, seed: r(), grav: 9, floor: 1, dens: .75 }); } });
+      if (i === 0 && (typeof s.fate === 'function' || ['fast', 'break', 'stern', 'blaze', 'gone'].includes(s.fate))) for (let u = t + 12; u < t + (s.fate === 'stern' ? 470 : 200); u += s.fate === 'stern' ? 1.6 : .5) { const y = fate(s, u)[0][0]; if (y > -34 || y < -168) continue; const c = on(A, s.id, u, G() * 150, 0, G() * 26); P.push({ p: c.toArray(), v: [G() * 5, 7 + 13 * r(), G() * 5], t0: u, life: 3 + 3 * r(), r0: 4, r1: 15 + 12 * r(), kind: 2, seed: r(), grav: 9, floor: 1, dens: .75 }); } });
 
     // guns: one round from p towards q, and a gun crew's bursts at the submarine from places on a ship
     const shot = (p, q, t, v, w, c, life, spread, fl = 9) => { const D = p.distanceTo(q), tf = D / v, d = q.clone().sub(p).multiplyScalar(1 / tf); d.y += 16.1 * tf; d.x += G() * v * spread; d.y += G() * v * spread * .7; d.z += G() * v * spread; T.push({ p: p.toArray(), v: d.toArray(), t0: t, life: Math.min(life, tf * 1.25), w, len: .1, c }); P.push({ p: p.toArray(), v: [0, 0, 0], t0: t, life: fl > 9 ? .11 : .07, r0: w * fl, r1: w * fl * 1.3, kind: 5, seed: r() }); };
     const bursts = (id, xs, t0, t1, { w = .32, spread = .0045, flash = 26 } = {}) => { xs.forEach(([x, z], j) => { let t = t0 + j * .31; while (t < t1) { const n = 5 + Math.floor(r() * 9); for (let i = 0; i < n && t < t1; i++, t += .13) shot(on(A, id, t, x, 40, z), on(A, 'boat', t, -130 + G() * 90, 16 + 14 * r(), G() * 30), t, 2500, w, [1.7, .5, .12], 3.6, spread, flash); t += .5 + r() * 1.2; } }); };
     // bubbles behind a torpedo and out of her tube, for the shots under water
     const torpedoBubbles = (q, every) => { for (let t = q.tf; t < Math.min(q.end, q.tf + 62); t += every) { const e = torpAt(q, t); P.push({ p: [e[0] + G() * .8, -9 + G() * .8, e[1] + G() * .8], v: [G() * 1.4, 1 + 1.4 * r(), G() * 1.4], t0: t + .15, life: 4 + 3.5 * r(), r0: .8, r1: 4.2 + 3 * r(), kind: 6, seed: r(), floor: 2, dens: .8 }); } for (let j = 0; j < 40; j++) { const e = point(A.boat(q.tf), 152 + r() * 14, G() * 5); P.push({ p: [e[0], -58 + G() * 5, e[1]], v: [G() * 5, 6 + 9 * r(), G() * 5], t0: q.tf + r() * .5, life: 3 + 4 * r(), r0: 1, r1: 5 + 5 * r(), kind: 6, seed: r(), dens: .9, floor: 2 }); } };
-    // depth charges: one near enough to watch (each attack can have one), and any number far off, seen as a glow and felt
-    A.dist = [];
-    const chargeNear = (t0, p) => { A.near = { t0, p }; for (let i = 0; i < 240; i++) { const a = r() * 6.283, y = r() * 2 - 1, c = Math.sqrt(1 - y * y), b = Math.cbrt(r()), d = [Math.cos(a) * c, y, Math.sin(a) * c], big = i % 6 === 0; P.push({ p: [p.x + d[0] * 5 * b, p.y + 5 + d[1] * 4 * b, p.z + d[2] * 5 * b], v: [d[0] * 13 * b, 4 + d[1] * 9 * b + (big ? 0 : 5 * r()), d[2] * 13 * b], t0: t0 + BROKEN - .14 + r() * .25, life: 7 + 8 * r(), r0: big ? 3 : .9 + r(), r1: big ? 13 + 7 * r() : 2.5 + 5 * r(), kind: 6, seed: r(), drag: .9, dens: big ? .42 : .75 }); } };
+    // depth charges: one near enough to watch (the wave and bubble of the last to go off are drawn, so leave a second between two), and any number far off, seen as a glow and felt
+    A.dist = []; A.nears = [];
+    const chargeNear = (t0, p) => { A.nears.push({ t0, p }); A.nears.sort((a, b) => a.t0 - b.t0); for (let i = 0; i < 240; i++) { const a = r() * 6.283, y = r() * 2 - 1, c = Math.sqrt(1 - y * y), b = Math.cbrt(r()), d = [Math.cos(a) * c, y, Math.sin(a) * c], big = i % 6 === 0; P.push({ p: [p.x + d[0] * 5 * b, p.y + 5 + d[1] * 4 * b, p.z + d[2] * 5 * b], v: [d[0] * 13 * b, 4 + d[1] * 9 * b + (big ? 0 : 5 * r()), d[2] * 13 * b], t0: t0 + BROKEN - .14 + r() * .25, life: 7 + 8 * r(), r0: big ? 3 : .9 + r(), r1: big ? 13 + 7 * r() : 2.5 + 5 * r(), kind: 6, seed: r(), drag: .9, dens: big ? .42 : .75 }); } };
     const chargeFar = (t0, p) => { A.dist.push({ t0, p }); P.push({ p: p.toArray(), v: [0, 0, 0], t0, life: .2, r0: 420, r1: 900, kind: 7, seed: r(), dens: .8 }); };
     if (A.show.effects) A.show.effects(A, { r, G, P, T, on: (id, t, x, y, z) => on(A, id, t, x, y, z), ship: id => shipOf(A, id), burn: (id, ...a) => burn(shipOf(A, id), ...a), ball: (id, ...a) => ball(shipOf(A, id), ...a), column, shot, bursts, torpedoBubbles, chargeNear, chargeFar });
     const L = LIT[k]; A.puffs = makePuffs(P, noise, { moon: L.dir, tint: L.tint, k: ACTS[k].sky.k, amb: L.amb }); A.shots = makeTracers(T.length ? T : [{ p: [0, -99, 0], v: [1, 0, 0], t0: -1e6, life: 1, w: .1, len: .1, c: [0, 0, 0] }]); A.count = P.length; scene.add(A.puffs, A.shots);
@@ -105,7 +105,7 @@ function start(boatScene) {
   // the ground each attack covers: the submarine and the merchant ships throughout, and the escorts that come near
   function extent(A, early) {
     const kept = A.extents || (A.extents = []); if (kept[early]) return kept[early]; const P = [], ts = BEATS.filter(b => b.a === A.key).flatMap(b => [0, .25, .5, .75, 1].map(q => mix(b.t[0], b.t[1], q))).map(t => early ? Math.min(t, HOLD(A)) : t), m = A.boat(0), c = main(A, 0), mx = (m.x + c.x) / 2, mz = (m.z + c.z) / 2;
-    for (const t of ts) for (const s of A.all) { const p = s.at(t); if (s.kind === 'escort' && Math.hypot(p.x - mx, p.z - mz) > 9000) continue; P.push([p.x, p.z]); }
+    for (const t of ts) for (const s of A.all) { const p = s.at(t); if (s.kind !== 'boat' && !KINDS[s.kind].merchant && Math.hypot(p.x - mx, p.z - mz) > 9000) continue; P.push([p.x, p.z]); }
     const lo = i => Math.min(...P.map(p => p[i])) - 700, hi = i => Math.max(...P.map(p => p[i])) + 700; return kept[early] = { cx: (lo(0) + hi(0)) / 2, cz: (lo(1) + hi(1)) / 2, x: (hi(0) - lo(0)) / 2, z: (hi(1) - lo(1)) / 2 };
   }
   const chart = () => !free && (mode === 'over' || mode === 'directed' && beatAt(F).cam === 'over');                             // ships are drawn larger than life on the chart view: three times, the small ones five
@@ -117,10 +117,11 @@ function start(boatScene) {
   const _e = new THREE.Euler(), track0 = V3();
   function setAct(k) { if (actNow === k) return; actNow = k; const l = LIT[k], u = sea.u, s = ACTS[k].sky; DAY.value = ACTS[k].day ? 1 : 0; scene.environment = l.env; for (const x of [sky.material.uniforms, u]) { x.uSky.value = l.tex; x.uMoon.value.copy(l.dir); x.uTint.value.copy(l.tint); } u.uMoonK.value = s.k; u.uAmb.value.copy(l.amb); moon.color.copy(l.tint); sky.material.uniforms.uSun.value.copy(moonDir(NIGHT[k].sun)); moon.intensity = .95 * s.k; for (const [q, A] of Object.entries(ACTS)) { A.puffs.visible = A.shots.visible = stars[q].visible = q === k; if (A.day) stars[q].visible = false; stars[q].material.uniforms.uSky.value = LIT[q].tex; } }
   function state() { const b = beatAt(F), n = b.a ? b : b.next, A = ACTS[n.a], q = b.a ? clamp((F - b.f0) / b.dur, 0, 1) : 0, t = b.a ? mix(b.t[0], b.t[1], q) : n.t[0]; return { b, n, A, q, t }; }
+  const nearest = (A, t) => A.nears.filter(c => c.t0 <= t).pop();                 // the near charge that went off last
   let lastPos = new Map();
   function setWorld(s) {
     const { A, t, n } = s; setAct(A.key); const used = {}; const u = sea.u, S1 = u.uS.value, Q = u.uQ.value; let ns = 0; for (const g of Object.values(pool).flat()) g.visible = false; lastPos.clear();
-    for (const s of A.all) { const p = pose(A, s, t, F), g = s.kind === 'boat' ? boat : pool[s.kind][used[s.kind] = (used[s.kind] ?? -1) + 1], w = fate(s, t); big = chart() ? KINDS[s.kind].big : 1; if (chart() && s.kind === 'boat') p.y = Math.max(p.y, 0); g.scale.setScalar(big); g.visible = w[0][0] > -168 && (s.kind === 'boat' || chart() || depth(A, t) > -150); g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch, 'YZX'); if (Math.max(w[0][0], w[1][0]) > -75) lastPos.set(s.id, V3(p.x, p.y, p.z));
+    for (const s of A.all) { const p = pose(A, s, t, F), g = s.kind === 'boat' ? boat : pool[s.kind][used[s.kind] = (used[s.kind] ?? -1) + 1], w = fate(s, t); big = chart() ? KINDS[s.kind].big : 1; if (chart() && s.kind === 'boat') p.y = Math.max(p.y, 0); g.scale.setScalar(big); g.visible = w[0][0] > -168 && (s.kind === 'boat' || chart() || mode === 'target' || depth(A, t) > -150); g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch, 'YZX'); if (Math.max(w[0][0], w[1][0]) > -75) lastPos.set(s.id, V3(p.x, p.y, p.z));
       if (s.kind !== 'boat') g.userData.parts.forEach((m, i) => { m.position.y = w[i][0]; m.rotation.set(w[i][2] * RAD, 0, w[i][1] * RAD, 'ZYX'); });
       if (ns < MAXS && !(s.kind === 'boat' && depth(A, t) < -20) && w[0][0] > -30) { const d = dir(p.h), sp = Math.max(p.kn, .01); S1[ns].set(p.x, p.z, d[0], d[1]); Q[ns].set((KINDS[s.kind].half - (s.kind === 'boat' ? 2 : 6)) * big, (s.kind === 'boat' ? 8.5 : KINDS[s.kind].wide) * big, clamp(p.kn / (s.kind === 'boat' ? 17 : 14), 0, 1.25), clamp(p.turn * RAD / (sp * KN), -.0012, .0012)); ns++; } }
     u.uNS.value = ns;
@@ -132,7 +133,7 @@ function start(boatScene) {
     for (let i = 0; i < 3; i++) { const f = live[i], l = glows[i], a = u.uF.value[i], c = A.puffs.material.uniforms.uF.value[i]; if (f) { a.set(f.p.x, f.p.z, clamp(f.p.y, 0, 40), f.i); l.position.set(f.p.x, Math.max(f.p.y, 8) + 34, f.p.z); l.intensity = f.i * 4.2; } else { a.set(0, 0, 0, 0); l.intensity = 0; } c.copy(a); }
     const fl = A.fires.filter(f => f.blink && t >= f.t0 && t < f.t0 + .5).length ? 1 : 0; sky.material.uniforms.uFlash.value = fl * (A.day ? .1 : .35); u.uFlash.value = fl * (A.day ? .15 : .5);
     // the near depth charge: its light on the hull, its bubble, and its front on the underside of the sea
-    const N = A.near, s1 = N ? t - N.t0 : -1, br = s1 >= 0 ? bubbleR(s1) : 0; bubble.visible = br > 0; u.uBang.value.w = 0; glows[0].color.setHex(0xff7a2c);
+    const N = nearest(A, t), s1 = N ? t - N.t0 : -1, br = s1 >= 0 ? bubbleR(s1) : 0; bubble.visible = br > 0; u.uBang.value.w = 0; glows[0].color.setHex(0xff7a2c);
     if (br) { bubble.position.copy(N.p); bubble.position.y += 5 * smooth((s1 - .2) / .5); const m = bubble.material.uniforms; bubble.rotation.y = 1; m.r.value = br; m.s.value = s1; m.lit.value = Math.exp(-s1 / .02) * 2 + .03 * Math.exp(-Math.pow((s1 - .28) / .01, 2)); m.o.value = 1 - .9 * smooth((s1 - .56) / .12); }
     if (s1 >= 0 && s1 < 4) { u.uBang.value.set(N.p.x, N.p.y, N.p.z, s1 * SEA_C); u.uBangA.value = Math.exp(-s1 / 1.3); glows[0].color.setHex(0xaef4ff); glows[0].position.copy(N.p); glows[0].intensity = 9 * Math.exp(-s1 / .03); }
     A.shots.material.uniforms.t.value = t; u.uT.value = F + 40;
@@ -142,7 +143,7 @@ function start(boatScene) {
     const { A, t, q, b, n } = s, name = mode === 'directed' ? n.cam : mode; const v = CAM[name](A, t, q); shotNow = name; const wide = tall();
     if (!free) { cam.position.copy(v.p); cam.up.copy(v.up || V3(0, 1, 0)); cam.lookAt(v.q); cam.fov = v.up ? v.f : wide ? Math.min(v.f * (n.scope && mode === 'directed' ? 1.5 : 1.42), 82) : v.f; track0.copy(v.q); }
     else { const c = on(A, free.id, t, free.o.x, 0, free.o.z); c.y = free.o.y; cam.position.set(c.x + free.r * Math.cos(free.el) * Math.sin(free.az), c.y + free.r * Math.sin(free.el), c.z + free.r * Math.cos(free.el) * Math.cos(free.az)); if (!free.under) cam.position.y = Math.max(cam.position.y, 7); else cam.position.y = Math.min(cam.position.y, -8); cam.up.set(0, 1, 0); cam.lookAt(c); cam.fov = wide ? 60 : 44; }
-    if (A.near && !free && !calm && mode === 'directed' && n.shake) { let x = 0, y = 0; for (const c of [A.near, ...A.dist]) { const D = cam.position.distanceTo(c.p), z = t - c.t0 - D / SEA_C; if (z < 0 || z > .8) continue; const a = clamp(6 / D, .0012, .009) * Math.exp(-z * 7); x += a * Math.sin(z * 74); y += a * Math.sin(z * 91 + 1); } cam.rotateX(x); cam.rotateY(y * .7); }
+    if (A.nears.length && !free && !calm && mode === 'directed' && n.shake) { let x = 0, y = 0; for (const c of [...A.nears, ...A.dist]) { const D = cam.position.distanceTo(c.p), z = t - c.t0 - D / SEA_C; if (z < 0 || z > .8) continue; const a = clamp(6 / D, .0012, .009) * Math.exp(-z * 7); x += a * Math.sin(z * 74); y += a * Math.sin(z * 91 + 1); } cam.rotateX(x); cam.rotateY(y * .7); }
     const under = mode !== 'sky' && cam.position.y < 0 && !(n.scope); if (!under && cam.position.y < 6.5) cam.position.y = Math.max(cam.position.y, seaHeight(cam.position.x, cam.position.z, F + 40) + 1.6);
     let near = 1e9; for (const p of lastPos.values()) near = Math.min(near, cam.position.distanceTo(p)); cam.near = v.up && !free ? cam.position.y * .5 : under ? 1 : clamp((near - 170) * .3, 1.2, 60); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const px = 2 * Math.tan(cam.fov * RAD / 2) / canvas.height, pr = R.getPixelRatio(), u = sea.u;
     u.uPix.value = px; paths.u.px.value = px * pr; A.shots.material.uniforms.px.value = px * pr; paths.m.visible = marks && !(n.tracks === 0 && mode === 'directed' && !free) && !(n.scope && mode === 'directed' && !free) && !under; u.uCen.value.set(cam.position.x, cam.position.z);
@@ -159,7 +160,7 @@ function start(boatScene) {
   }
   function draw() {
     const s = state(), A = s.A; s.cu = true; setWorld(s); setCam(s); A.puffs.userData.update(s.t, cam); sea.drawSlopes(F + 40); R.shadowMap.needsUpdate = true;
-    if (!s.under && !chart()) mirror(A); sea.u.uShadow.value = moon.shadow.map ? moon.shadow.map.texture : null; sea.u.uShadowM.value.copy(moon.shadow.matrix); R.render(scene, cam); if (A.near && s.under) shock(cam, A.near.p, s.t - A.near.t0); now = s; window.onTick(s, cam, api);
+    if (!s.under && !chart()) mirror(A); sea.u.uShadow.value = moon.shadow.map ? moon.shadow.map.texture : null; sea.u.uShadowM.value.copy(moon.shadow.matrix); R.render(scene, cam); const N = nearest(A, s.t); if (N && s.under) shock(cam, N.p, s.t - N.t0); now = s; window.onTick(s, cam, api);
   }
   function size() { const w = stage.clientWidth, h = stage.clientHeight; R.setPixelRatio(dpr * quality); R.setSize(w, h, false); cam.aspect = w / h; const k = Math.min(1, 800 / w); mrt.setSize(Math.round(w * k), Math.round(h * k)); dirty = true; }
   new ResizeObserver(size).observe(stage); size();

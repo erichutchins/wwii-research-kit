@@ -14,7 +14,7 @@ function UI(api) {
   // the plan: north up, the ships and the torpedoes' tracks, one view for each attack
   const svg = $('#plan svg'), W = 170, views = {};
   for (const [k, A] of Object.entries(ACTS)) {
-    const pts = [], bs = BEATS.filter(b => b.a === k), hit = A.ships.filter(s => s.hits); for (const b of bs) for (const q of [0, .5, 1]) { const t = mix(b.t[0], b.t[1], q); if (t > 420) continue; for (const s of [{ at: A.boat }, ...hit]) { const p = s.at(t); pts.push([p.x, p.z]); } }
+    const pts = [], bs = BEATS.filter(b => b.a === k), aimed = A.ships.filter(s => s.hits), hit = aimed.length ? aimed : A.ships.filter(s => KINDS[s.kind].merchant); for (const b of bs) for (const q of [0, .5, 1]) { const t = mix(b.t[0], b.t[1], q); if (t > 420) continue; for (const s of [{ at: A.boat }, ...hit]) { const p = s.at(t); pts.push([p.x, p.z]); } }
     const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]), a = [Math.min(...xs), Math.min(...zs)], c = [Math.max(...xs), Math.max(...zs)], span = Math.max(c[0] - a[0], c[1] - a[1], 5400) * 1.22; views[k] = { x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, k: W / span };
   }
   let planAct = null;
