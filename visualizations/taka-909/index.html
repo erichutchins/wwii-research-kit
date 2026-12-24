@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BANG’s attack and the hunt for her</title>
+<meta name="description" content="A 3D visualization, with a play button and a button for each part, of the US submarine BANG’s attack on Japanese convoy TAKA-909 east of Formosa on the morning of 19 September 1944, and of the four and a half hours of depth charging that followed. Below it, a chart, a table and lists say what is recorded, what is worked out and what is assumed, with links to the reports.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../engine/style.css">
+</head>
+<body>
+<div class="theatre">
+<div class="frame">
+<section id="stage" aria-label="The attacks in three dimensions">
+ <canvas id="c" tabindex="0" role="img" aria-label="The sea by day, with a convoy of merchant ships and escorts and the submarine under it. Drag, or use the arrow keys, to look round."></canvas>
+ <div class="shade top"></div><div class="shade"></div>
+ <div id="scope" hidden></div><div id="tags" aria-hidden="true"></div>
+ <header><h1>BANG’s attack and the hunt for her</h1><p>BANG and convoy TAKA-909. East of Formosa, 19 September 1944, 0755 to 1631.</p></header>
+ <div id="key" hidden></div>
+ <div id="card"></div>
+ <div id="plan"><svg viewBox="0 0 170 170" aria-hidden="true"></svg><div id="time"><span id="clock"></span><span id="rate"></span></div></div>
+ <button id="start" type="button">Visualize the attack</button>
+ <div id="note" role="status">Loading the submarine</div>
+</section>
+<div id="caption" aria-live="polite"><p class="say">An attack from inside a convoy, and the depth charging that followed, put together from BANG’s patrol report and the war diaries of the other side.</p><p class="src">About four minutes. The clock is Tokyo time, which the convoy kept.</p></div>
+</div>
+<div class="bar"><button id="play" type="button">Play</button><div class="track"><div id="segs"></div><input id="scrub" type="range" min="0" max="2000" step="1" value="0" aria-label="Place in the day"></div></div>
+<div class="tools">
+ <div role="group" aria-label="Parts" id="chapters"></div>
+ <div role="group" aria-label="Camera"><span>Camera</span><button type="button" id="cam1" data-cam="directed" aria-pressed="true">Directed</button><button type="button" id="cam2" data-cam="boat">From the boat</button><button type="button" id="cam3" data-cam="target">At the target</button><button type="button" id="cam4" data-cam="over">Overhead</button><button type="button" id="cam5" data-cam="sky">The stars</button></div>
+ <div role="group" aria-label="Playback"><span>Playback</span><button type="button" id="r1" data-rate="1" aria-pressed="true">Normal</button><button type="button" id="r2" data-rate="0.5" aria-pressed="false">Slower</button></div>
+ <div role="group" aria-label="Show"><span>Show</span><button type="button" id="tmarks" aria-pressed="true">Torpedo tracks</button><button type="button" id="tnames" aria-pressed="true">Names</button><button type="button" id="tdark" aria-pressed="false">As dark as it was</button></div>
+</div>
+</div>
+
+<main>
+<section class="band">
+<p class="lead">BANG went under the escorts, came up inside the convoy and fired eight torpedoes at two ships. One small tanker is recorded as sunk. Three escorts then dropped about 80 depth charges on her in four and a half hours, and reported that they had sunk her.</p>
+<p>The ship was No. 2 Tosei Maru, of 507 tons. How many people were aboard, and how many died, isn’t in the records used here. BANG came through with <a href="https://catalog.archives.gov/id/74802831?objectPage=31">no damage</a>.</p>
+<p>The water is drawn clearer than it was, so that you can see what happened.</p>
+</section>
+
+<section class="band alt">
+<h2>What each side recorded</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>What happened</th><th>BANG’s report</th><th>The Japanese records</th></tr></thead>
+<tbody>
+<tr><th>0815, bow tubes, four</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802831?objectPage=17">Two hits heard. A freighter damaged or probably sunk</a>. <a href="https://catalog.archives.gov/id/74802831?objectPage=7">Slow, heavy screws faded out to the west</a> twenty minutes later</td><td data-l="Japanese records: " rowspan="2"><a href="https://www.jacar.archives.go.jp/das/image/C08030607800">No. 7 ship, Tosei Maru, torpedoed at 0820</a>. <a href="https://www.jacar.archives.go.jp/das/image/C08030144100">No. 2 Tosei Maru sunk</a>. No second ship is recorded as hit.</td></tr>
+<tr><th>0815, stern tubes, four</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802831?objectPage=19">Two hits heard, and “prolonged breaking up noises”. A freighter sunk</a></td></tr>
+<tr><th>The hunt</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802831?objectPage=7">About 80 charges from three escorts, from four minutes after firing</a>, while she ran silent at 450 feet</td><td data-l="Japanese records: "><a href="https://www.jacar.archives.go.jp/das/image/C08030144100">CD-30 and Taian Maru attack with aircraft. “One enemy submarine sunk”</a></td></tr>
+<tr><th>1630</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802831?objectPage=7">Came to periscope depth, nothing in sight</a></td><td data-l="Japanese records: "><a href="https://www.jacar.archives.go.jp/das/image/C08030607800">Minesweeper No. 15 is told that CD-30, with aircraft, has certainly sunk the submarine</a></td></tr>
+</tbody></table></div>
+<p class="key">The Japanese entries are from the war diary of <a href="https://www.jacar.archives.go.jp/das/image/C08030607800">Minesweeper No. 15, pp. 49, 53 and 57</a>, one of the convoy’s escorts, and that of <a href="https://www.jacar.archives.go.jp/das/image/C08030144100">the 4th Surface Escort Division, pp. 5 and 12</a>. Both rest on what the escorts reported that day. The tonnage is from the <a href="https://www.ibiblio.org/hyperwar/Japan/IJN/JANAC-Losses/JANAC-Losses-4.html">postwar American assessment, p. 68</a>, which credits BANG with this one ship.</p>
+<p><b>Which ship was Tosei Maru?</b> Nothing found says. BANG took both her targets for freighters like Aden Maru, some 400 feet long and near 6,000 tons, and set down their draught as 27 feet. A tanker of 507 tons was a much smaller ship. The noises of a ship breaking up came from the stern target, which makes her the likelier of the two. They are drawn as BANG described them.</p>
+<p><b>Was a second ship hit?</b> Probably not, or not badly. BANG heard two explosions at the right time for torpedoes that reached the bow target, but her report doesn’t say that anyone saw them. Minesweeper No. 15 led the convoy back to Keelung at 0830. That gives another reason for screws fading away to the west.</p>
+<p><b>How sure was the claim?</b> The escort commander’s <a href="https://www.jacar.archives.go.jp/das/image/C08030607800">order</a> to destroy the submarine was sent at 0938, more than an hour after the hunt began. The <a href="https://www.jacar.archives.go.jp/das/image/C16120660000">navy’s own summary of the month</a> is less sure than the diaries: there the sinking of the submarine is “uncertain”. It also gives the torpedoing as 0925.</p>
+<p><b>Why the charges didn’t reach her.</b> BANG’s captain doubted that any was set deeper than 300 feet. Her division commander thought <a href="https://catalog.archives.gov/id/74802831?objectPage=31">the charges were accurately placed</a> but set too shallow. Japanese officers questioned after the war said <a href="https://www.fischer-tropsch.org/primary_documents/gvt_reports/USNAVY/USNTMJ%20Reports/USNTMJ-200I-0244-0309%20Report%20S-24.pdf">the deepest setting usually carried was 120 metres</a>, 394 feet, that a share of each pattern was set to it, and that they had no means of measuring a submarine’s depth. BANG was at 450. The limit wasn’t absolute: after an attack ten days earlier, BANG had judged that <a href="https://catalog.archives.gov/id/74802831?objectPage=25">many of the charges</a> had been set as deep as she was. The <a href="https://www.ibiblio.org/hyperwar/USN/rep/WDR/WDR58/WDR58-3.html">US Navy’s study</a> gives a similar limit, 390 feet, for the common Japanese charge.</p>
+<p><b>How they found her.</b> The Mark 23 torpedo left a wake. The same commander wrote that wakes from both ends of the submarine <q>undoubtedly gave the escorts <a href="https://catalog.archives.gov/id/74802831?objectPage=31">excellent information</a> on the submarine’s position</q>.</p>
+</section>
+
+<section class="band">
+<h2>Where each report puts it</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 860 560" role="img" aria-label="Chart of BANG’s firing position and the two recorded positions of the torpedoed ship, between about 24°47′ and 25°00′ north and 122°06′ and 122°29′ east"></svg></div>
+<p class="key">The triangle is BANG’s own position when she fired. The crosses are the torpedoed ship in the two Japanese diaries. They are about eight miles east of BANG’s, and two miles from each other, so nothing is joined. Times are Tokyo time. BANG’s clocks read an hour later.</p>
+</section>
+
+<section class="band alt">
+<h2>What is recorded, what is worked out, what is assumed</h2>
+<div class="two">
+<div><p><b>Recorded.</b> BANG’s course, speed and depth when she fired, the gyro and track angle of every torpedo, both targets’ ranges, course and speed, what passed over her and in what order, her depths, and the number, spacing and manner of the depth charges.</p>
+<ul>
+<li>BANG’s narrative: <a href="https://catalog.archives.gov/id/74802831?objectPage=6">the approach</a> and <a href="https://catalog.archives.gov/id/74802831?objectPage=7">the attack and the hunt</a></li>
+<li>Her attack sheets: <a href="https://catalog.archives.gov/id/74802831?objectPage=17">the bow target</a> and <a href="https://catalog.archives.gov/id/74802831?objectPage=19">the stern target</a></li>
+<li>Her <a href="https://catalog.archives.gov/id/74802831?objectPage=28">temperature readings</a>: 84 degrees Fahrenheit down to 120 feet, and 60 at 450</li>
+<li><a href="https://catalog.archives.gov/id/74802831?objectPage=25">How she evaded</a>, and <a href="https://catalog.archives.gov/id/74802831?objectPage=31">her division commander’s comments</a></li>
+<li><a href="https://www.jacar.archives.go.jp/das/image/C08030607800">Minesweeper No. 15’s war diary</a>: the torpedoing, the return to Keelung, her own return to the hunt, and the claim</li>
+<li><a href="https://www.jacar.archives.go.jp/das/image/C08030144100">The 4th Surface Escort Division’s war diary</a>: the convoy, the escorts and the result</li>
+<li><a href="https://www.fischer-tropsch.org/primary_documents/gvt_reports/USNAVY/USNTMJ%20Reports/USNTMJ-200I-0244-0309%20Report%20S-24.pdf">How the escorts attacked</a>, as Japanese officers described it after the war</li>
+</ul>
+<p style="margin-top:1.2em"><b>Worked out.</b></p>
+<ul>
+<li>Each target is put where the recorded range and the middle of the four torpedo courses meet. The second and third torpedoes of each four then strike, and the first and fourth pass just clear of the ends, which is two hits from each, as BANG heard. Their gyro angles come out within two degrees of the recorded ones.</li>
+<li>The stern target’s sheet gives BANG’s heading as 340 degrees again. Its gyro and track angles only agree with each other if she had swung to 349, so she is drawn swinging.</li>
+<li>The tanker had BANG 170 degrees off her port bow at 0815 and had passed straight over her. At seven knots that puts the tanker over BANG between about five and ten minutes earlier.</li>
+<li>To get under the tanker in that time from where she was at 0755, BANG needed about four knots. The report doesn’t give her speed.</li>
+<li>The stern target comes out about 1,000 yards south of the tanker’s track. BANG’s report speaks of a south column but doesn’t say how the rest stood.</li>
+<li>The sun was 21 degrees up in the east at 0815, and 31 degrees up in the west at 1630.</li>
+</ul></div>
+<div><p><b>Assumed.</b></p>
+<ul>
+<li>The times and paths of everything between 0755 and 0815. Only the order is recorded. The convoy is drawn holding 090. In fact <a href="https://catalog.archives.gov/id/74802831?objectPage=31">a zigzag spoiled BANG’s shot at the tanker</a>, but when it came, and how far the convoy turned, isn’t recorded.</li>
+<li>The two hits on the bow target. They are drawn because BANG heard them. The Japanese records don’t mention them.</li>
+<li>Where the five other merchant ships stood, what kinds they were, and all turns after the hits.</li>
+<li>Which escort did what. CD-30 is the only one drawn from the plate for her own class, and she is given the runs because the diaries name her first. BANG thought the escorts she saw were of the Chidori type, so the others are drawn as that. Four of the convoy’s six have merchant ships’ names, and no picture of them has been found.</li>
+<li>Which three hunted her. The diaries name two, CD-30 and Taian Maru.</li>
+<li>The whole of the run shown at 1000: its hour, its paths, the six charges and where they went off. It follows BANG’s description of all the runs together, and the method the officers described.</li>
+<li>Where the first charges went off at 0819, and how many there were.</li>
+<li>Where BANG was at 1630, and how far from CD-30. They are drawn eleven miles apart because BANG saw nothing.</li>
+<li>The aircraft aren’t drawn. BANG doesn’t mention them, and which ones flew isn’t known.</li>
+<li>How the stern target went down, and the shape of every fire, splash, cloud and wave. The report says only that it was clear and the sea slightly choppy.</li>
+<li>How a depth charge looks. The order of events and the bubble’s size follow <a href="https://www.ibiblio.org/hyperwar/USN/rep/WDR/WDR58/WDR58-15.html">the Navy’s 1949 study of submarine damage</a>. The brightness of the flash, the thickness of the wave and the pale water under the surface are drawn by eye. What broke the surface above isn’t drawn.</li>
+<li>BANG is shown at depths where she could hardly have been seen, and the bottom, more than 3,000 feet down where she fired, isn’t shown. All colours are by eye.</li>
+<li>The ships follow Navy recognition manuals: the two targets <a href="https://archive.org/details/oni-208-j">the 1945 merchant manual, p. 189</a>, the big tanker p. 287 of the same, CD-30 and the Chidori type <a href="https://archive.org/details/ONI222JTheJapaneseNavy">the 1945 naval manual, pp. 117 and 73</a>, and Minesweeper No. 15 <a href="https://archive.org/details/oni-4142">the 1943 one, No. 13 class</a>, whose list doesn’t include her.</li>
+<li>“Overhead” is a chart, not a picture. The sea is an even colour, merchant ships are drawn three times life size and submarines and escorts five times.</li>
+<li>BANG is modelled from the plans of the Balao class as Portsmouth built it in 1943. It hasn’t been checked against her own fit.</li>
+</ul></div>
+</div>
+</section>
+</main>
+
+<script src="../engine/vendor/three.min.js"></script>
+<script src="../engine/vendor/GLTFLoader.js"></script>
+<script src="../engine/stars.js"></script>
+<script src="../engine/maths.js"></script>
+<script src="../engine/beats.js"></script>
+<script src="positions.js"></script>
+<script src="night.js"></script>
+<script src="beats.js"></script>
+<script src="show.js"></script>
+<script src="../engine/chart.js"></script>
+<script src="chart.js"></script>
+<script src="../engine/sky.js"></script>
+<script src="../engine/sea.js"></script>
+<script src="../engine/ships.js"></script>
+<script src="../engine/charges.js"></script>
+<script src="../engine/fx.js"></script>
+<script src="../engine/ui.js"></script>
+<script src="../engine/main.js"></script>
+<script src="../engine/boot.js"></script>
+</body>
+</html>
