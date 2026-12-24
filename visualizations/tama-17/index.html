@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The night of TAMA-17</title>
+<meta name="description" content="A 3D visualization, with a play button and a button for each attack, of the US submarine BANG’s four attacks on Japanese convoy TAMA-17 west of Luzon on the night of 29–30 April 1944, and of the depth charges that followed the first. Below it, a chart, a table and lists say what is recorded, what is worked out and what is assumed, with links to the reports.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../engine/style.css">
+</head>
+<body>
+<div class="theatre">
+<div class="frame">
+<section id="stage" aria-label="The attacks in three dimensions">
+ <canvas id="c" tabindex="0" role="img" aria-label="A night sea, with a convoy of merchant ships and destroyers and the submarine attacking it. Drag, or use the arrow keys, to look round."></canvas>
+ <div class="shade top"></div><div class="shade"></div>
+ <div id="scope" hidden></div><div id="tags" aria-hidden="true"></div>
+ <header><h1>The night of TAMA-17</h1><p>BANG against a convoy bound for Manila. West of Luzon, 29–30 April 1944, 2156 to 0426.</p></header>
+ <div id="key" hidden></div>
+ <div id="card"></div>
+ <div id="plan"><svg viewBox="0 0 170 170" aria-hidden="true"></svg><div id="time"><span id="clock"></span><span id="rate"></span></div></div>
+ <button id="start" type="button">Visualize the attack</button>
+ <div id="note" role="status">Loading the submarine</div>
+</section>
+<div id="caption" aria-live="polite"><p class="say">Four attacks in one night, put together from BANG’s patrol report and the log of one of the ships she sank.</p><p class="src">About four minutes. The clock is Tokyo time, which the convoy kept.</p></div>
+</div>
+<div class="bar"><button id="play" type="button">Play</button><div class="track"><div id="segs"></div><input id="scrub" type="range" min="0" max="2000" step="1" value="0" aria-label="Place in the night"></div></div>
+<div class="tools">
+ <div role="group" aria-label="Attacks" id="chapters"></div>
+ <div role="group" aria-label="Camera"><span>Camera</span><button type="button" id="cam1" data-cam="directed" aria-pressed="true">Directed</button><button type="button" id="cam2" data-cam="boat">From the boat</button><button type="button" id="cam3" data-cam="target">At the target</button><button type="button" id="cam4" data-cam="over">Overhead</button><button type="button" id="cam5" data-cam="sky">The stars</button></div>
+ <div role="group" aria-label="Speed"><span>Speed</span><button type="button" id="r1" data-rate="1" aria-pressed="true">1×</button><button type="button" id="r2" data-rate="0.5" aria-pressed="false">½×</button></div>
+ <div role="group" aria-label="Show"><span>Show</span><button type="button" id="tmarks" aria-pressed="true">Torpedo tracks</button><button type="button" id="tnames" aria-pressed="true">Names</button><button type="button" id="tdark" aria-pressed="false">As dark as it was</button></div>
+</div>
+</div>
+
+<main>
+<section class="band">
+<p class="lead">BANG fired twenty torpedoes at this convoy in four attacks and sank two ships, Takegawa Maru and Nittatsu Maru. The second had turned back alone to pick up the first one’s survivors. She was chasing the convoy again, after moonset, when BANG found her.</p>
+<p>The night is shown brighter than it was, and the water clearer, so that you can see what happened. “As dark as it was” takes that away.</p>
+</section>
+
+<section class="band alt">
+<h2>What each side recorded</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>BANG fired</th><th>What BANG claimed</th><th>What the Japanese records say</th></tr></thead>
+<tbody>
+<tr><th>2156, six</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802746?objectPage=16">A freighter of 7,000 tons probably sunk, a tanker damaged, a third ship possibly damaged</a></td><td data-l="Japanese records: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050103200">Takegawa Maru torpedoed at 2201, sunk at 2240</a>. She was 1,930 tons. No other ship is recorded as hit.</td></tr>
+<tr><th>0253, six</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802746?objectPage=19">All missed</a></td><td data-l="Japanese records: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050103200">Nittatsu Maru at 0300: five torpedoes, three exploding near her bottom, no damage</a></td></tr>
+<tr><th>0256, four</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802746?objectPage=21">All missed, after a fault in the aiming computer</a></td><td data-l="Japanese records: ">The same entry seems to cover both attacks. They were three minutes apart.</td></tr>
+<tr><th>0418, four</th><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802746?objectPage=23">A passenger ship of 10,400 tons sunk by the second and third</a></td><td data-l="Japanese records: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050103200">Nittatsu Maru hit twice at 0419, sunk about five minutes later</a>. She was 2,859 tons.</td></tr>
+</tbody></table></div>
+<p class="key">The <a href="https://www.jacar.archives.go.jp/aj/meta/image_C08030140600">1st Surface Escort Division’s table for April 1944, p. 30</a>, lists these two ships, and no others, as lost from TAMA-17 to submarines. The <a href="https://www.ibiblio.org/hyperwar/Japan/IJN/JANAC-Losses/JANAC-Losses-4.html">postwar American assessment, p. 58</a>, credits both to BANG. PARCHE and TINOSA attacked the convoy next morning, in daylight, and no Japanese record found matches their claims.</p>
+<p>Nittatsu Maru’s log says that all Takegawa Maru’s survivors had been picked up by 0050. It doesn’t say how many had died, whether those saved were still aboard at 0419, or how many lived through the second sinking. The last lights BANG saw on the water were dropped by the destroyer that stayed.</p>
+</section>
+
+<section class="band">
+<h2>Where each report puts it</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 860 560" role="img" aria-label="Chart of the attack and sinking positions, between about 18°58′ and 19°33′ north and 118°37′ and 119°35′ east"></svg></div>
+<p class="key">Triangles are BANG’s own positions when she fired. Crosses are from Nittatsu Maru’s log. The two sides’ positions differ by about five to eight miles, so nothing is joined. Times are Tokyo time.</p>
+</section>
+
+<section class="band alt">
+<h2>What is recorded, what is worked out, what is assumed</h2>
+<div class="two">
+<div><p><b>Recorded.</b> BANG’s courses, speeds and firing times, the gyro angle of every torpedo, the targets’ ranges, courses and speeds, the seconds to each explosion, the bearings of the destroyer that hunted her, and what was seen from both sides.</p>
+<ul>
+<li>BANG’s narrative: <a href="https://catalog.archives.gov/id/74802746?objectPage=6">2156 and the destroyer</a>, <a href="https://catalog.archives.gov/id/74802746?objectPage=7">the depth charges and 0253</a>, <a href="https://catalog.archives.gov/id/74802746?objectPage=8">0256 and 0418</a></li>
+<li>Her attack sheets: <a href="https://catalog.archives.gov/id/74802746?objectPage=16">2156</a>, <a href="https://catalog.archives.gov/id/74802746?objectPage=19">0253</a>, <a href="https://catalog.archives.gov/id/74802746?objectPage=21">0256</a> and <a href="https://catalog.archives.gov/id/74802746?objectPage=23">0418</a></li>
+<li><a href="https://catalog.archives.gov/id/74802746?objectPage=18">Her sketch of the convoy</a> as she fired: seven freighters, a tanker and three destroyers</li>
+<li><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050103200">Nittatsu Maru’s log</a>, kept by her master, for the rescue and for both attacks on her</li>
+<li><a href="https://www.jacar.archives.go.jp/aj/meta/image_C16120659500">The navy’s list</a> of ships attacked, for Takegawa Maru’s load of small craft</li>
+</ul>
+<p style="margin-top:1.2em"><b>Worked out.</b></p>
+<ul>
+<li>Each ship that was hit is put at the one place that is both near the recorded range when BANG fired and under the torpedoes when they exploded. The gyro angles then come out within a degree of the recorded ones for the torpedoes that hit at 2156, and within four degrees at 0418.</li>
+<li>Placed that way, from separate torpedoes, the tanker falls about 1,750 yards directly astern of the leading freighter. BANG’s report has the ships 1,000 to 1,500 yards apart in columns on that same line, so the sketch and the torpedoes agree.</li>
+<li>The torpedoes that hit come out between 41 and 50 knots. Their rated speed was about 46. BANG too thought the first two had run at different speeds.</li>
+<li>Nittatsu Maru’s log has her hit first behind No. 2 hold, then near the front of the bridge. BANG had aimed the second torpedo ahead of the middle of the ship and the third behind it, which fits.</li>
+<li>At 0253 the target’s sharp turn to the right carries her 700 to 1,100 feet clear of the torpedoes.</li>
+<li>To keep the bearings BANG gives, the destroyer has to circle at 25 to 38 knots. The report’s times are only to the minute.</li>
+<li>The moon was 46 degrees up in the west at 2156, a little under half lit, and had set by 0253. The stars are from the <a href="http://tdc-www.harvard.edu/catalogs/bsc5.html">Yale Bright Star Catalogue</a>, turned for each time and place and held still during each attack.</li>
+</ul></div>
+<div><p><b>Assumed.</b></p>
+<ul>
+<li>That the ship hit at 2156 was Takegawa Maru. She is the only one recorded as hit then.</li>
+<li>That the third explosion of that attack did the tanker no harm. A column of water is drawn beside her.</li>
+<li>Where the ships in the sketch stood beyond the ones BANG gives ranges for, what the escorts did, and all turns after a hit. BANG counted at least one more ship than she drew, and none is added.</li>
+<li>That Harukaze was the destroyer with Nittatsu Maru all night. The log names her at 0050 and after 0300. BANG saw other escorts near them earlier.</li>
+<li>Where each depth charge went off. The report says two were directly overhead and set shallow. They are drawn about 100 feet down and nearly 200 feet above BANG.</li>
+<li>How a depth charge looks. The order of events and the bubble’s size follow <a href="https://www.ibiblio.org/hyperwar/USN/rep/WDR/WDR58/WDR58-15.html">the Navy’s 1949 study of submarine damage</a>. The brightness of the flash, the thickness of the wave and the pale water under the surface are drawn by eye.</li>
+<li>How the ships went down. For Nittatsu Maru, the two accounts are put together: she breaks in half, as BANG saw, and it is the after part that stands upright, as the log says of the hull.</li>
+<li>That the lights lay where they are drawn, and the shape of every fire, splash, cloud, squall and wave.</li>
+<li>The ships’ looks. Takegawa Maru follows the <a href="https://archive.org/details/oni-208-j">Navy’s 1945 recognition manual, p. 270</a>, which lists her by name, and Nittatsu Maru <a href="https://archive.org/details/ONI208JSupplements2And3">its supplement, p. 13</a>, which lists her too. The destroyers are the class that <a href="https://archive.org/details/ONI222JTheJapaneseNavy">the 1945 naval manual, p. 51</a>, gives for Harukaze. The tanker is the plate for San Luis Maru, which a later account puts in the convoy. The other freighters are all one type and stand for ships we can’t identify. Breadths the plates don’t show, colours, and how deep the ships were loaded are assumed.</li>
+<li>“Overhead” is a chart, not a picture. The sea is an even colour with no moonlight on it, merchant ships are drawn three times life size and submarines and escorts five times.</li>
+<li>BANG is a model from the plans of the Balao class as Portsmouth built it in 1943. It hasn’t been checked against her own fit.</li>
+</ul></div>
+</div>
+</section>
+</main>
+
+<script src="../engine/vendor/three.min.js"></script>
+<script src="../engine/vendor/GLTFLoader.js"></script>
+<script src="../engine/stars.js"></script>
+<script src="../engine/maths.js"></script>
+<script src="../engine/beats.js"></script>
+<script src="positions.js"></script>
+<script src="night.js"></script>
+<script src="beats.js"></script>
+<script src="show.js"></script>
+<script src="../engine/chart.js"></script>
+<script src="chart.js"></script>
+<script src="../engine/sky.js"></script>
+<script src="../engine/sea.js"></script>
+<script src="../engine/ships.js"></script>
+<script src="../engine/charges.js"></script>
+<script src="../engine/fx.js"></script>
+<script src="../engine/ui.js"></script>
+<script src="../engine/main.js"></script>
+<script src="../engine/boot.js"></script>
+</body>
+</html>
