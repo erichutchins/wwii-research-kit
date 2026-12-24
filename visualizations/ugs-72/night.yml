@@ -1,0 +1,7 @@
+# Where and when each part is, for tools/night.py: the diaries' positions, and the time in GMT.
+# The escorts kept zone A (-1), an hour ahead of GMT, from midnight. "tarifa" is off Tarifa Point; "bay" is in Gibraltar Bay.
+hit: {lat: "35:56", lon: "-5:46", gmt: "1945-02-17 09:55:00"}
+search: {lat: "35:56", lon: "-5:46", gmt: "1945-02-17 10:45:00"}
+tarifa: {lat: "35:58", lon: "-5:36", gmt: "1945-02-17 12:10:00"}
+tanker: {lat: "35:56", lon: "-5:46", gmt: "1945-02-17 14:25:00"}
+bay: {lat: "36:08", lon: "-5:23", gmt: "1945-02-17 14:45:00"}

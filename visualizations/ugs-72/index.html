@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Convoy UGS-72 at Gibraltar</title>
+<meta name="description" content="A 3D visualization, with a play button and a button for each part, of the attack on convoy UGS-72 in the Strait of Gibraltar on 17 February 1945: the tanker REGENT LION and the Liberty ship MICHAEL J. STONE hit within minutes, the escorts’ search, and what became of both ships that day. Below it, tables, a chart and lists say what is recorded, what is worked out and what is assumed, with links to the war diaries.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../engine/style.css">
+</head>
+<body>
+<div class="theatre">
+<div class="frame">
+<section id="stage" aria-label="The attack in three dimensions">
+ <canvas id="c" tabindex="0" role="img" aria-label="The Strait of Gibraltar, with a convoy in four columns, its escorts, and the two ships that were hit. Drag, or use the arrow keys, to look round."></canvas>
+ <div class="shade top"></div><div class="shade"></div>
+ <div id="scope" hidden></div><div id="tags" aria-hidden="true"></div>
+ <header><h1>Convoy <span style="white-space:nowrap">UGS-72</span> at Gibraltar</h1><p>Two ships hit in the Strait, 17 February 1945.</p></header>
+ <div id="key" hidden></div>
+ <div id="card"></div>
+ <div id="plan"><svg viewBox="0 0 170 170" aria-hidden="true"></svg><div id="time"><span id="clock"></span><span id="rate"></span></div></div>
+ <button id="start" type="button">Visualize the attack</button>
+ <div id="note" role="status">Loading the ships</div>
+</section>
+<div id="caption" aria-live="polite"><p class="say">A convoy entering the Strait of Gibraltar, the two ships that were hit, and the hours after, put together from six American war diaries.</p><p class="src">A little over three minutes. The clock is the escorts’ own, an hour ahead of GMT.</p></div>
+</div>
+<div class="bar"><button id="play" type="button">Play</button><div class="track"><div id="segs"></div><input id="scrub" type="range" min="0" max="2000" step="1" value="0" aria-label="Place in the story"></div></div>
+<div class="tools">
+ <div role="group" aria-label="Parts" id="chapters"></div>
+ <div role="group" aria-label="Camera"><span>Camera</span><button type="button" id="cam1" data-cam="directed" aria-pressed="true">Directed</button><button type="button" id="cam2" data-cam="target">Beside the ship</button><button type="button" id="cam4" data-cam="over">Overhead</button><button type="button" id="cam5" data-cam="sky">The stars</button></div>
+ <div role="group" aria-label="Playback"><span>Playback</span><button type="button" id="r1" data-rate="1" aria-pressed="true">Normal</button><button type="button" id="r2" data-rate="0.5" aria-pressed="false">Slower</button></div>
+ <div role="group" aria-label="Show"><span>Show</span><button type="button" id="tnames" aria-pressed="true">Names</button><button type="button" id="tdark" aria-pressed="false">As dark as it was</button></div>
+</div>
+</div>
+
+<main>
+<section class="band">
+<p class="lead">Convoy UGS-72 was entering the Strait of Gibraltar on the morning of 17 February 1945 when two of its ships were hit within a few minutes of each other: the British tanker REGENT LION and the American Liberty ship MICHAEL J. STONE. Both stayed afloat. Nobody saw what had attacked them.</p>
+<p><a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">All 73 people in MICHAEL J. STONE survived</a>. The escorts’ diaries don’t say whether anyone died in REGENT LION. A postwar account gives <a href="https://uboat.net/allies/merchants/ship/3446.html">seven of her 52 crew lost</a>.</p>
+<p>No submarine is drawn, because no record puts one in a place.</p>
+</section>
+
+<section class="band alt">
+<h2>When each ship was hit</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Whose record</th><th>REGENT LION</th><th>MICHAEL J. STONE</th></tr></thead>
+<tbody>
+<tr><th>Task Group 60.9</th><td data-l="REGENT LION: "><a href="https://catalog.archives.gov/id/139907458?objectPage=19">1055, “reported torpedoed”</a></td><td data-l="MICHAEL J. STONE: "><a href="https://catalog.archives.gov/id/139907458?objectPage=19">1058, “reported torpedoed”</a></td></tr>
+<tr><th>KEARNY, ahead of the convoy</th><td data-l="REGENT LION: "><a href="https://catalog.archives.gov/id/139903752?objectPage=4">1055, “torpedoed”</a></td><td data-l="MICHAEL J. STONE: "><a href="https://catalog.archives.gov/id/139903752?objectPage=4">1056, “torpedoed”</a></td></tr>
+<tr><th>KNOXVILLE, on its right</th><td data-l="REGENT LION: "><a href="https://catalog.archives.gov/id/139903788?objectPage=5">1055, “underwater explosion”</a></td><td data-l="MICHAEL J. STONE: "><a href="https://catalog.archives.gov/id/139903788?objectPage=5">1100</a></td></tr>
+<tr><th>FOWLER, astern</th><td data-l="REGENT LION: "><a href="https://catalog.archives.gov/id/139903409?objectPage=12">1055</a></td><td data-l="MICHAEL J. STONE: "><a href="https://catalog.archives.gov/id/139903409?objectPage=12">1059, “thought to be Magnetic torpedoes”</a></td></tr>
+<tr><th>FRANCIS M. ROBINSON, on its left</th><td data-l="REGENT LION: ">No time given</td><td data-l="MICHAEL J. STONE: "><a href="https://catalog.archives.gov/id/633401031?objectPage=6">1100, “torpedoed”</a></td></tr>
+<tr><th>SOLAR, on its right</th><td data-l="REGENT LION: "><a href="https://catalog.archives.gov/id/139905513?objectPage=3">1055, “torpedo or mine”</a></td><td data-l="MICHAEL J. STONE: "><a href="https://catalog.archives.gov/id/139905513?objectPage=3">1105, “torpedo or mine”</a></td></tr>
+<tr><th>MICHAEL J. STONE’s survivors</th><td data-l="REGENT LION: ">Not mentioned</td><td data-l="MICHAEL J. STONE: "><a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">0955 GMT, which is 1055, “torpedoed”</a></td></tr>
+</tbody></table></div>
+<p class="key">The task group was the five escorts together. Four of the diaries are plainly on a clock an hour ahead of GMT (zone A). SOLAR’s and KNOXVILLE’s don’t name their zone, and are taken to be the same.</p>
+<p><b>Which came first, the depth charges or the second hit?</b> The diaries differ. FRANCIS M. ROBINSON has <a href="https://catalog.archives.gov/id/633401031?objectPage=6">her pattern at 1058 and MICHAEL J. STONE hit at 1100</a>. FOWLER has <a href="https://catalog.archives.gov/id/139903409?objectPage=12">MICHAEL J. STONE hit first, at 1059, then the pattern</a>. The picture follows FRANCIS M. ROBINSON, who dropped the charges, for the order, and FOWLER for the time of the hit.</p>
+<p><b>Was it a submarine?</b> Probably. MICHAEL J. STONE’s survivors <a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">saw neither a torpedo’s track nor a submarine</a>, and no escort’s diary reports finding one. SOLAR allowed for a mine. But nearly every report says torpedoed, and German records show a submarine had been sent to those waters.</p>
+<p><b>Which submarine?</b> Postwar accounts say <a href="https://uboat.net/allies/merchants/ship/3445.html">U-300</a>. On 6 February the U-boat command had <a href="https://uboatarchive.net/BDU/OKM-1SKL-FEB45.htm">given her the Gibraltar area</a> (report 760). On the day, the German Naval Staff thought it <a href="https://opus4.kobv.de/opus4-zmsbw/files/86/04001969.pdf">“probably” U&nbsp;869</a> (p. 183), working from a radio-intelligence report, but <a href="https://en.wikipedia.org/wiki/German_submarine_U-869">her wreck</a> lies off New Jersey. No record of U-300’s own for the day has been found. She was <a href="https://uboat.net/boats/u300.htm">sunk west of Cádiz on 22 February</a>, with nine of her crew dead and 41 taken prisoner, by the same accounts.</p>
+<p><b>What became of the ships?</b> MICHAEL J. STONE <a href="https://catalog.archives.gov/id/139905513?objectPage=3">reached Gibraltar Bay at 1545</a>. REGENT LION was <a href="https://catalog.archives.gov/id/139903409?objectPage=12">in tow at 1600</a>. A postwar account has her <a href="https://uboat.net/allies/merchants/ship/3446.html">grounded on Perl Rock</a>, near Gibraltar, and lost. Another has her <a href="https://de.wikipedia.org/wiki/U_300">towed to Tangier</a> and written off.</p>
+</section>
+
+<section class="band">
+<h2>Where the reports put them</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 860 440" role="img" aria-label="Chart of the Strait of Gibraltar, with the places the reports give for the two ships when they were hit, and KEARNY’s position at noon"></svg></div>
+<p class="key">The filled circles are <a href="https://catalog.archives.gov/id/139907458?objectPage=19">the task group’s positions</a> for the two ships, which the picture uses. The open circles are <a href="https://catalog.archives.gov/id/139905513?objectPage=3">SOLAR’s position for both</a> and <a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">the survivors’ for MICHAEL J. STONE</a>, three to four miles further west. The triangle is <a href="https://catalog.archives.gov/id/139903752?objectPage=4">KEARNY at noon</a>, ahead of the convoy. Nothing is joined, because no track is recorded. The coasts are today’s.</p>
+</section>
+
+<section class="band alt">
+<h2>What is recorded, what is worked out, what is assumed</h2>
+<div class="two">
+<div><p><b>Recorded.</b></p>
+<ul>
+<li><a href="https://catalog.archives.gov/id/139907458?objectPage=19">The convoy’s course, 079°, its four columns, and each escort’s station</a>. <a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">About 86 ships</a> in all</li>
+<li><a href="https://catalog.archives.gov/id/139903788?objectPage=5">REGENT LION on the left side of the convoy, about seven miles north of Point Malabata</a>, with KNOXVILLE about three miles off on the other side</li>
+<li><a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">Where MICHAEL J. STONE was hit</a>: on the starboard side, between holds 4 and 5. She <a href="https://catalog.archives.gov/id/139903788?objectPage=5">kept about four knots</a></li>
+<li><a href="https://catalog.archives.gov/id/633401031?objectPage=6">FRANCIS M. ROBINSON’s two shallow patterns, at 1058 and 1145, and her dye marker at 1153</a></li>
+<li><a href="https://catalog.archives.gov/id/139903409?objectPage=12">The two further explosions FOWLER saw</a></li>
+<li><a href="https://catalog.archives.gov/id/139907458?objectPage=19">KEARNY relieved of the convoy at 1237, off Tarifa Point with MICHAEL J. STONE at 1310, and the tug at 1350</a>. KEARNY’s own diary has her <a href="https://catalog.archives.gov/id/139903752?objectPage=4">reaching the ship at 1330</a>. SOLAR was <a href="https://catalog.archives.gov/id/139905513?objectPage=3">ordered to take MICHAEL J. STONE to Gibraltar at 1304</a></li>
+<li><a href="https://catalog.archives.gov/id/633401031?objectPage=6">The tug at REGENT LION’s bow from 1501, FRANCIS M. ROBINSON alongside from 1512, the pumping, and the 20 seamen taken off at 1525</a></li>
+</ul>
+<p style="margin-top:1.2em"><b>Worked out.</b></p>
+<ul>
+<li>The task group’s two positions, with the convoy’s course and a speed of nine knots, put MICHAEL J. STONE about 1,000 yards to the right of REGENT LION’s line and 1,400 yards behind her. That is the next column. SOLAR’s diary has <a href="https://catalog.archives.gov/id/139905513?objectPage=3">both ships in column one</a>, and the survivors’ summary has <a href="https://vesselhistory.marad.dot.gov/documents/MichaelJStone_3359_002.pdf">MICHAEL J. STONE third in the fourth</a>, perhaps from before the columns were re-formed.</li>
+<li>The other ships are spaced by that: 1,000 yards between columns and 700 yards between ships, which makes the convoy about seven miles long.</li>
+<li>From where she was hit to Tarifa is about eight miles, which at four knots is the two hours she took.</li>
+<li>The sun was 29 degrees up in the southeast at 1055, and 33 degrees up in the southwest at 1545.</li>
+<li>The hills come from modern <a href="https://registry.opendata.aws/terrain-tiles/">height data</a>. SRTM and GMTED2010 data courtesy of the U.S. Geological Survey, and ETOPO1 courtesy of NOAA NCEI.</li>
+</ul></div>
+<div><p><b>Assumed.</b></p>
+<ul>
+<li>The convoy’s speed at the time. The diary gives <a href="https://catalog.archives.gov/id/139907458?objectPage=18">9.5 knots for the day</a>. It is drawn at nine.</li>
+<li>REGENT LION’s place halfway along her column, and every other merchant ship: its place, its type and its look. They are drawn as Liberty ships and tankers.</li>
+<li>How far off each escort was, and every path the escorts took.</li>
+<li>Where along her length REGENT LION was hit, and on which side. She settled by the stern, so she is drawn hit aft.</li>
+<li>How far down each ship settled, and how the ships behind steered round them.</li>
+<li>How many depth charges were in each pattern. Nine are drawn. Where FOWLER’s two explosions were isn’t recorded either.</li>
+<li>Where the search was, and where MICHAEL J. STONE lay off Tarifa and in Gibraltar Bay.</li>
+<li>Not drawn: the British craft and aircraft in the search, the westbound convoy GUS-72 that passed in the afternoon, the tug that helped MICHAEL J. STONE, the dye, the whaleboat, the men, and other ships and buildings at Gibraltar.</li>
+<li>The weather, the shape of every wave and cloud, and the clear air. The curve of the earth isn’t drawn.</li>
+<li>The Liberty ships follow the outline in <a href="https://archive.org/details/MerchShipRecogManual">ONI 208</a>, the escorts the BUCKLEY class in ONI 222-US, and KEARNY her class in <a href="https://archive.org/details/FM_30_50_R_P_M_N_V_1943">FM 30-50</a>. KNOXVILLE was a frigate of another class, about the same size, and is drawn like the other escorts.</li>
+<li>No plan of REGENT LION was found. She is drawn from a recognition drawing of a Japanese tanker laid out the same way. The tug is drawn by eye, and so are all colours.</li>
+<li>“Overhead” is a chart, not a picture. Merchant ships are drawn three times life size, and escorts and the tug five times.</li>
+</ul></div>
+</div>
+</section>
+</main>
+
+<script src="../engine/vendor/three.min.js"></script>
+<script src="../engine/vendor/GLTFLoader.js"></script>
+<script src="../engine/stars.js"></script>
+<script src="../engine/maths.js"></script>
+<script src="../engine/beats.js"></script>
+<script src="positions.js"></script>
+<script src="land.js"></script>
+<script src="models.js"></script>
+<script src="night.js"></script>
+<script src="beats.js"></script>
+<script src="show.js"></script>
+<script src="../engine/chart.js"></script>
+<script src="chart.js"></script>
+<script src="../engine/sky.js"></script>
+<script src="../engine/sea.js"></script>
+<script src="../engine/ships.js"></script>
+<script src="../engine/charges.js"></script>
+<script src="../engine/fx.js"></script>
+<script src="../engine/ui.js"></script>
+<script src="../engine/main.js"></script>
+<script src="../engine/boot.js"></script>
+</body>
+</html>
