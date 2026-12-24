@@ -8,3 +8,5 @@
   const glb = typeof BALAO === 'string' ? Promise.resolve(Uint8Array.from(atob(BALAO), c => c.charCodeAt(0)).buffer) : fetch('../../records/models/ss-balao.glb').then(r => { if (!r.ok) throw new Error('the submarine model: ' + r.status); return r.arrayBuffer(); });
   glb.then(b => setTimeout(() => new THREE.GLTFLoader().parse(b, '', g => { try { start(g.scene); start_.hidden = false; note.remove(); } catch (e) { fail(e); } }, fail), 30), fail);
 })();
+// two engagements can share one visualization: the way back is to the one the reader came from
+(() => { const a = document.getElementById('records'), e = new URLSearchParams(location.search).get('e'); if (a && /^[\w-]+$/.test(e || '')) a.href = '../../site/engagement.html?e=' + e; })();

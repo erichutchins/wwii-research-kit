@@ -166,6 +166,15 @@
   if (STEPPED) document.getElementById("action").classList.add("stepped");
   document.getElementById("action").hidden = IN("questions");
   document.getElementById("account").hidden = IN("questions");
+  // the engagement's visualization, where there is one: a picture that opens it; nothing of it loads before that
+  const VISUAL = IN("page") && (await fetch(VISUALS + "index.json").then(r => r.ok ? r.json() : {}, () => ({})))[id];
+  if (VISUAL) {
+    const a = document.getElementById("visual"), img = a.querySelector("img");
+    a.href = `${VISUALS}${VISUAL.page}/index.html?e=${encodeURIComponent(id)}`;
+    img.src = `${VISUALS}${VISUAL.page}/poster.jpg`; img.alt = VISUAL.alt;
+    a.querySelector(".go").textContent = VISUAL.button;
+    a.hidden = false;
+  }
   document.getElementById("picker").hidden = IN("questions");
   document.getElementById("story").hidden = IN("questions") || STEPPED;   // beside the map instead, as the narrative
   // the clock the address asks for (`&at=1944-04-29T13:01Z`): the page of a clocked frame opens at that minute
