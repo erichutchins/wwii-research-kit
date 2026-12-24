@@ -144,10 +144,12 @@ a.step.current { background: var(--wash); text-decoration-style: solid; text-dec
   .side { height: 60vh; min-height: 320px; }
   .map-box { height: 58vh; }
   /* on a phone the bar and the breadcrumb fill the first screen: the picture goes above them, with the page's title on it */
-  .visual { order: -1; height: 300px; margin: -18px -20px 0; border-width: 0 0 1px; }
+  .visual { order: -1; height: auto; margin: -18px calc(50% - 50vw) 0; border-width: 0 0 1px; padding-bottom: 16px; }
+  .visual img { height: 230px; }
+  .visual::after { inset: 130px 0 auto; height: 100px; background: linear-gradient(to top, #0a1418, rgb(10 20 24 / 0)); }
   .visual .what { display: none; }
-  .visual .name { display: block; left: 20px; right: 20px; bottom: 78px; color: #f0ebdc; font-size: 25px; line-height: 1.15; }
-  .visual .go { left: 20px; right: 20px; }
+  .visual .name, .visual .go { position: relative; inset: auto; margin: 0 20px; }
+  .visual .name { display: block; margin: -14px 20px 14px; color: #f0ebdc; font-size: 25px; line-height: 1.15; }
 }
 </style>
 </head>
@@ -164,7 +166,7 @@ a.step.current { background: var(--wash); text-decoration-style: solid; text-dec
     <nav class="depths" id="depths" aria-label="The page, or the questions behind it"></nav>
   </header>
 
-  <a class="visual" id="visual" hidden><img alt="" width="1600" height="680"><span class="go"></span><span class="name"></span><span class="what">Drawn in three dimensions from the records, with what is recorded, worked out and assumed</span></a>
+  <a class="visual" id="visual" hidden><img alt="" width="1600" height="680"><span class="name"></span><span class="go"></span><span class="what">Drawn in three dimensions from the records, with what is recorded, worked out and assumed</span></a>
 
   <div class="card account" id="account" hidden>
     <div>
