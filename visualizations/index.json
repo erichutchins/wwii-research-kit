@@ -5,5 +5,6 @@
   "taka-909-1944-09-19": {"page": "taka-909", "button": "Visualize the attack", "beat": 6, "at": 0.5, "alt": "A submarine deep under water as a tanker passes over her"},
   "bang-counterattack-1944-09-19": {"page": "taka-909", "button": "Visualize the attack", "beat": 6, "at": 0.5, "alt": "A submarine deep under water as a tanker passes over her"},
   "bang-corzine-1945-04-21": {"page": "corzine", "button": "Visualize the rescue", "beat": 19, "at": 0.5, "alt": "A submarine coming alongside a pilot in a yellow life raft"},
-  "ugs-72-1945-02-17": {"page": "ugs-72", "button": "Visualize the attack", "beat": 8, "at": 0.6, "alt": "A Liberty ship in convoy off a green coast"}
+  "ugs-72-1945-02-17": {"page": "ugs-72", "button": "Visualize the attack", "beat": 8, "at": 0.6, "alt": "A Liberty ship in convoy off a green coast"},
+  "haynsworth-1945-04-06": {"page": "haynsworth", "button": "Visualize the attack", "seconds": -4, "view": "beside", "alt": "A destroyer under way at noon under broken cloud"}
 }

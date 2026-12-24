@@ -3,6 +3,8 @@
 Submarine attacks on convoys, rebuilt in three dimensions from both sides' records. Each attack is one page with a clock the
 reader can play, stop and drag, and below it a plain account of what is recorded, worked out and assumed.
 `te-04/` is the finished example: read it beside this file. `tama-17/` is the second, one boat's four attacks.
+`haynsworth/`, the attack on a destroyer on 6 April 1945, was built before the shared engine and doesn't use it: it has its own sea, sky,
+ship, clock and controls in its folder, and `tools/check.js`, `shots.py` and `bundle.py` don't read it. Don't copy it for a new page.
 
 These were attacks in which people died. Call a page a **visualization**, and its button "Visualize the attack". Never call
 it a film or a movie, on the page or in a file name.
@@ -175,7 +177,7 @@ looked at every picture, and no TODO is left.
 ## On the site
 
 `index.json` says which engagement (`records/engagements/<id>/`) has a visualization: its folder, the words on its button
-("Visualize the attack", or "the rescue"), the beat its picture is taken from, and the picture in words for a reader who
+("Visualize the attack", or "the rescue"), the beat its picture is taken from (for `haynsworth/`, the second and the view), and the picture in words for a reader who
 can't see it. Two engagements may name one folder. Then `uv run visualizations/tools/poster.py <name>` takes the picture
 (`<name>/poster.jpg`); choose a beat that shows the ships, not an explosion. The engagement's page shows the picture and the
 button above the outcome, and on a phone above everything, since that is what the book's QR cards open. Nothing else of the
