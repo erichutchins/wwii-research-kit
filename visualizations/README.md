@@ -39,7 +39,7 @@ and `tools/check.js` says so. Records: `records/engagements/<id>/`.
 | **MI-11**, 31 July 1944: STEELHEAD and PARCHE, 0332 to 0516 | `mi-11-1944-07-31` | no moon | Ready. PARCHE alone fired seven times in 22 minutes, inside the convoy: the most ships and the hardest to follow |
 | **Off Formosa**, 20 September 1944: BANG at 2315 | `bang-east-of-formosa-1944-09-20` | no moon | Ready, and short. No Japanese record of the attack has been found: the page must say so |
 | **Convoy No. 91**, 4 July 1944: SEAHORSE at 0054, BANG at 0506, SEAHORSE at 1338 | `no-91-1944-07-04` | nearly full moon; none; high noon | **Done**: `no-91/` |
-| **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | The attack is ready. The hunt itself, at 450 feet, needs several near charges, which the engine draws one after another |
+| **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | **Done**: `taka-909/` |
 | **HI-67**, 29 June 1944, and **No. 3905**, 9 September 1944 | `hi-67-1944-06-29`, `no-3905-1944-09-09` | afternoon sun | Ready |
 
 ## Build one
