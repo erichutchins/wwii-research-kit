@@ -1,7 +1,7 @@
 // The things only this page has. Frame: feet; x forward, y up, z to starboard.
 //   Hellcat: FM 30-30 (April 1943), F6F plate, the plan, front and profile measured in records/silhouettes/silhouettes.yml
 //     (hellcat): 42 ft 10 in span, 33 ft 6 in long. The plate is the F6F-3; these were F6F-5s. Origin on the propeller's axis
-//   The raft, the men and their clothes are by eye. The island is records' terrain (land.js)
+//   The raft and the men are people.js's. The island is records' terrain (land.js)
 // round off what is round: a corner's shading is the mean of the faces that meet there at less than about 55 degrees
 function soften(g) { const p = g.attributes.position.array, n = g.attributes.normal.array, at = new Map(), out = new Float32Array(n.length), key = i => `${Math.round(p[i] * 200)},${Math.round(p[i + 1] * 200)},${Math.round(p[i + 2] * 200)}`; for (let i = 0; i < p.length; i += 3) { const k = key(i); at.has(k) ? at.get(k).push(i) : at.set(k, [i]); } for (const list of at.values()) for (const i of list) { let x = 0, y = 0, z = 0; for (const j of list) if (n[i] * n[j] + n[i + 1] * n[j + 1] + n[i + 2] * n[j + 2] > .57) { x += n[j]; y += n[j + 1]; z += n[j + 2]; } const l = Math.hypot(x, y, z) || 1; out[i] = x / l; out[i + 1] = y / l; out[i + 2] = z / l; } n.set(out); return g; }
 function buildHellcat() {
@@ -22,25 +22,27 @@ function buildHellcat() {
   const w = Mesher(); w.paint('#23272b').rod([pr(6), 0, 0], [pr(1.8), 0, 0], .85, .72, 12).rod([pr(1.8), 0, 0], [pr(0), 0, 0], .72, .1, 12); w.paint('#15181b'); for (let i = 0; i < 3; i++) { const a = i * 2.0944, c = Math.cos(a), s = Math.sin(a), at = (r, e, x) => [pr(4) + x, c * r - s * e, s * r + c * e]; for (const [r0, r1, k0, k1] of [[.7, 2.4, .2, .5], [2.4, 5.4, .5, .5], [5.4, 6.54, .5, .22]]) w.quad(at(r0, -k0, -.22), at(r1, -k1, -.12), at(r1, k1, .12), at(r0, k0, .22)); w.paint('#b98f2a'); w.quad(at(6.2, -.28, -.1), at(6.54, -.22, -.08), at(6.54, .22, .08), at(6.2, .28, .1)); w.paint('#15181b'); }
   return [soften(m.geo()), w.geo()];
 }
-// a man: his feet or seat at o, facing a (radians from forward towards starboard)
-function man(m, o, a, { sit = 0, reach = 0, suit = '#56604f', vest = 0, head = '#6b4d38', cap = '#d9d6c8' } = {}) {
-  const c = Math.cos(a), s = Math.sin(a), at = (f, u, r) => [o[0] + f * c - r * s, o[1] + u, o[2] + f * s + r * c], hip = sit ? .35 : 2.9;
-  m.paint(suit); for (const k of [1, -1]) { if (sit) m.rod(at(.1, hip, .28 * k), at(1.35, .95 + .1 * k, .34 * k), .27, .21, 8).rod(at(1.35, .95 + .1 * k, .34 * k), at(2.35, .3, .3 * k), .2, .15, 8); else m.rod(at(0, hip, .27 * k), at(.05, 1.45, .3 * k), .26, .2, 8).rod(at(.05, 1.45, .3 * k), at(-.02, .1, .32 * k), .19, .15, 8); }
-  const lean = sit ? -.3 : reach * .9, sh = at(lean, hip + 1.95, 0), n = [sh[0], sh[1] + .52, sh[2]]; m.rod(at(0, hip - .1, 0), sh, .46, .6, 12).rod(sh, [n[0], n[1] - .3, n[2]], .58, .2, 12);
-  if (vest) m.paint('#c9982c').rod(at(lean * .3 + .05, hip + .5, 0), at(lean + .05, hip + 1.95, 0), .56, .66, 12);
-  m.paint(suit); for (const k of [1, -1]) { const e = reach ? at(lean + .8, hip + 1.1, .55 * k) : sit ? at(lean + .5, hip + .85, .72 * k) : at(.05, hip + .95, .75 * k), h = reach ? at(lean + 1.5, hip + .4, .4 * k) : sit ? at(lean + 1.25, hip + .75, .5 * k) : at(.2, hip - .05, .68 * k); m.rod(at(lean, hip + 1.85, .6 * k), e, .19, .16, 7).rod(e, h, .15, .11, 7); }
-  m.paint('#a57a5c').rod([n[0], n[1] - .4, n[2]], [n[0], n[1] - .1, n[2]], .17, .17, 7); const H = [n[0] + .06 * c, n[1] + .25, n[2] + .06 * s]; m.paint('#a57a5c').rod([H[0], H[1] - .36, H[2]], [H[0], H[1], H[2]], .24, .33, 9); m.paint(cap || head).rod(H, [H[0], H[1] + .22, H[2]], .35, .32, 9).rod([H[0], H[1] + .22, H[2]], [H[0], H[1] + .37, H[2]], .32, .1, 9); return m;
-}
-function raft(m) {                                 // a one-man raft, about five and a half feet by three and a half
-  const N = 22, at = i => { const t = i / N * 2 * Math.PI, k = Math.cos(t); return [2.4 * Math.sign(k) * Math.pow(Math.abs(k), .72), .34, 1.32 * Math.sign(Math.sin(t)) * Math.pow(Math.abs(Math.sin(t)), .8)]; }; m.paint('#d99a26'); for (let i = 0; i < N; i++) m.rod(at(i), at((i + 1) % N), .43, .43, 10);
-  m.paint('#b77f22'); for (let i = 1; i < N - 1; i++) { const f = p => [p[0], .16, p[2]]; m.tri(f(at(0)), f(at(i + 1)), f(at(i))); } return m;
-}
-const AIRMAN = { suit: '#6f6a50', cap: '#4b3726', vest: 1 };
-const buildRaft = () => soften(man(raft(Mesher()), [-1.15, .18, 0], 0, { ...AIRMAN, sit: 1 }).geo()), buildEmpty = () => soften(raft(Mesher()).geo());
+// what he wore isn't recorded: a tan flying suit and cotton helmet, a yellow life vest, and shoes a size thirteen foot needs
+const AIRMAN = { shirt: '#75694c', trousers: '#75694c', shoes: '#4a3020', sleeves: 'long', helmet: '#83714f', vest: 1, big: 1.18, hair: '#3a2a1e' };
+const SEATED = { hip: [-1.1, .5, 0], lean: -20, turn: 4, look: [-8, 2], hands: [[.05, .86, -1.12, [.5, -.5, -.3]], [.1, .84, 1.12, [.5, -.5, .3]]], elbows: [[-.6, -.2, -.8], [-.6, -.2, .8]], feet: [[1.62, .3, -.3, [.75, .6, -.2]], [1.3, .3, .34, [.8, .45, .25]]], knees: [[.2, 1, -.12], [.2, 1, .16]] };
+let seated; const buildRaft = () => gather([...raftSkin(), ...(seated = seated || person(SEATED, AIRMAN)).map(s => [s])]), buildEmpty = () => gather(raftSkin());
 const dusk = g => { const c = g.attributes.color.array; for (let i = 0; i < c.length; i += 3) { const l = c[i] * .3 + c[i + 1] * .59 + c[i + 2] * .11; for (let j = 0; j < 3; j++) c[i + j] = mix(c[i + j], l * [.62, .92, 1.25][j], .72) * .5; } return g; };   // the eye sees little colour by moonlight
-const DECK = x => lerpT([[40, 7.2], [60, 7.8], [70, 8.2], [80, 8.6], [90, 9.2], [100, 9.8]], x);          // the model's own deck, feet above the water
-const buildHands = () => { const m = Mesher(), blue = '#3b4a5c'; [[88, 5.6, 1.35, { reach: 1 }], [80, 5.8, 1.7, { reach: 1 }], [83.5, 3, 1.5, {}], [92, 2.6, 1.9, { suit: '#7a7459' }], [70, 3.4, 1.1, {}], [62, 4.6, .9, { suit: '#7a7459' }]].forEach(([x, z, a, o]) => man(m, [x, DECK(x), z], a, { suit: blue, ...o })); return soften(m.geo()); };
-const buildAboard = () => soften(man(Mesher(), [84, DECK(84), 6], -1.9, AIRMAN).geo());
+// the deck party at the edge while he is alongside, and round him once he is aboard. Who was there and what they wore isn't recorded
+const CREW = [{ shirt: '#6f7c89' }, { torso: 'bare', trousers: '#39475a', skinTone: '#875f48', hair: '#1f1712' }, { shirt: '#7f745a', trousers: '#6f654b', hair: '#4a3524', skinTone: '#9a7660' }, { torso: 'bare', trousers: '#2c3646', skinTone: '#997158', hair: '#5a4128', shoes: null }, { shirt: '#6b7c8f', trousers: '#33415a', sleeves: 'long', hair: '#241a14' }, { shirt: '#7b7056', trousers: '#746a50', sleeves: 'long', skinTone: '#92705c', hair: '#33261b', girth: 1.08 }];
+const POSE = {
+  crouch: { hip: [-.35, 1.45, 0], lean: 48, turn: 6, look: [0, -32], hands: [[1.55, .75, -.42], [1.7, .55, .4]], feet: [[.55, 0, -.5], [-.55, 0, .4]], knees: [[1, .5, -.4], [1, .1, .5]] },
+  kneel: { hip: [-.2, 1.75, 0], lean: 38, turn: -8, look: [6, -34], hands: [[1.35, 1.05, -.5], [1.62, .72, .3]], feet: [[.85, 0, -.45], [-1.15, .05, .32, [-.1, -1, 0]]], knees: [[1, 1, -.1], [1, -.6, .1]] },
+  brace: { hip: [-.25, 2.62, 0], lean: 34, turn: 10, look: [-6, -30], hands: [[1.35, 2.5, -.3], [1.1, 2.75, .32]], feet: [[.85, 0, -.55], [-.75, 0, .6]] },
+  stand: { hip: [0, 3.1, .06], lean: 2, side: 3, look: [-14, -12], hands: [[-.05, 3.32, -.58, [.75, -.55, .35]], [.14, 2.5, .82]], feet: [[.16, 0, -.4], [-.12, 0, .44]] },
+  hips: { hip: [0, 3.1, -.05], lean: -2, side: -2, look: [16, -10], hands: [[-.1, 3.32, -.62, [.75, -.55, .35]], [-.1, 3.32, .56, [.75, -.55, -.35]]], elbows: [[-.75, -.1, -.8], [-.75, -.1, .8]], feet: [[.05, 0, -.52], [.08, 0, .5]] },
+  fold: { hip: [0, 3.1, 0], lean: 1, look: [10, -8], hands: [[.42, 4.1, .22, [.1, .25, 1]], [.5, 3.94, -.2, [.1, .1, -1]]], elbows: [[.2, -1, -.5], [.2, -1, .5]] },
+  steady: { hip: [-.05, 3.0, 0], lean: 10, turn: 16, look: [2, -4], hands: [[1.62, 4.2, -.2, [.9, .1, .3]], [.55, 2.55, .72]], feet: [[.5, 0, -.42], [-.4, 0, .46]] },
+  aboard: { hip: [0, 3.04, 0], lean: 7, side: -3, look: [12, -4], hands: [[.42, 2.75, -.72], [1.35, 3.75, .35]], feet: [[.3, 0, -.5], [-.28, 0, .5]] },
+};
+const party = list => gather(list.flatMap(([i, x, z, a, pose, more]) => deckhand([x, DECK(x), z], a, { ...POSE[pose], ...more }, { fine: 1.2, ...CREW[i] })));
+const buildHands = () => party([[0, 87.6, 4.9, 1.75, 'crouch'], [1, 84.2, 5.1, 1.5, 'kneel'], [3, 80.4, 4.9, 1.25, 'brace'], [2, 91.6, 3, 2, 'stand'], [4, 76.6, 3.4, 1, 'hips'], [5, 69.5, 3.6, .8, 'fold']]);
+const buildRound = () => party([[0, 87.2, 4.6, 2.9, 'steady'], [1, 83.4, -1.8, 1.2, 'hips'], [3, 80.2, 5.2, .12, 'steady', { turn: -6 }], [2, 92, 2.4, 2.65, 'stand'], [4, 76.4, 3.2, .25, 'stand', { look: [6, -6] }], [5, 70.2, 3.6, .3, 'fold']]);
+const buildAboard = () => gather(deckhand([84, DECK(84), 5.6], -1.1, POSE.aboard, AIRMAN));
 function buildIshigaki() {                         // a grid of real heights, drawn from above the middle of the island
   const D = ISHIGAKI, m = Mesher(), o = AT(24.47, 124.21), H = (i, j) => (D.h.charCodeAt(j * D.nx + i) === 126 ? 57 : D.h.charCodeAt(j * D.nx + i) - 35) * 6 * 3.2808, P = (i, j) => { const p = AT(D.n - (D.n - D.s) * j / (D.ny - 1), D.w + (D.e - D.w) * i / (D.nx - 1)), h = H(i, j); return [p[0] - o[0], h ? h : -30, p[1] - o[1]]; };
   for (let j = 0; j < D.ny - 1; j++) for (let i = 0; i < D.nx - 1; i++) { const q = [P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], hi = Math.max(...q.map(p => p[1])), lo = Math.min(...q.map(p => p[1])); if (hi < 0) continue; m.paint(lo < 0 ? '#8c8a6c' : hi - lo > 210 ? '#2e4128' : hi > 700 ? '#33482b' : hi > 130 ? '#465a34' : (i * 7 + j * 13) % 5 < 2 ? '#6c7443' : '#5a6b3c'); m.quad(q[0], q[3], q[2], q[1]); }

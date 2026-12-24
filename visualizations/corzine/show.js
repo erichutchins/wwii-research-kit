@@ -10,6 +10,7 @@ const SHOW = {
     nightraft: { half: 2.8, wide: 1.8, heave: 0, big: 60, tag: 7, merchant: true, name: 'Raft', build: () => dusk(buildRaft()) },
     emptyraft: { half: 2.8, wide: 1.8, heave: 0, big: 60, tag: 5, merchant: true, name: 'Raft', build: () => buildEmpty() },
     hands: { half: 150, wide: 13, heave: 0, big: 5, name: 'BANG’s men', build: () => buildHands() },
+    round: { half: 150, wide: 13, heave: 0, big: 5, name: 'BANG’s men', build: () => buildRound() },
     aboard: { half: 150, wide: 13, heave: 0, big: 5, tag: 18, name: 'Corzine', build: () => buildAboard() },
     ishigaki: { half: 1, wide: 1, heave: 0, big: 1, land: true, name: 'Ishigaki', build: () => buildIshigaki() },
   },
@@ -60,7 +61,7 @@ const SHOW = {
       escort: (A, t, q) => { const p = air(A, 'f3', t, -70, 26, 36); return L(p, p.clone().add(top(air(A, 'f3', t, 14, 0, -4).sub(p).normalize(), on(A, 'boat', t, 0, 0, 0).sub(p).normalize(), .42)), 58); },
       coming: (A, t, q) => { const b = on(A, 'boat', t, 0, 14, 0), d = b.clone().setY(0).normalize(); return L(V3(-d.x * 22 + d.z * 4, 6.8, -d.z * 22 - d.x * 4), V3(d.x * 1000 + d.z * 60, -66, d.z * 1000 - d.x * 60), 36); },
       close: (A, t, q) => L(on(A, 'boat', A.T, mix(150, 136, q), mix(17, 15, q), mix(74, 62, q)), on(A, 'boat', A.T, 74, 8, 8), 44),
-      aboard: (A, t, q) => L(on(A, 'boat', t, mix(113, 108, q), mix(16.5, 15.5, q), mix(28, 25, q)), on(A, 'boat', t, 80, 11, 5), 46),
+      aboard: (A, t, q) => L(on(A, 'boat', t, mix(108, 103, q), mix(16, 15.2, q), mix(25, 22, q)), on(A, 'boat', t, 81.5, 10.6, 4.4), 38),
       last: (A, t, q) => L(V3(mix(150, 162, q), mix(13, 17, q), mix(96, 104, q)), on(A, 'boat', t, 0, 16, 0), 48),
     };
   },

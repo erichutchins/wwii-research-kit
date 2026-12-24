@@ -38,5 +38,5 @@ const RAFT = (id, kind, h, seen, x = 0, z = 0) => ({ id, kind, floats: true, see
   const boat = track(p, T, [[-400, 22, 18], [985, h, 8, 0, 90], [1110, h, 3, 0, 90], [1215, h, 0, 0, 80], [1470, h, 12, 0, 120]]), over = t => boat(clamp(t, -399, 1290)), here = () => ({ x: 0, z: 0 });
   const cap = (id, mid, r, kn, b0, y) => ({ id, kind: 'hellcat', parts: PROP, ...fly(ring(mid, r, kn, b0, y)) });
   ACTS.rescue = { boat, T, ships: [cap('f1', here, 1900, 135, 40, 480), cap('f2', here, 2300, 142, 215, 640), cap('f3', over, 1900, 145, 120, 420), cap('f4', over, 2200, 150, 290, 560),
-    RAFT('raft', 'raft', 212, t => t < T), RAFT('empty', 'emptyraft', 212, t => t >= T, -u[0] * 42 - u[1] * 4, -u[1] * 42 + u[0] * 4), { id: 'hands', kind: 'hands', rides: 'boat', at: boat, seen: t => t > 1090 }, { id: 'aboard', kind: 'aboard', rides: 'boat', at: boat, seen: t => t >= T }], torps: [] };
+    RAFT('raft', 'raft', 212, t => t < T), RAFT('empty', 'emptyraft', 212, t => t >= T, -u[0] * 42 - u[1] * 4, -u[1] * 42 + u[0] * 4), { id: 'hands', kind: 'hands', rides: 'boat', at: boat, seen: t => t > 1090 && t < T }, { id: 'round', kind: 'round', rides: 'boat', at: boat, seen: t => t >= T }, { id: 'aboard', kind: 'aboard', rides: 'boat', at: boat, seen: t => t >= T }], torps: [] };
 }
