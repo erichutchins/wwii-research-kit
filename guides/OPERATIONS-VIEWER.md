@@ -171,7 +171,9 @@ across by one switch, which sits under the lede and names each depth by what it 
 
 ### 4.1 The page
 
-The title, the eyebrow (theatre · operation), the lede, the switch. Under it, in order:
+The title, the eyebrow (theatre · operation), the lede, the switch. Then, where the engagement has one
+(`visualizations/index.json`), a picture and a button that open its visualization; on a phone they come before everything
+else, with the title. Under it, in order:
 
 1. **The outcome in the records' own terms**, beside *who* (the subjects with their silhouettes, each name a link to
    its own page) and *when* (the span, the clocks). Every number here is counted from the frame's own JSON, never

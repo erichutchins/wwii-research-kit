@@ -18,8 +18,9 @@ One builder, one attack, one folder. That is what lets several be built at once.
 | `_starter/` | the folder to copy | with the engine |
 | `tools/` | the checks | with the engine |
 
-Work on your own branch, started from the one these files are on, and bring it back there. The site doesn't link to these pages
-and its deploy doesn't copy this folder: a page is put on the site by its owner's decision, as a change of its own.
+Work on your own branch, started from the one these files are on, and bring it back there. The deploy
+copies this folder, but an engagement's page links to a visualization only once `index.json` names it ("On the site", below):
+that is its owner's decision, as a change of its own.
 
 **If the engine lacks something**, first try to do it in your own folder: your own ships go in `SHOW.kinds`, your own fire,
 guns and water in `effects`, your own cameras in `cameras`. If it truly belongs to every page, change `engine/` in a commit of
@@ -170,6 +171,16 @@ page runs, so leave that to `--speed` on a Mac and say it hasn't been measured. 
 
 A page is ready when the four checks pass, the numbers from `check.js` have been read against the attack sheet, somebody has
 looked at every picture, and no TODO is left.
+
+## On the site
+
+`index.json` says which engagement (`records/engagements/<id>/`) has a visualization: its folder, the words on its button
+("Visualize the attack", or "the rescue"), the beat its picture is taken from, and the picture in words for a reader who
+can't see it. Two engagements may name one folder. Then `uv run visualizations/tools/poster.py <name>` takes the picture
+(`<name>/poster.jpg`); choose a beat that shows the ships, not an explosion. The engagement's page shows the picture and the
+button above the outcome, and on a phone above everything, since that is what the book's QR cards open. Nothing else of the
+visualization loads until the button is pressed. The page's own `<nav class="back">` leads back to the records;
+`bundle.py` leaves it out of a copy that stands alone. `uv run tools/smoke.py --only visualizations` opens each one.
 
 ## Credits
 

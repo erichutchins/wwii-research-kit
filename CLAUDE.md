@@ -58,7 +58,8 @@ For film of a place and date, follow the skill `find-film` (rules in `records/fi
   frame): `extent.yml` by hand, `infrastructure/` the period roads and railways reconstructed from IGN's 1:50,000
   (`uv run wwii-book atlas <extent>`); method and sources in `book/atlas/README.md`.
 - `visualizations/`: submarine attacks rebuilt in three dimensions from both sides' records ("Visualize the attack", never a
-  film): `engine/` shared by all, a folder an attack (`te-04/` the example, `_starter/` to copy), `tools/`. Not on the site.
+  film): `engine/` shared by all, a folder an attack (`te-04/` the example, `_starter/` to copy), `tools/`; `index.json`
+  says which engagements' pages show one.
   `visualizations/README.md` is the guide: one builder to a folder, engine changes apart.
 - `sources/`: downloaded scans and caches. **Git-ignored. Never commit.**
 

@@ -113,8 +113,8 @@ jobs:
       - name: Assemble the site (no tools, no git metadata)
         run: |
           mkdir -p _site
-          cp -r site reference records _site/
-          rm -rf _site/records/.git
+          cp -r site reference records visualizations _site/
+          rm -rf _site/records/.git _site/visualizations/tools _site/visualizations/_starter
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=site/"><title>WWII research kit</title><a href="site/">WWII research kit</a>\n' > _site/index.html
       - name: Version the pages' scripts, stylesheets and data by commit (a new page never runs on older cached files)
         # Pages lets a browser keep each file 10 minutes, so just after a deploy a page could load with the scripts of
@@ -136,7 +136,7 @@ jobs:
                   f' a.search = "v={v}"; u = a.href; }} }} return f(u, o); }}; }})();</script>')
           head = re.compile(r'(<head[^>]*>(?:\s*<meta charset[^>]*>)?)', re.I)
           n = d = 0
-          for p in pathlib.Path("_site/site").rglob("*.html"):
+          for p in [*pathlib.Path("_site/site").rglob("*.html"), *pathlib.Path("_site/visualizations").rglob("*.html")]:
               s = p.read_text(encoding="utf-8")
               t, k = ref.subn(lambda m: f"{m[1]}{m[2]}?v={v}{m[3]}", s)
               t, j = head.subn(lambda m: m[1] + wrap, t, count=1)

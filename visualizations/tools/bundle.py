@@ -20,6 +20,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 name = sys.argv[1] if len(sys.argv) == 2 else sys.exit(__doc__)
 src, out = ROOT / name, ROOT / "dist" / name
 html = (src / "index.html").read_text()
+html = re.sub(r'<nav class="back".*?</nav>\n', "", html, flags=re.S)  # the way back is to the site, which a copy alone isn't on
 shutil.rmtree(out, ignore_errors=True)
 for ref in re.findall(r'(?:src|href)="((?:\.\./engine/)?[\w./-]+\.(?:js|css))"', html):
     to = out / ref.removeprefix("../")

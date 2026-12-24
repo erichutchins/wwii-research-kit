@@ -1,0 +1,9 @@
+{
+  "te-04-1944-05-03": {"page": "te-04", "button": "Visualize the attack", "beat": 30, "at": 0.5, "alt": "A submarine lying stopped on the surface at night, a low moon behind her"},
+  "tama-17-1944-04-29": {"page": "tama-17", "button": "Visualize the attack", "beat": 25, "at": 0.5, "alt": "A submarine running on the surface under a dark sky"},
+  "no-91-1944-07-04": {"page": "no-91", "button": "Visualize the attack", "beat": 23, "at": 0.5, "alt": "A submarine under water by day, the tracks of her torpedoes running ahead"},
+  "taka-909-1944-09-19": {"page": "taka-909", "button": "Visualize the attack", "beat": 6, "at": 0.5, "alt": "A submarine deep under water as a tanker passes over her"},
+  "bang-counterattack-1944-09-19": {"page": "taka-909", "button": "Visualize the attack", "beat": 6, "at": 0.5, "alt": "A submarine deep under water as a tanker passes over her"},
+  "bang-corzine-1945-04-21": {"page": "corzine", "button": "Visualize the rescue", "beat": 19, "at": 0.5, "alt": "A submarine coming alongside a pilot in a yellow life raft"},
+  "ugs-72-1945-02-17": {"page": "ugs-72", "button": "Visualize the attack", "beat": 8, "at": 0.6, "alt": "A Liberty ship in convoy off a green coast"}
+}

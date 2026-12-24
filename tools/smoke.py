@@ -60,6 +60,7 @@ def kit_views(root=KIT):
     out = [f"site/{p.name}" for p in sorted(site.glob("*.html"))]
     out += theatre_views("site/theatre.html")
     out += engagement_views(rec / "engagements", "site/engagement.html")
+    out += [f"visualizations/{p}/index.html" for p in sorted({v["page"] for v in load(root / "visualizations/index.json").values()})]
     out += subject_views(rec / "subjects.json", "site/subject.html")
     out += [f"site/dives.html?patrol={p['patrol']}" for p in load(rec / "boats/ss-385-bang/dives.json")["patrols"]]
     out += EXPLAINER_VIEWS
