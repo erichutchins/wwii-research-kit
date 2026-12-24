@@ -86,7 +86,7 @@ def main() -> None:
     a.add_argument("name")
     a.add_argument("--beats", default="all")
     a.add_argument("--at", default=".15,.6,.95")
-    a.add_argument("--view", default="directed", choices=["directed", "over", "boat", "target", "sky"])
+    a.add_argument("--view", default="directed", choices=["directed", "over", "boat", "raft", "target", "sky"])
     a.add_argument("--phone", action="store_true")
     a.add_argument("--speed", action="store_true")
     a.add_argument("--software", action="store_true", help="draw without the GPU, as a cloud session does")

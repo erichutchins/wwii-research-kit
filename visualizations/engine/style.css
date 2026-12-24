@@ -61,7 +61,7 @@ td,th{text-align:left;vertical-align:top;padding:10px 18px 10px 0;border-top:1px
 tbody th{font:500 20px/1.3 var(--head)}
 .hit{color:#ff9c7d}
 #chart{display:block;width:100%;min-width:620px;height:auto;background:#0d1b21;font:500 17px var(--head)}
-#chart text{fill:var(--bone)}#chart .g{stroke:#243a42;fill:none}#chart .s{fill:#9aa8a6;font-size:14.5px;font-weight:400}#chart .b path{fill:var(--bone)}#chart .l path{stroke:var(--fire);stroke-width:3.2;fill:none}#chart .l text{fill:#ff9c7d}#chart .o circle{fill:none;stroke:#9aa8a6;stroke-width:2}#chart .o text{fill:#b6beb9;font-weight:400}#chart .sc path{stroke:var(--bone2);fill:none;stroke-width:1.6}
+#chart text{fill:var(--bone)}#chart .g{stroke:#243a42;fill:none}#chart .land{fill:#2c4046;stroke:#4b636a}#chart .s{fill:#9aa8a6;font-size:14.5px;font-weight:400}#chart .b path{fill:var(--bone)}#chart .l path{stroke:var(--fire);stroke-width:3.2;fill:none}#chart .l text{fill:#ff9c7d}#chart .o circle{fill:none;stroke:#9aa8a6;stroke-width:2}#chart .o text{fill:#b6beb9;font-weight:400}#chart .sc path{stroke:var(--bone2);fill:none;stroke-width:1.6}
 .key{font-size:16px;color:var(--bone2);margin:10px 0 0}
 ul{margin:0;padding-left:1.05em}li{margin:0 0 .6em}
 @media(max-width:820px){

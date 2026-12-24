@@ -45,7 +45,7 @@ function makePuffs(list, noise, L) {        // L: {moon, tint, k, amb} for the a
         for(int i=0;i<3;i++){ if(uF[i].w<=0.) continue; vec3 l=vec3(uF[i].x,36.+uF[i].z,uF[i].y)-W; float d=length(l); L+=vec3(1.,.42,.12)*uF[i].w*22000./(d*d+7000.)*(.35+.65*max(dot(N,l/d),0.)); }
         vec3 c; float al;
         if(kd==2){ float br=smoothstep(.30,.78,nn+body*.35); al=a*br*pow(1.-f,.7)*dn; c=vec3(.86,.92,.96)*L; if(uDay>.5){ al=min(al*1.9,1.); c*=1.3*(.72+.4*nn); } }
-        else if(kd==5||kd==7){ al=0.; c=(kd==5?vec3(6.,3.1,1.1):vec3(.30,.75,.62)*dn)*pow(max(1.-r,0.),kd==5?2.4:3.)*(1.-f); }
+        else if(kd==5||kd==7){ al=0.; c=(kd==5?vec3(6.,3.1,1.1)*dn:vec3(.30,.75,.62)*dn)*pow(max(1.-r,0.),kd==5?2.4:3.)*(1.-f); }
         else if(kd==6){ al=a*pow(1.-f,.8)*.5*dn; c=(uAmb*3.+uTint*uK*.13+.02)*vec3(.55,.95,1.)*(.55+.9*nn)*mix(1.,.55*sunk(W.y),uDay); float D=length(cameraPosition-W); al*=exp(-D*.0021); }
         else { float smoke=kd==4?1.:smoothstep(.10,.50,f+(.5-nn)*.6); float heat=kd==4?0.:(1.-smoke); al=a*dn*pow(1.-f,kd==4?.9:.65)*smoothstep(0.,.03,f);
           vec3 sc=mix(vec3(.05),vec3(.20,.20,.21),smoothstep(.1,1.,f))*(uAmb*2.2+(L-uAmb*2.2)*.55)*(.35+1.35*smoothstep(.3,.75,nn))*1.2; vec3 fc=mix(vec3(.55,.070,.010),vec3(2.6,1.0,.20),smoothstep(.42,.80,nn+body*.25-f*.35)); c=sc*(1.-heat)+fc*heat; }
