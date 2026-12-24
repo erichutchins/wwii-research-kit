@@ -41,6 +41,7 @@ and `tools/check.js` says so. Records: `records/engagements/<id>/`.
 | **Convoy No. 91**, 4 July 1944: SEAHORSE at 0054, BANG at 0506, SEAHORSE at 1338 | `no-91-1944-07-04` | nearly full moon; none; high noon | **Done**: `no-91/` |
 | **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | **Done**: `taka-909/` |
 | **Corzine’s rescue**, 21–22 April 1945: a pilot in a raft, and BANG at 0737 | `bang-corzine-1945-04-21` | evening sun, a high moon, none, morning sun | **Done**: `corzine/` |
+| **UGS-72**, 17 February 1945: two ships hit in the Strait of Gibraltar, 1055 to 1545 | `ugs-72-1945-02-17` | full daylight | **Done**: `ugs-72/` |
 | **HI-67**, 29 June 1944, and **No. 3905**, 9 September 1944 | `hi-67-1944-06-29`, `no-3905-1944-09-09` | afternoon sun | Ready |
 
 ## Build one
@@ -106,6 +107,9 @@ overhead chart that no beat names.
 | `effects(A, fx)` | what burns, fires and explodes. Water and flash at each hit are drawn already |
 | `away` | true for a part with no submarine in it. Its `boat` in `positions.js` then stands for the place everything is measured from, and `main` must be given |
 | `from` | the first second that counts when the plan and the overhead chart choose what ground to cover |
+
+A convoy can have any number of ships (`ugs-72/` has 86). The sea carries 24 wakes: beyond that the nearest ships to the camera have them, and on
+the chart the escorts and the ships that were hit. A kind of ship with `name: ''` gets no label on the chart.
 
 `SHOW` can also have `waves`, degrees to turn the sea by, so that it runs with the recorded wind; `key`, the overhead key's words where
 the usual ones don't fit; and `barRight`, which puts the plan's scale at its right.
