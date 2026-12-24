@@ -19,7 +19,7 @@
 <style>
 /* One page for every engagement (engagement.html?e=<id>[&view=questions]; records/engagements/<id>/engagement.json,
    built by tools/build_engagement.py), at two depths (guides/OPERATIONS-VIEWER.md, 4), chosen by the address and the
-   switch under the lede. The page (the default), in reading order: the outcome in the records' terms beside who and
+   switch under the lede. The page (the default), in reading order: the way into its visualization, where it has one; the outcome in the records' terms beside who and
    when; the map; the records themselves; the order of battle; the story; then the frame's own figures. When the
    frame is clocked: the map and the two-sided log side by side at one height, so playback never moves the page; one
    timeline lane per participant under the map. When it is dated or monthly (the guide, 3): the map alone, static
@@ -161,6 +161,8 @@ a.step.current { background: var(--wash); text-decoration-style: solid; text-dec
     <nav class="depths" id="depths" aria-label="The page, or the questions behind it"></nav>
   </header>
 
+  <a class="visual" id="visual" hidden><img alt="" width="1600" height="680"><span class="go"></span><span class="what">Drawn in three dimensions from the records, with what is recorded, worked out and assumed</span></a>
+
   <div class="card account" id="account" hidden>
     <div>
       <h3>Outcome, by the records</h3>
@@ -173,8 +175,6 @@ a.step.current { background: var(--wash); text-decoration-style: solid; text-dec
       <p id="when"></p>
     </div>
   </div>
-
-  <a class="visual" id="visual" hidden><img alt="" width="1600" height="680"><span class="go"></span><span class="what">Drawn in three dimensions from the records, with what is recorded, worked out and assumed</span></a>
 
   <div class="main" id="action">
     <div class="card map-card">
