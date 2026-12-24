@@ -45,6 +45,9 @@ The US Army's map grids and the Navy's zone letters have explainer pages and no 
 - [OPERATIONS-VIEWER.md](OPERATIONS-VIEWER.md): how the site is organised: subjects, theatres,
   engagements, the views and the navigation. Read it before adding a page or a view.
 
+- [Visualize the attack](../visualizations/README.md): rebuilding a submarine's attack in three dimensions from its attack
+  sheet and the other side's record, with one engine for day and night.
+
 ## 5. Finding aids
 
 - [GOOGLEBOOKS.md](GOOGLEBOOKS.md): digitized manuals, unit histories and after-action reports on

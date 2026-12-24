@@ -1,0 +1,6 @@
+# Where and when each attack began, for tools/night.py: the firing boat's position from her report, and the time in GMT.
+tinosa2: {lat: "20:51", lon: "118:02", gmt: "1944-05-03 15:09:16"}
+parche2: {lat: "20:48", lon: "118:03", gmt: "1944-05-03 16:06:00"}
+parche3: {lat: "20:48", lon: "118:02", gmt: "1944-05-03 16:27:00"}
+bang5: {lat: "20:58", lon: "117:59", gmt: "1944-05-03 17:32:00"}
+tinosa3: {lat: "20:54.8", lon: "118:14.9", gmt: "1944-05-03 18:49:31"}

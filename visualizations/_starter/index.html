@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TODO: The attack on convoy X</title>
+<meta name="description" content="TODO: one sentence on what the visualization shows: who, whom, where, when.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../engine/style.css">
+</head>
+<body>
+<div class="theatre">
+<div class="frame">
+<section id="stage" aria-label="The attacks in three dimensions">
+ <canvas id="c" tabindex="0" role="img" aria-label="TODO: the sea and light, the ships and the submarine. Drag, or use the arrow keys, to look round."></canvas>
+ <div class="shade top"></div><div class="shade"></div>
+ <div id="scope" hidden></div><div id="tags" aria-hidden="true"></div>
+ <header><h1>TODO: Title</h1><p>TODO: who against whom. Where, the date, from when to when.</p></header>
+ <div id="key" hidden></div>
+ <div id="card"></div>
+ <div id="plan"><svg viewBox="0 0 170 170" aria-hidden="true"></svg><div id="time"><span id="clock"></span><span id="rate"></span></div></div>
+ <button id="start" type="button">Visualize the attack</button>
+ <div id="note" role="status">Loading the submarine</div>
+</section>
+<div id="caption" aria-live="polite"><p class="say">TODO: one sentence on what is put together here and from which records.</p><p class="src">About TODO minutes. The clock is TODO time.</p></div>
+</div>
+<div class="bar"><button id="play" type="button">Play</button><div class="track"><div id="segs"></div><input id="scrub" type="range" min="0" max="2000" step="1" value="0" aria-label="Place in the night"></div></div>
+<div class="tools">
+ <div role="group" aria-label="Attacks" id="chapters"></div>
+ <div role="group" aria-label="Camera"><span>Camera</span><button type="button" id="cam1" data-cam="directed" aria-pressed="true">Directed</button><button type="button" id="cam2" data-cam="boat">From the boat</button><button type="button" id="cam3" data-cam="target">At the target</button><button type="button" id="cam4" data-cam="over">Overhead</button><button type="button" id="cam5" data-cam="sky">The stars</button></div>
+ <div role="group" aria-label="Speed"><span>Speed</span><button type="button" id="r1" data-rate="1" aria-pressed="true">1×</button><button type="button" id="r2" data-rate="0.5" aria-pressed="false">½×</button></div>
+ <div role="group" aria-label="Show"><span>Show</span><button type="button" id="tmarks" aria-pressed="true">Torpedo tracks</button><button type="button" id="tnames" aria-pressed="true">Names</button><button type="button" id="tdark" aria-pressed="false">As dark as it was</button></div>
+</div>
+</div>
+
+<main>
+<section class="band">
+<p class="lead">TODO: what the attack was and what the two sides' records say came of it, in two or three sentences.</p>
+<p>TODO: if it was night, say that it is shown brighter than it was, and that “As dark as it was” takes that away.</p>
+</section>
+
+<section class="band alt">
+<h2>TODO: what the other side's records say</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Ship</th><th>Her end, by her own side's record</th><th>The attack that fits</th><th>Credited after the war to</th></tr></thead>
+<tbody>
+<tr><th>TODO</th><td data-l="Her side's record: "><a href="https://www.jacar.archives.go.jp/">TODO</a></td><td data-l="Fits: ">TODO. Say probable or open where it is.</td><td data-l="Credited to: ">TODO</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="band">
+<h2>Where each report puts it</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 860 560" role="img" aria-label="TODO: chart of the attack and sinking positions, between which latitudes and longitudes"></svg></div>
+<p class="key">Triangles are the submarines’ own positions when they fired. Crosses are from the ships’ records. Nothing is joined. Times are TODO time.</p>
+</section>
+
+<section class="band alt">
+<h2>What is recorded, what is worked out, what is assumed</h2>
+<div class="two">
+<div><p><b>Recorded.</b> TODO: with a link to each page.</p>
+<p style="margin-top:1.2em"><b>Worked out.</b></p>
+<ul><li>TODO: how each target was placed, and how near the gyro angles and torpedo speeds from tools/check.js come to the recorded ones.</li></ul></div>
+<div><p><b>Assumed.</b></p>
+<ul>
+<li>TODO: everything drawn that no record gives: other ships' places, escorts' movements, turns after a hit, how a ship went down, the shape of fires, cloud and waves.</li>
+<li>“Overhead” is a chart, not a picture. The sea is an even colour with no moonlight on it, and merchant ships are drawn three times life size and submarines and escorts five times.</li>
+<li>The submarine is one model, from the plans of the Balao class as Portsmouth built it in 1943. TODO: say if this boat was of another class.</li>
+</ul></div>
+</div>
+</section>
+</main>
+
+<script src="../engine/vendor/three.min.js"></script>
+<script src="../engine/vendor/GLTFLoader.js"></script>
+<script src="../engine/stars.js"></script>
+<script src="../engine/maths.js"></script>
+<script src="../engine/beats.js"></script>
+<script src="positions.js"></script>
+<script src="night.js"></script>
+<script src="beats.js"></script>
+<script src="show.js"></script>
+<script src="../engine/chart.js"></script>
+<script src="chart.js"></script>
+<script src="../engine/sky.js"></script>
+<script src="../engine/sea.js"></script>
+<script src="../engine/ships.js"></script>
+<script src="../engine/charges.js"></script>
+<script src="../engine/fx.js"></script>
+<script src="../engine/ui.js"></script>
+<script src="../engine/main.js"></script>
+<script src="../engine/boot.js"></script>
+</body>
+</html>

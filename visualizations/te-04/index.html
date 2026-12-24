@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The night of TE-04</title>
+<meta name="description" content="A 3D visualization, with a play button and a button for each attack, of the night attack by the US submarines BANG, PARCHE and TINOSA on Japanese convoy TE-04 in the Luzon Strait, 3–4 May 1944. Five attacks run from 0009 to 0353 under that night's moon, on a dark sea. The viewer can pause, scrub, change camera or drag to look round. Below it, a chart and tables say what is recorded, what is worked out and what is assumed, with links to the patrol reports.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../engine/style.css">
+</head>
+<body>
+<div class="theatre">
+<div class="frame">
+<section id="stage" aria-label="The attacks in three dimensions">
+ <canvas id="c" tabindex="0" role="img" aria-label="A moonlit sea at night with a convoy of merchant ships and the submarine attacking it. Drag, or use the arrow keys, to look round."></canvas>
+ <div class="shade top"></div><div class="shade"></div>
+ <div id="scope" hidden></div><div id="tags" aria-hidden="true"></div>
+ <header><h1>The night of TE-04</h1><p>BANG, PARCHE and TINOSA against a convoy of six ore ships. Luzon Strait, 4 May 1944, 0009 to 0353.</p></header>
+ <div id="key" hidden></div>
+ <div id="card"></div>
+ <div id="plan"><svg viewBox="0 0 170 170" aria-hidden="true"></svg><div id="time"><span id="clock"></span><span id="rate"></span></div></div>
+ <button id="start" type="button">Visualize the attack</button>
+ <div id="note" role="status">Loading the submarine</div>
+</section>
+<div id="caption" aria-live="polite"><p class="say">Five attacks in under four hours, run together from the three boats’ patrol reports and the Japanese ships’ own logs.</p><p class="src">About five minutes. The clock is Tokyo time, which the convoy kept.</p></div>
+</div>
+<div class="bar"><button id="play" type="button">Play</button><div class="track"><div id="segs"></div><input id="scrub" type="range" min="0" max="2000" step="1" value="0" aria-label="Place in the night"></div></div>
+<div class="tools">
+ <div role="group" aria-label="Attacks" id="chapters"></div>
+ <div role="group" aria-label="Camera"><span>Camera</span><button type="button" id="cam1" data-cam="directed" aria-pressed="true">Directed</button><button type="button" id="cam2" data-cam="boat">From the boat</button><button type="button" id="cam3" data-cam="target">At the target</button><button type="button" id="cam4" data-cam="over">Overhead</button><button type="button" id="cam5" data-cam="sky">The stars</button></div>
+ <div role="group" aria-label="Speed"><span>Speed</span><button type="button" id="r1" data-rate="1" aria-pressed="true">1×</button><button type="button" id="r2" data-rate="0.5" aria-pressed="false">½×</button></div>
+ <div role="group" aria-label="Show"><span>Show</span><button type="button" id="tmarks" aria-pressed="true">Torpedo tracks</button><button type="button" id="tnames" aria-pressed="true">Names</button><button type="button" id="tdark" aria-pressed="false">As dark as it was</button></div>
+</div>
+</div>
+
+<main>
+<section class="band">
+<p class="lead">BANG fired once that night, at 0232, from the stern, at four ships in one line of sight. Her report claims a freighter and a destroyer. The freighter was probably Taiyoku Maru, whose own log has her sunk five minutes later. No Japanese record found supports the destroyer.</p>
+<p>The night is shown brighter than it was, and the water clearer, so that you can see what happened. “As dark as it was” takes that away.</p>
+</section>
+
+<section class="band alt">
+<h2>The ships’ own logs disagree with the postwar credits</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Ship</th><th>Her end, by her own log</th><th>The attack that fits</th><th>Credited in 1947 to</th></tr></thead>
+<tbody>
+<tr><th>Toyohi Maru</th><td data-l="Her own log: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050105600">0008, at 20-51N 118-03E</a></td><td data-l="Fits: ">TINOSA, fired 0009. The clocks differ by a minute or two.</td><td data-l="Credited to: ">TINOSA</td></tr>
+<tr><th>Kinrei Maru</th><td data-l="Her own log: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050104500">0109, at 20-42N 118-01E</a></td><td data-l="Fits: ">PARCHE, fired 0106. Probable.</td><td data-l="Credited to: " class="hit">BANG, as probable</td></tr>
+<tr><th>Daibu Maru</th><td data-l="Her own log: ">None found. A later account gives 0113.</td><td data-l="Fits: ">PARCHE’s second ship, or one TINOSA hit at 0010 or 0011. Open.</td><td data-l="Credited to: ">TINOSA, as probable</td></tr>
+<tr><th>Taiyoku Maru</th><td data-l="Her own log: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050105400">0237, at 20-56N 118-04E</a></td><td data-l="Fits: ">BANG, fired 0232. No other boat was firing. Probable.</td><td data-l="Credited to: " class="hit">PARCHE, as probable</td></tr>
+<tr><th>Shoryu Maru</th><td data-l="Her own log: "><a href="https://www.jacar.archives.go.jp/aj/meta/image_C08050104900">0353, at 20-54N 118-08E</a></td><td data-l="Fits: ">TINOSA, fired 0349. Probable.</td><td data-l="Credited to: " class="hit">PARCHE</td></tr>
+</tbody></table></div>
+<p class="key">Credits: the <a href="https://www.ibiblio.org/hyperwar/Japan/IJN/JANAC-Losses/JANAC-Losses-4.html">Joint Army-Navy Assessment Committee, 1947, p. 59</a>. The five ships, 30,542 gross tons, are in the <a href="https://www.jacar.archives.go.jp/aj/meta/image_C08030140700">1st Surface Escort Division’s loss table for May 1944, p. 26</a>. It lists no escort lost from this convoy.</p>
+</section>
+
+<section class="band">
+<h2>Where each report puts it</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 860 560" role="img" aria-label="Chart of the attack and sinking positions, between 20°40′ and 21°00′ north and about 117°55′ and 118°20′ east"></svg></div>
+<p class="key">Triangles are the submarines’ own positions when they fired. Crosses are the ships’ logs. Circles are where TINOSA put her targets. The boats’ positions and the ships’ differ by up to about six miles, so nothing is joined. Times are Tokyo time.</p>
+</section>
+
+<section class="band alt">
+<h2>What is recorded, what is worked out, what is assumed</h2>
+<div class="two">
+<div><p><b>Recorded.</b> The boats’ courses, speeds and firing times, the ranges, torpedo by torpedo gyro angles, the targets’ courses and speeds, which torpedoes hit and where along the ship, and what was seen.</p>
+<ul>
+<li>BANG: <a href="https://catalog.archives.gov/id/74802746?objectPage=11">narrative</a>, <a href="https://catalog.archives.gov/id/74802746?objectPage=25">attack sheet</a> and <a href="https://catalog.archives.gov/id/74802746?objectPage=26">her sketch</a></li>
+<li>PARCHE: <a href="https://catalog.archives.gov/id/74828582?objectPage=11">narrative</a>, <a href="https://catalog.archives.gov/id/74828582?objectPage=20">attack sheet for 0106</a> and <a href="https://catalog.archives.gov/id/74828582?objectPage=22">for 0127</a></li>
+<li>TINOSA: narrative of <a href="https://catalog.archives.gov/id/74856363?objectPage=15">0009</a>, <a href="https://catalog.archives.gov/id/74856363?objectPage=16">the depth charges</a> and <a href="https://catalog.archives.gov/id/74856363?objectPage=17">0349</a></li>
+</ul>
+<p style="margin-top:1.2em"><b>Worked out.</b></p>
+<ul>
+<li>Each target is put at the one place that is both at the recorded range when the boat fired and under the torpedoes when they hit. Run that way, the torpedoes’ gyro angles come out within a degree or two of the recorded ones, except TINOSA’s second three. Those need her to have swung about 20 degrees between salvos.</li>
+<li>The torpedoes’ speeds come out between 42 and 48 knots. Their rated speed was about 46.</li>
+<li>PARCHE gave the minute of her hits. The seconds are from the run at 46 knots.</li>
+<li>The moon’s height, direction and lit side, about four-fifths full, for each time and place. At 0349 it is setting in the west; sunrise was not until 0635. It fits what the boats say they saw against it.</li>
+<li>The stars and planets, from the <a href="http://tdc-www.harvard.edu/catalogs/bsc5.html">Yale Bright Star Catalogue</a>, turned for each attack’s time and place. “The stars” looks up from the submarine towards her target and names a few, even where cloud covers them. How bright they look, and how many the moonlight hides, is assumed. The sky is held still during each attack.</li>
+</ul></div>
+<div><p><b>Assumed.</b></p>
+<ul>
+<li>Where the ships nobody was aiming at stood, what the escorts did, and all turns after a hit.</li>
+<li>How each ship went down, between the first hit and the last recorded sight of her, and the shape of every fire, splash, cloud, squall and wave.</li>
+<li>TINOSA’s depth while she was depth-charged. Three hundred feet is shown.</li>
+<li>Where each depth charge went off. She judged them <a href="https://catalog.archives.gov/id/74856363?objectPage=16">one to two thousand yards away</a>. The one shown closely is about 300 feet from her hull, so that it can be seen; hers were not that near.</li>
+<li>How a depth charge looks. The order of events and the bubble’s size follow <a href="https://www.ibiblio.org/hyperwar/USN/rep/WDR/WDR58/WDR58-15.html">the Navy’s 1949 study of submarine damage</a>. The bubble’s timing is worked out for 300 pounds of TNT, 210 feet down. The brightness of the flash, the thickness of the wave and the pale water under the surface are drawn by eye.</li>
+<li>That the escort at 0232 was hit by something. BANG heard a hit and lost the pip about a minute after the freighter sank. A column of water is drawn beside the escort, and she stays afloat.</li>
+<li>That the target at 0127 was a real ship, hit twice, as PARCHE saw her. No Japanese record matches.</li>
+<li>All six merchant ships are drawn as one type, the <a href="https://archive.org/details/ONI208JSupplements2And3">Type K ore carrier</a> in the Navy’s 1945 recognition manual, and all escorts as the <a href="https://archive.org/details/ONI222JTheJapaneseNavy">Kaibokan No. 1 type</a>. None of the five ships named here is in that manual.</li>
+<li>“Overhead” is a chart, not a picture. The sea is an even colour with no moonlight on it, merchant ships are drawn three times life size and the submarines and escorts five times, and TINOSA is shown on top of the water when she was under it.</li>
+<li>All three submarines are one model, from the plans of the Balao class as Portsmouth built it in 1943. It hasn’t been checked against BANG’s own fit, and TINOSA belonged to the class before.</li>
+</ul></div>
+</div>
+</section>
+</main>
+
+<script src="../engine/vendor/three.min.js"></script>
+<script src="../engine/vendor/GLTFLoader.js"></script>
+<script src="../engine/stars.js"></script>
+<script src="../engine/maths.js"></script>
+<script src="../engine/beats.js"></script>
+<script src="positions.js"></script>
+<script src="night.js"></script>
+<script src="beats.js"></script>
+<script src="show.js"></script>
+<script src="../engine/chart.js"></script>
+<script src="chart.js"></script>
+<script src="../engine/sky.js"></script>
+<script src="../engine/sea.js"></script>
+<script src="../engine/ships.js"></script>
+<script src="../engine/charges.js"></script>
+<script src="../engine/fx.js"></script>
+<script src="../engine/ui.js"></script>
+<script src="../engine/main.js"></script>
+<script src="../engine/boot.js"></script>
+</body>
+</html>
