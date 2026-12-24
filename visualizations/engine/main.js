@@ -43,6 +43,23 @@ function start(boatScene) {
     }
   }
   const depth = (A, t) => A.show.depth ? A.show.depth(t) : 0;                     // the submarine's keel line, feet; none = on the surface
+  const past = (s, q) => { const p = s.at(Math.max(q, -399)); if (q >= -399) return p; const v = dir(p.h), b = p.kn * KN * (q + 399); return { ...p, x: p.x + v[0] * b, z: p.z + v[1] * b }; };   // before an attack's clock begins a ship is taken to have come straight on
+  // on the chart a hull is drawn over size, so in a turn it is laid along her track, with the stern on it, and not swung across it
+  function chartYaw(s, t, half) { const p = past(s, t); let a = p, d = 0; for (let q = 2; q <= 240; q += 2) { const b = past(s, t - q), e = Math.hypot(p.x - b.x, p.z - b.z); if (e >= half) { const f = (half - d) / Math.max(e - d, .01); a = { x: mix(a.x, b.x, f), z: mix(a.z, b.z, f) }; d = half; break; } a = b; d = e; } return d < half * .5 ? (90 - p.h) * RAD : (90 - brg([a.x, a.z], [p.x, p.z])) * RAD; }
+  // a ship's wake: the water her stern has crossed, each place keeping the speed she had there. It stays where it was laid and fades with age.
+  // On the chart, where hulls are drawn over size, it is the line her middle took
+  function wake(A, s, t, i, big, afloat) {
+    const sub = s.kind === 'boat', K = KINDS[s.kind], half = (K.half - (sub ? 2 : 6)) * big, wide = (sub ? 8.5 : K.wide) * big, u = sea.u, T = u.uTrail.value.image.data, full = sub ? 17 : 14;
+    const was = q => past(s, q);
+    const wet = q => sub && depth(A, q) < -20 ? 0 : 1, now = was(t), v0 = dir(now.h), from = chart() ? 0 : half, long = 3600 / (KN * Math.max(6, now.kn, was(t - 60).kn, was(t - 150).kn)); let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, any = afloat && wet(t) > 0;
+    const o = i * (TRAIL + 1) * 4, box = (x, z, r) => { x0 = Math.min(x0, x - r); z0 = Math.min(z0, z - r); x1 = Math.max(x1, x + r); z1 = Math.max(z1, z + r); };
+    for (let j = 0; j <= TRAIL; j++) {
+      const f = j / TRAIL, ago = long * Math.pow(f, 1.35), p = was(t - ago), v = dir(p.h), k = clamp(p.kn / full, 0, 1.25) * wet(t - ago) * (1 - smooth((f - .75) / .25)), old = Math.max(0, ago * p.kn * KN - (chart() ? half : 0)) + (chart() ? 16 : 0);
+      T.set([p.x - v[0] * from, p.z - v[1] * from, k, old], o + j * 4); if (k > .01) { any = true; box(p.x - v[0] * from, p.z - v[1] * from, 30 + wide * 1.6 + (old + 2 * half) * .4); }
+    }
+    if (!any) return false; box(now.x, now.z, half + 60 + wide * 2);
+    u.uB.value[i].set(x0, z0, x1, z1); u.uS.value[i].set(now.x, now.z, v0[0], v0[1]); u.uQ.value[i].set(half, wide, afloat && wet(t) ? clamp(now.kn / full, 0, 1.25) : 0, 0); return true;
+  }
   function pose(A, s, t, F) {                    // the ship's own motion in the sea, on the running clock so that it never races
     const p = s.at(t), boaty = s.kind === 'boat', big = KINDS[s.kind].merchant, still = boaty && depth(A, t) < -20, q = still ? 0 : KINDS[s.kind].heave, ph = (s.id.charCodeAt(0) * 7 + s.id.length) % 6;
     return { x: p.x, z: p.z, h: p.h, y: (boaty ? depth(A, t) : 0) + q * .5 * Math.sin(F * .62 + ph), yaw: (90 - p.h) * RAD, roll: (q * 1.7 * Math.sin(F * .55 + ph * 2) - clamp(p.turn, -1.5, 1.5) * (big ? 1 : 3)) * RAD, pitch: q * .7 * Math.sin(F * .74 + ph) * RAD, kn: p.kn, turn: p.turn };
@@ -120,11 +137,11 @@ function start(boatScene) {
   const nearest = (A, t) => A.nears.filter(c => c.t0 <= t).pop();                 // the near charge that went off last
   let lastPos = new Map();
   function setWorld(s) {
-    const { A, t, n } = s; setAct(A.key); const used = {}; const u = sea.u, S1 = u.uS.value, Q = u.uQ.value; let ns = 0; for (const g of Object.values(pool).flat()) g.visible = false; lastPos.clear();
-    for (const s of A.all) { const p = pose(A, s, t, F), g = s.kind === 'boat' ? boat : pool[s.kind][used[s.kind] = (used[s.kind] ?? -1) + 1], w = fate(s, t); big = chart() ? KINDS[s.kind].big : 1; if (chart() && s.kind === 'boat') p.y = Math.max(p.y, 0); g.scale.setScalar(big); g.visible = w[0][0] > -168; g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch, 'YZX'); if (Math.max(w[0][0], w[1][0]) > -75) lastPos.set(s.id, V3(p.x, p.y, p.z));
+    const { A, t, n } = s; setAct(A.key); const used = {}; const u = sea.u; let ns = 0; for (const g of Object.values(pool).flat()) g.visible = false; lastPos.clear();
+    for (const s of A.all) { const p = pose(A, s, t, F), g = s.kind === 'boat' ? boat : pool[s.kind][used[s.kind] = (used[s.kind] ?? -1) + 1], w = fate(s, t); big = chart() ? KINDS[s.kind].big : 1; if (chart()) { if (s.kind === 'boat') p.y = Math.max(p.y, 0); else p.yaw = chartYaw(s, t, KINDS[s.kind].half * big); } g.scale.setScalar(big); g.visible = w[0][0] > -168; g.position.set(p.x, p.y, p.z); g.rotation.set(p.roll, p.yaw, p.pitch, 'YZX'); if (Math.max(w[0][0], w[1][0]) > -75) lastPos.set(s.id, V3(p.x, p.y, p.z));
       if (s.kind !== 'boat') g.userData.parts.forEach((m, i) => { m.position.y = w[i][0]; m.rotation.set(w[i][2] * RAD, 0, w[i][1] * RAD, 'ZYX'); });
-      if (ns < MAXS && !(s.kind === 'boat' && depth(A, t) < -20) && w[0][0] > -30) { const d = dir(p.h), sp = Math.max(p.kn, .01); S1[ns].set(p.x, p.z, d[0], d[1]); Q[ns].set((KINDS[s.kind].half - (s.kind === 'boat' ? 2 : 6)) * big, (s.kind === 'boat' ? 8.5 : KINDS[s.kind].wide) * big, clamp(p.kn / (s.kind === 'boat' ? 17 : 14), 0, 1.25), clamp(p.turn * RAD / (sp * KN), -.0012, .0012)); ns++; } }
-    u.uNS.value = ns;
+      if (ns < MAXS && wake(A, s, t, ns, big, w[0][0] > -30)) ns++; }
+    u.uNS.value = ns; u.uTrail.value.needsUpdate = true;
     const subm = !!A.show.depth; scopes.forEach((o, i) => { o.position.y = o.userData.y0 - (subm && i === 0 ? 0 : 5.55); }); const kn = A.boat(t).kn; screws.forEach((o, i) => { o.rotation.z = (i ? 1 : -1) * F * (.4 + kn * .5); }); radar.forEach(o => { o.rotation.y = F * 1.1; });
     A.torps.forEach((k, i) => { const m = fish[i], live = t >= k.tf && t < k.end, went = t >= k.tf; m.visible = live && s.cu; const e = torpAt(k, Math.max(t, k.tf)); m.position.set(e[0], subm ? mix(depth(A, k.tf) - 10.4, -9, smooth((t - k.tf) / 6)) : -8, e[1]); m.rotation.set(0, (90 - k.c) * RAD, 0); const K = u.uK.value[i], age = t - k.end; K.set(k.S[0], k.S[1], e[0], e[1]); u.uKa.value[i].set(went ? 1 : 0, clamp(1 - age / 260, 0, 1), 0, 0); paths.u.K.value[i].copy(K); paths.u.H.value[i] = went && age < (chart() ? 30 : 6) ? 1 : 0; });
     for (let i = A.torps.length; i < MAXK; i++) { fish[i].visible = false; u.uKa.value[i].x = 0; paths.u.H.value[i] = 0; }
