@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The rescue of Ensign Corzine</title>
+<meta name="description" content="A 3D visualization, with a play button and a button for each part, of how a Hellcat pilot from the carrier CHENANGO came down in the sea east of Ishigaki on 21 April 1945, spent the night in his life raft, and was taken aboard the US submarine BANG the next morning. Below it, a chart, a table and lists say what is recorded, what is worked out and what is assumed, with links to the reports.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Courier+Prime&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../engine/style.css">
+</head>
+<body>
+<div class="theatre">
+<div class="frame">
+<section id="stage" aria-label="The rescue in three dimensions">
+ <canvas id="c" tabindex="0" role="img" aria-label="The sea east of Ishigaki, with a pilot in a life raft, the aircraft of his squadron and the submarine that came for him. Drag, or use the arrow keys, to look round."></canvas>
+ <div class="shade top"></div><div class="shade"></div>
+ <div id="scope" hidden></div><div id="tags" aria-hidden="true"></div>
+ <header><h1>The rescue of Ensign Corzine</h1><p>BANG and a CHENANGO Hellcat pilot. East of Ishigaki, 21 and 22 April 1945.</p></header>
+ <div id="key" hidden></div>
+ <div id="card"></div>
+ <div id="plan"><svg viewBox="0 0 170 170" aria-hidden="true"></svg><div id="time"><span id="clock"></span><span id="rate"></span></div></div>
+ <button id="start" type="button">Visualize the rescue</button>
+ <div id="note" role="status">Loading the submarine</div>
+</section>
+<div id="caption" aria-live="polite"><p class="say">A pilot down at sea, his night in a life raft, and the submarine that found him, put together from the reports of his squadron, his carrier division and BANG.</p><p class="src">About three and a half minutes. The clock is Tokyo time, which everyone here kept.</p></div>
+</div>
+<div class="bar"><button id="play" type="button">Play</button><div class="track"><div id="segs"></div><input id="scrub" type="range" min="0" max="2000" step="1" value="0" aria-label="Place in the story"></div></div>
+<div class="tools">
+ <div role="group" aria-label="Parts" id="chapters"></div>
+ <div role="group" aria-label="Camera"><span>Camera</span><button type="button" id="cam1" data-cam="directed" aria-pressed="true">Directed</button><button type="button" id="cam2" data-cam="raft">From the raft</button><button type="button" id="cam4" data-cam="over">Overhead</button><button type="button" id="cam5" data-cam="sky">The stars</button></div>
+ <div role="group" aria-label="Playback"><span>Playback</span><button type="button" id="r1" data-rate="1" aria-pressed="true">Normal</button><button type="button" id="r2" data-rate="0.5" aria-pressed="false">Slower</button></div>
+ <div role="group" aria-label="Show"><span>Show</span><button type="button" id="tnames" aria-pressed="true">Names</button><button type="button" id="tdark" aria-pressed="false">As dark as it was</button></div>
+</div>
+</div>
+
+<main>
+<section class="band">
+<p class="lead">Ensign Donald E. Corzine’s Hellcat was hit over Ishigaki and came down in the sea on the evening of 21 April 1945. BANG was already on her way to search for other airmen. She heard of him from carrier planes at first light, and had him aboard by 0737.</p>
+<p>Nobody was hurt. The airmen she had been sent for were <a href="https://catalog.archives.gov/id/74802934?objectPage=13">picked up by a flying boat</a>.</p>
+<p>The night is drawn brighter than it was, so that you can see him. “As dark as it was” shows it without that.</p>
+</section>
+
+<section class="band alt">
+<h2>What each report says</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>What happened</th><th>His squadron</th><th>His carrier division</th><th>BANG</th></tr></thead>
+<tbody>
+<tr><th>Hit over Ishigaki airfield</th><td data-l="Squadron: "><a href="https://catalog.archives.gov/id/140031168?objectPage=248">Several hits, probably from medium anti-aircraft guns, at about 1,500 feet, as he came out of his dive</a></td><td data-l="Carrier division: ">No details</td><td data-l="BANG: ">Not mentioned</td></tr>
+<tr><th>Where he came down</th><td data-l="Squadron: "><a href="https://catalog.archives.gov/id/140031168?objectPage=248">“About twenty-miles East of the Island”</a></td><td data-l="Carrier division: "><a href="https://catalog.archives.gov/id/633449168?objectPage=20">24°22′ N, 124°30′ E, reported at 1730</a></td><td data-l="BANG: ">No position given</td></tr>
+<tr><th>Rescue that evening</th><td data-l="Squadron: "><a href="https://catalog.archives.gov/id/140031168?objectPage=248">Too late in the day for the rescue plane</a></td><td data-l="Carrier division: "><a href="https://catalog.archives.gov/id/633449168?objectPage=20">The rescue plane was recalled to Kerama Retto “before rescue could be attempted”</a></td><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802934?objectPage=12">Sent at 1415, before he took off, to search for other airmen</a></td></tr>
+<tr><th>Rescue next morning</th><td data-l="Squadron: "><a href="https://catalog.archives.gov/id/140031168?objectPage=248">By submarine</a></td><td data-l="Carrier division: "><a href="https://catalog.archives.gov/id/633449168?objectPage=21">BANG, at 0730, “in good condition”</a></td><td data-l="BANG: "><a href="https://catalog.archives.gov/id/74802934?objectPage=12">Aboard at 0737, after “fourteen hours” in the water</a></td></tr>
+</tbody></table></div>
+<p class="key">The squadron’s report is Air Group 25’s aircraft action report No. 50. The division’s is the war diary of Commander Carrier Division 22, whose ships included CHENANGO. BANG’s is her sixth patrol report.</p>
+<p><b>Whom had BANG been sent for?</b> Other men. Her orders came at 1415 on the 21st, and Corzine’s flight <a href="https://catalog.archives.gov/id/140031168?objectPage=245">left CHENANGO at 1530</a>. She arrived where they had been reported at 2330 and searched through the night. Nothing in her report shows that she knew of him before she spoke to the carrier planes, from 0630 on.</p>
+<p><b>Whose planes led her to him?</b> No report found says. CHENANGO <a href="https://catalog.archives.gov/id/140031168?objectPage=250">sent sixteen aircraft</a> to Miyako that morning, and they were over the target at 0710, but their report doesn’t mention him or BANG.</p>
+<p><b>What the Japanese records say.</b> No Japanese record of his loss has been found. At 1236 on the 21st, before his flight, the air base at Ishigaki <a href="https://www.jacar.archives.go.jp/das/image/C19010021200">ordered its aircraft to fly without lights</a> (p. 14), because of night fighters and an enemy submarine watching the base. It doesn’t name the submarine. BANG was about 78 miles to the west at noon.</p>
+<p><b>What it meant to her crew.</b> BANG’s captain wrote that <q>this rescue did more for the <a href="https://catalog.archives.gov/id/74802934?objectPage=12">morale of the crew</a> than anything else could have done with the exception of sinking ships</q>.</p>
+</section>
+
+<section class="band">
+<h2>Where the reports put them</h2>
+<div class="scroll"><svg id="chart" viewBox="0 0 860 330" role="img" aria-label="Chart of the raft’s reported position east of Ishigaki, BANG’s two noon positions, and the place where four Hellcats were launched, between about 23°35′ and 25°08′ north and 122°27′ and 126°54′ east"></svg></div>
+<p class="key">The circle is <a href="https://catalog.archives.gov/id/633449168?objectPage=20">the raft as the carrier division reported it</a>. The triangles are BANG’s own positions at noon on <a href="https://catalog.archives.gov/id/74802934?objectPage=12">the 21st</a> and <a href="https://catalog.archives.gov/id/74802934?objectPage=13">the 22nd</a>. The cross is <a href="https://catalog.archives.gov/id/140031168?objectPage=245">where his flight was launched</a>. BANG’s report gives no position for the rescue, and nobody’s track is known, so nothing is joined. The coasts are today’s.</p>
+</section>
+
+<section class="band alt">
+<h2>What is recorded, what is worked out, what is assumed</h2>
+<div class="two">
+<div><p><b>Recorded.</b></p>
+<ul>
+<li><a href="https://catalog.archives.gov/id/140031168?objectPage=245">The flight</a>: four F6F-5 Hellcats, each with a 500-pound bomb and six rockets, launched at 1530, and <a href="https://catalog.archives.gov/id/140031168?objectPage=247">over the target at 1615</a> under scattered cumulus at 3,500 feet</li>
+<li><a href="https://catalog.archives.gov/id/140031168?objectPage=246">The loss of his aircraft</a>, with no casualties</li>
+<li><a href="https://catalog.archives.gov/id/140031168?objectPage=248">What happened to him</a>. The other three landed at 1900</li>
+<li><a href="https://catalog.archives.gov/id/633449168?objectPage=20">His position at 1730</a>, and <a href="https://catalog.archives.gov/id/633449168?objectPage=21">the rescue</a>, in the carrier division’s diary</li>
+<li>BANG’s narrative: <a href="https://catalog.archives.gov/id/74802934?objectPage=12">her orders, the night’s search, the flashes at 0500, the planes and the rescue</a>, and <a href="https://catalog.archives.gov/id/74802934?objectPage=13">what she did next</a></li>
+</ul>
+<p style="margin-top:1.2em"><b>Worked out.</b></p>
+<ul>
+<li>The landing is put at 1725, five minutes before he was reported down. Fourteen hours back from 0737 would make it 1737, a little after the report of it, so BANG’s figure is a round one.</li>
+<li>The reported position is about 14 nautical miles east of Ishigaki’s east coast. It is given to the minute, which is a mile.</li>
+<li>The sun was 21 degrees up in the west when he came down, and 16 degrees up in the east when BANG reached him.</li>
+<li>The moon was 72 per cent lit. It was high in the west at 2330 and set at about 0320, so it was dark when BANG saw the flashes. The stars are those of the place and the hour.</li>
+<li>Ishigaki’s hills come from modern <a href="https://registry.opendata.aws/terrain-tiles/">height data</a>. SRTM and GMTED2010 data courtesy of the U.S. Geological Survey, and ETOPO1 courtesy of NOAA NCEI.</li>
+</ul></div>
+<div><p><b>Assumed.</b></p>
+<ul>
+<li>Every course, height, speed and circle flown by the aircraft, and when the other three left him.</li>
+<li>How he came down, how long the Hellcat floated, and how he got into his raft.</li>
+<li>Where BANG was at 2330 and at 0500. She is drawn 10 and 13 miles southwest of him. Two entries in her report don’t agree about where she was that evening: the narrative has her <a href="https://catalog.archives.gov/id/74802934?objectPage=12">southwest of Iriomote at 2150</a>, and the radar log <a href="https://catalog.archives.gov/id/74802934?objectPage=35">far to the east, south of Miyako, at 2200</a>.</li>
+<li>Her course and speed to him that morning, and her heading as she stopped.</li>
+<li>The number, type and paths of the planes that covered her. The report says only “planes”.</li>
+<li>The bearings, number and brightness of the flashes. They are put in the directions of Ishigaki and Miyako, where BANG thought they were.</li>
+<li>Who was on deck, what they wore, how he was brought aboard, and what became of the raft.</li>
+<li>The raft stays on one spot. BANG’s captain thought <a href="https://catalog.archives.gov/id/74802934?objectPage=13">the wind of the 21st</a> would have carried survivors southwest.</li>
+<li>The shape of every wave and cloud, and the clear air. On the 21st his squadron put <a href="https://catalog.archives.gov/id/140031168?objectPage=247">visibility at 12 miles</a>, so from the raft the island may have been lost in haze. The curve of the earth, which would have hidden its low shore from him, isn’t drawn.</li>
+<li>The Hellcats follow the Navy and Army’s recognition manual of April 1943, <a href="https://archive.org/details/Fm30-30">FM 30-30</a>, which draws the F6F-3. These were F6F-5s, which looked much the same. CHENANGO’s own markings aren’t drawn.</li>
+<li>The raft and all clothing are drawn by eye, and so are all colours.</li>
+<li>“Overhead” is a chart, not a picture. The raft is drawn 60 times life size, aircraft eight times and BANG five times.</li>
+<li>BANG is modelled from the plans of the Balao class as Portsmouth built it in 1943. It hasn’t been checked against her own fit.</li>
+</ul></div>
+</div>
+</section>
+</main>
+
+<script src="../engine/vendor/three.min.js"></script>
+<script src="../engine/vendor/GLTFLoader.js"></script>
+<script src="../engine/stars.js"></script>
+<script src="../engine/maths.js"></script>
+<script src="../engine/beats.js"></script>
+<script src="positions.js"></script>
+<script src="land.js"></script>
+<script src="models.js"></script>
+<script src="night.js"></script>
+<script src="beats.js"></script>
+<script src="show.js"></script>
+<script src="../engine/chart.js"></script>
+<script src="chart.js"></script>
+<script src="../engine/sky.js"></script>
+<script src="../engine/sea.js"></script>
+<script src="../engine/ships.js"></script>
+<script src="../engine/charges.js"></script>
+<script src="../engine/fx.js"></script>
+<script src="../engine/ui.js"></script>
+<script src="../engine/main.js"></script>
+<script src="../engine/boot.js"></script>
+</body>
+</html>

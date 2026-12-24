@@ -40,6 +40,7 @@ and `tools/check.js` says so. Records: `records/engagements/<id>/`.
 | **Off Formosa**, 20 September 1944: BANG at 2315 | `bang-east-of-formosa-1944-09-20` | no moon | Ready, and short. No Japanese record of the attack has been found: the page must say so |
 | **Convoy No. 91**, 4 July 1944: SEAHORSE at 0054, BANG at 0506, SEAHORSE at 1338 | `no-91-1944-07-04` | nearly full moon; none; high noon | **Done**: `no-91/` |
 | **Counter-attack**, 19 September 1944: about 80 depth charges on BANG | `bang-counterattack-1944-09-19`, `taka-909-1944-09-19` | morning sun | **Done**: `taka-909/` |
+| **Corzine’s rescue**, 21–22 April 1945: a pilot in a raft, and BANG at 0737 | `bang-corzine-1945-04-21` | evening sun, a high moon, none, morning sun | **Done**: `corzine/` |
 | **HI-67**, 29 June 1944, and **No. 3905**, 9 September 1944 | `hi-67-1944-06-29`, `no-3905-1944-09-09` | afternoon sun | Ready |
 
 ## Build one
@@ -79,6 +80,9 @@ seconds from that torpedo. A ship's own frame: x forward, y up, z to starboard, 
   `unknown`, which leaves her afloat (`fate()` in `engine/main.js`).
   It can be a function of the page's own instead: `d => [[y, p, r], [y, p, r]]`, d seconds after the first hit, for the after and
   fore parts: feet up, degrees bow up, degrees of list to starboard.
+- aircraft, rafts and people, as `corzine/` has them: `air(t)` gives `[feet up, degrees nose up, degrees of bank to starboard, 1 on the
+  water or 0]`; `floats: true` rides the waves; `rides: 'boat'` is drawn in the submarine's own frame, on her deck; `seen(t)` says when it
+  is there at all; `parts(t, F)` turns a kind's parts, such as a propeller.
 - `through([[t, x, z], ...])` makes a smooth path through places, for an escort whose bearings a report gives but not her course.
 - a torpedo: `torpHit(boat, BOW or STERN, fired, hit, ship track, feet forward, side 1 or -1, half breadth)` or
   `torpMiss(boat, BOW or STERN, fired, course)`.
@@ -100,6 +104,11 @@ overhead chart that no beat names.
 | `gunfire` | true adds gunfire to the overhead key |
 | `hold` | second at which the overhead chart starts to draw back (250) |
 | `effects(A, fx)` | what burns, fires and explodes. Water and flash at each hit are drawn already |
+| `away` | true for a part with no submarine in it. Its `boat` in `positions.js` then stands for the place everything is measured from, and `main` must be given |
+| `from` | the first second that counts when the plan and the overhead chart choose what ground to cover |
+
+`SHOW` can also have `waves`, degrees to turn the sea by, so that it runs with the recorded wind; `key`, the overhead key's words where
+the usual ones don't fit; and `barRight`, which puts the plan's scale at its right.
 
 `fx` has `burn(id, x, from, to, power, every)`, `ball(id, x, t, n, size)`, `bursts(id, [[x, z], ...], from, to, {w, spread, flash})` for
 guns firing at the submarine, `shot(...)`, `column(p, t, height)`, `torpedoBubbles(torpedo, every)`, `chargeNear(t, p)`, a second or
@@ -110,7 +119,7 @@ more apart, `chargeFar(t, p)`, `on(id, t, x, y, z)` for a place in a ship's fram
 `boat`, `over`, `target` and `sky` exist already and can be used in a beat. `boat` looks from the bridge or
 through the periscope, and from outside the hull when she is below periscope depth.
 
-`kinds.<name> = { half, wide, heave, column, big, merchant, name, build }` adds a ship: see `KINDS` at the end of
+`kinds.<name> = { half, wide, heave, column, big, merchant, name, build }` adds a ship (`tag`, how high above it its name stands; `land: true` for ground, which gets no name or mark): see `KINDS` at the end of
 `engine/ships.js`, and `buildMaru` above it for how one is made from a measured plate. Cite the plate on the page.
 `plateShip({...})` there builds one from a profile already measured in `records/silhouettes/silhouettes.yml`: give it the deck
 line, the beam and the parts, as `coaster`, `tanker` and `destroyer` do, or `bigtanker` in `tama-17/show.js`.

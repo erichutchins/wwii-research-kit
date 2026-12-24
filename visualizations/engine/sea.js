@@ -24,9 +24,9 @@ function noiseTexture(n = 256) {           // four channels of periodic fractal 
 
 
 // The reports call the sea moderate, then moderately choppy. The wind, 8 to 9 knots from 217 degrees, is ERA5's, a modern
-// reconstruction, so the waves' direction is a guess with a reason; their shapes are ours.
+// reconstruction, so the waves' direction is a guess with a reason; their shapes are ours. SHOW.waves turns them, in degrees.
 const LONG = [[240, 1.05, 31], [186, .85, 48], [139, .66, 20], [108, .5, 57], [84, .38, 38], [66, .28, 12], [53, .22, 66], [42, .17, 30]]
-  .map(([len, amp, toward], i) => { const k = 2 * Math.PI / len, b = toward * RAD; return { x: Math.sin(b) * k, z: -Math.cos(b) * k, a: amp, w: Math.sqrt(32.2 * k), p: i * 2.4 }; });
+  .map(([len, amp, toward], i) => { const k = 2 * Math.PI / len, b = (toward + (SHOW.waves || 0)) * RAD; return { x: Math.sin(b) * k, z: -Math.cos(b) * k, a: amp, w: Math.sqrt(32.2 * k), p: i * 2.4 }; });
 const seaHeight = (x, z, t) => LONG.reduce((h, w) => h + w.a * Math.sin(w.x * x + w.z * z - w.w * t + w.p), 0);
 const most = f => Math.max(0, ...Object.values(ACTS).map(f)), MAXS = Math.max(10, most(A => A.ships.length + 1)), MAXK = Math.max(6, most(A => A.torps.length)), MAXF = 3, TRAIL = 22;   // ships, torpedoes and fires at once; stretches in a wake
 
