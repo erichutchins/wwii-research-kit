@@ -24,6 +24,7 @@
   // a man's service, on his part's openers and chapter heads: the Army's olive drab and the Navy's blue (the Seabees
   // are the Navy's); dark enough to carry 8 pt capitals on white, and far apart in lightness as well as hue
   army: rgb("#5b5f2a"), navy: rgb("#1f3d6b"),
+  marine: rgb("#8f1d2c"),   // the Marine Corps: a dark scarlet, as its chevrons' ground
   // Typst files IBM Plex Sans Condensed under the family "IBM Plex Sans", condensed
   display: ("IBM Plex Sans", "IBM Plex Sans Condensed", "Shippori Mincho", "Noto Serif JP Symbols", "Arial Narrow"),
   // every face falls back to Shippori Mincho for Japanese (a record's original quoted in a note or a key), then to
@@ -107,9 +108,9 @@
   body
 }
 
-// The service a section belongs to (`--input branch=army|navy`: the volume's build sets it from men.yml) and its colour,
+// The service a section belongs to (`--input branch=army|navy|marine`: the volume's build sets it from men.yml) and its colour,
 // for the eyebrows and the rules under a chapter's title; none outside a man's part.
-#let branch-colour(b) = if b == "army" { tokens.army } else if b in ("navy", "ship", "seabees") { tokens.navy } else { none }
+#let branch-colour(b) = if b == "army" { tokens.army } else if b in ("navy", "ship", "seabees") { tokens.navy } else if b == "marine" { tokens.marine } else { none }
 #let section-colour = branch-colour(sys.inputs.at("branch", default: none))
 #let eyebrow(body) = text(font: tokens.display, size: 8pt, weight: "semibold", tracking: 0.12em,
   fill: if section-colour != none { section-colour } else { tokens.muted }, upper(body))
