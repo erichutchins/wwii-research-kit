@@ -89,8 +89,9 @@ The site's explainers show the same things worked through on real entries:
 [the Japanese grid](https://erichutchins.github.io/wwii-research-kit/site/jgrid.html),
 [the German grids](https://erichutchins.github.io/wwii-research-kit/site/german.html),
 [torpedo fire control](https://erichutchins.github.io/wwii-research-kit/site/torpedo.html),
-[the Torpedo Data Computer](https://erichutchins.github.io/wwii-research-kit/site/tdc.html) and
-[depth charges](https://erichutchins.github.io/wwii-research-kit/site/depthcharge.html).
+[the Torpedo Data Computer](https://erichutchins.github.io/wwii-research-kit/site/tdc.html),
+[depth charges](https://erichutchins.github.io/wwii-research-kit/site/depthcharge.html) and
+[the points that sent people home](https://erichutchins.github.io/wwii-research-kit/site/points.html).
 
 ## Made with Claude
 

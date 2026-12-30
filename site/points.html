@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Points for home: who left the service first in 1945</title>
+<meta name="description" content="How the US Army, Navy and Marine Corps decided who was discharged first in 1945: the points each counted, how the score needed fell, and a relative's own count worked out from the dates.">
+<link rel="stylesheet" href="viz.css">
+<link rel="stylesheet" href="chapter.css">
+<style>
+  .fig { margin: 14px 0 6px; border: 1px solid var(--rule); border-radius: 3px; background: var(--surface); padding: 10px 12px; }
+  .fig svg { display: block; width: 100%; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 20px; padding: 4px 0 10px; }
+  .controls label { display: block; color: var(--ink-2); font-size: 14.5px; }
+  .controls input, .controls select { display: block; width: 100%; font: 16px var(--serif); margin-top: 2px; padding: 5px 8px;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--rule); border-radius: 3px; }
+  .below { color: var(--ink-2); font-size: 14.5px; }
+  .verdict { font-size: 19px; padding: 4px 0 8px; border-top: 1px solid var(--rule); }
+  .step { fill: none; stroke: var(--ink); stroke-width: 2.2; }
+  .step-lbl { font: 600 13px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+  .own { fill: none; stroke: var(--series-track); stroke-width: 2.2; stroke-dasharray: 6 3; }
+  .own-dot { fill: var(--series-track); }
+  .own-lbl { font: 600 13px var(--serif); fill: var(--series-track); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+  .axis-lbl { font: 12px var(--serif); fill: var(--ink-3); }
+  .gridline { stroke: var(--rule); stroke-width: 1; }
+  .tblwrap { overflow-x: auto; }
+</style>
+</head>
+<body class="viz-root">
+<div class="doc">
+  <header>
+    <nav class="nav" aria-label="The kit" data-nav></nav>
+    <script src="nav.js"></script>
+    <nav class="crumb" id="crumb" aria-label="Where this is in the kit"><div class="trail"><a href="index.html#reference">Reading the records</a> / <span aria-current="page">Points for home</span></div></nav>
+    <div>
+      <h1>Points for home: who left the service first in 1945</h1>
+      <p class="lede">A roster from the summer of 1945 may give each man a number: "88", under the heading "ASR". It is his
+        score for discharge. The Army, the Navy and the Marine Corps each gave points for what a person had done, set a
+        score that was enough to leave, and lowered it month by month. This page gives the three counts, and works one out
+        from a relative's dates.</p>
+    </div>
+  </header>
+
+  <h2>What each service counted</h2>
+  <div class="tblwrap"><table>
+    <thead><tr><th>For</th><th>Army</th><th>Marine Corps</th><th>Navy</th></tr></thead>
+    <tbody>
+      <tr><td>Each month in the service</td><td>1, from 16 September 1940</td><td>1, from 16 September 1940</td><td>½, from 1 September 1939</td></tr>
+      <tr><td>Each month overseas</td><td>1</td><td>1</td><td>¼, added on 15 September 1945</td></tr>
+      <tr><td>Each decoration or battle star</td><td>5</td><td>5</td><td>none</td></tr>
+      <tr><td>Children, or dependents</td><td>12 for each child under 18, up to three</td><td>12 for each child under 18, up to three</td><td>10 for having dependents, however many</td></tr>
+      <tr><td>Each year of age</td><td>none</td><td>none</td><td>½</td></tr>
+      <tr><td>First score, men</td><td>85, on 12 May 1945</td><td>85, on 15 August 1945</td><td>44, on 15 August 1945</td></tr>
+      <tr><td>First score, women</td><td>44, on 12 May 1945</td><td>25, on 15 August 1945</td><td>29, on 15 August 1945</td></tr>
+    </tbody></table></div>
+  <p class="below">Enlisted men and women. Army: Sparrow, pp. 312–314. Navy: <i>All Hands</i>, September 1945,
+    <a href="https://archive.org/details/allhands3343unit/page/n701">p. 4</a> and
+    <a href="https://archive.org/details/allhands3343unit/page/n767">p. 70</a>. Marine Corps: the same issue,
+    <a href="https://archive.org/details/allhands3343unit/page/n769">p. 72</a>. The quarter point: <i>Yank</i>, 5 October
+    1945, "Navy Notes".</p>
+
+  <h2>Work out a count</h2>
+  <p>Put in the dates from a discharge paper, a muster roll or a morning report. Nothing entered here leaves this page.</p>
+  <div class="fig" id="count-fig">
+    <div class="controls">
+      <label>Service <select id="svc"><option value="army">Army, enlisted man</option><option value="navy">Navy, enlisted man</option><option value="usmc">Marine Corps, enlisted man</option><option value="uswr">Marine Corps, enlisted woman</option></select></label>
+      <label>Went on active duty <input type="date" id="in" value="1942-07-01" min="1920-01-01" max="1945-09-02"></label>
+      <label>Landed overseas (blank if never) <input type="date" id="over" value="1944-01-15" min="1939-09-01" max="1946-04-30"></label>
+      <label>Came back (blank if still there) <input type="date" id="back" min="1939-09-01" max="1946-04-30"></label>
+      <label data-for="army usmc uswr">Decorations and battle stars <input type="number" id="stars" value="3" min="0" max="30"></label>
+      <label data-for="army usmc uswr">Children under 18 <input type="number" id="kids" value="0" min="0" max="15"></label>
+      <label data-for="navy">Born <input type="date" id="born" value="1920-05-01" min="1880-01-01" max="1930-01-01"></label>
+      <label data-for="navy">Dependents on 15 August 1945 <select id="deps"><option value="0">None</option><option value="10">One or more</option></select></label>
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <svg id="chart" role="img" aria-label="The score needed for discharge, falling month by month, and the count worked out above"></svg>
+    <div class="tblwrap" id="sum"></div>
+    <p class="below" id="how"></p>
+  </div>
+  <p>This is an estimate. A score on a roster is the unit's own, and is better than one worked out here: the unit had the
+    man's record in front of it. Time lost, a second tour overseas, or a star awarded late would all change the sum.</p>
+
+  <h2>Why the Army counted points</h2>
+  <p>The simplest way to shrink the Army was to send whole units home. The War Department said so, and decided against it,
+    because a unit going home would carry new replacements with it and leave behind men who had fought for years in the
+    units that stayed (Sparrow, p. 314). It asked the soldiers instead: "More than 90 percent of the men interviewed" said
+    those who had been longest overseas and in combat, and those with children, should go first (p. 312). The four sums on
+    the Adjusted Service Rating card come from that answer.</p>
+  <p>The plan was announced on 10 May 1945, two days after the German surrender, with a war still to win against Japan.
+    Scores were counted to 12 May, then counted again to 2 September when the war ended (pp. 94–96, 314). After that the
+    score did not grow; the line came down to meet it.</p>
+
+  <h2>Why the Navy counted differently</h2>
+  <p>The Navy started on 15 August 1945. Its chief of personnel explained that its records couldn't say quickly who had been
+    overseas or in which battles, since ships moved often and in secret, so at first sea duty counted for nothing. From
+    the men who had hoped it would, <i>Yank</i> reported "a dismal wail". On 15 September the Navy added the quarter point.
+    It never added one for battles. The Secretary of the Navy said why: "If we were to give credit to men who were at
+    Midway, we ought, by the same token, give credit to every armed-guard crew that made the Murmansk run" (<i>Yank</i>, 5
+    October 1945). A sailor's score went on growing with his age and his service after the war ended
+    (<i>All Hands</i>, September 1945, p. 70).</p>
+
+  <h2>Enough points was not a ticket home</h2>
+  <ul>
+    <li><b>The man might be needed.</b> A soldier with enough points could still be held for "military necessity"
+      (Sparrow, p. 313). The Navy could keep a man 120 days at first, later 90 (<i>Yank</i>, 5 October 1945;
+      <i>All Hands</i>, November 1945).</li>
+    <li><b>He had to get back.</b> A man overseas waited for a place on a ship. "[T]he mere fact that a man has enough points
+      to equal or exceed the critical score will not automatically guarantee him discharge", the Army's newspaper warned
+      (<i>The Stars and Stripes</i>, 11 May 1945, p. 1).</li>
+    <li><b>Points were for wartime men.</b> The Navy's were for reservists, draftees, and regulars whose enlistments had run
+      out. A regular with time left to serve stayed (<i>All Hands</i>, September 1945, pp. 4, 70).</li>
+    <li><b>There were other ways out.</b> Age, hardship, a disability discharge, and, from 1 December 1945, four years in
+      the Army or three children (Sparrow, p. 352).</li>
+  </ul>
+
+  <h2>Finding a score in the records</h2>
+  <ul>
+    <li><b>Army:</b> rosters headed "ASR" or "Adjusted Service Rating" are filed among the 1945 morning reports. One from a
+      battalion's medical detachment, dated 5 July 1945, is headed "EM ASR scores": the enlisted men's.
+      A roster from the autumn may give two columns, the old count to 12 May and the new one to 2 September.</li>
+    <li><b>Navy:</b> a muster roll or a ship's log often names the order a man left under. AlNav 196-45 began the system,
+      AlNav 252-45 added the quarter point, and AlNav 345-45 brought the score down to 41 on 1 November
+      (<i>All Hands</i>, <a href="https://archive.org/details/allhands3343unit/page/n929">November 1945, p. 64</a>).</li>
+  </ul>
+  <p>For the records themselves, see <a href="relatives.html">researching a relative</a>.</p>
+
+  <h2>The scores, step by step</h2>
+  <div class="tblwrap" id="steps"></div>
+  <p class="below">Enlisted personnel, the general score. Officers, doctors, nurses, aviators, and some ratings had scores of
+    their own: the Navy's are in <i>All Hands</i>,
+    <a href="https://archive.org/details/allhands3463unit/page/n71">January 1946, p. 62</a>, and the Army's in Sparrow,
+    pp. 352–353. The Marine Corps' men's score fell again before the end of 1945, when most men in the States with 50
+    points were out (Frank and Shaw, p. 592); the steps between have not been found, so the chart stops at the last one
+    read.</p>
+
+  <h2>Sources</h2>
+  <ul>
+    <li>John C. Sparrow, <i>History of Personnel Demobilization in the United States Army</i>, Department of the Army Pamphlet
+      20-210, July 1952 (<a href="https://archive.org/details/DA-Pam-20-210">Internet Archive</a>): the Army's official
+      history, with the War Department's statement of 10 May 1945 (pp. 311–315) and a chronology (pp. 350–354).</li>
+    <li><i>All Hands</i>, the Bureau of Naval Personnel's magazine:
+      <a href="https://archive.org/details/allhands3343unit">1945</a> and
+      <a href="https://archive.org/details/allhands3463unit">1946</a> (Internet Archive).</li>
+    <li><i>The Stars and Stripes</i>, Mediterranean edition, 11 May 1945, "85 Points Key To Discharges"
+      (<a href="https://archive.org/details/sim_stars-and-stripes_1945-05-11_1_249">Internet Archive</a>).</li>
+    <li><i>Yank, the Army Weekly</i>, 5 October 1945, "Navy Notes"
+      (<a href="https://archive.org/details/1945-10-05YankMagazine">Internet Archive</a>).</li>
+    <li>Benis M. Frank and Henry I. Shaw Jr., <i>Victory and Occupation</i>, History of U.S. Marine Corps Operations in World
+      War II, vol. V, 1968, pp. 591–592
+      (<a href="https://www.ibiblio.org/hyperwar/USMC/V/USMC-V-V-3.html">HyperWar</a>).</li>
+  </ul>
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="points.js"></script>
+<script src="glossary.js"></script>
+<script src="footer.js"></script>
+</body>
+</html>
