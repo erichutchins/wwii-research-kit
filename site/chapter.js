@@ -37,7 +37,9 @@ const Chapter = (() => {
       ["silhouettes.html", "Recognition silhouettes", "the ships and aircraft the records name, to their plates"],
       ["dives.html", "A submarine's dives", "BANG's depth through every dive and depth-charge attack"],
       ["lanes.html", "The sea lanes", "the convoys the boats met, on the lanes they sailed"]] },
-    { id: "europe", name: "Europe", reading: [["grids.html", "The Army's map grids", "the grid references in the reports"]] },
+    { id: "europe", name: "Europe", reading: [
+      ["grids.html", "The Army's map grids", "the grid references in the reports"],
+      ["points.html", "Points for home", "the discharge scores on the rosters of 1945"]] },
     { id: "mediterranean", name: "Mediterranean", reading: [
       ["grids.html", "The Army's map grids", "the grid references in the reports, from Sicily on"],
       ["german.html", "The German Army's reference points", "how the other side's reports in Italy give a position"],

@@ -1,0 +1,3 @@
+// Each attack's sidereal time and latitude, and the moon, sun and planets as [altitude, azimuth]. Made by
+// tools/night.py from night.yml.
+const NIGHT = {"first": {"lst": 275.73, "lat": 19.467, "moon": [43.06, 217.9], "sun": [-47.1, 350.7], "planets": []}, "second": {"lst": 338.69, "lat": 19.538, "moon": [-5.19, 252.1], "sun": [-20.8, 54.7], "planets": []}, "third": {"lst": 106.41, "lat": 20.333, "moon": [-61.28, 93.3], "sun": [86.0, 310.5], "planets": [["Mercury", 86.2, 5.2, -2.2], ["Venus", 86.7, 341.6, -3.8], ["Mars", 50.1, 91.9, 1.7], ["Jupiter", 49.5, 92.4, -1.6], ["Saturn", 76.4, 282.1, 0.0]]}};

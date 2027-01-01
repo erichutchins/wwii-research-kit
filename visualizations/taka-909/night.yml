@@ -1,0 +1,6 @@
+# Where and when each part began, for tools/night.py: BANG's position from her attack sheets, and the time in GMT.
+# BANG kept zone K (-10); the page's clock is Tokyo time (I, -9). The hour of "hunt" is ours: one run of many.
+under: {lat: "24:56", lon: "122:14.5", gmt: "1944-09-18 22:55:00"}
+fire: {lat: "24:56", lon: "122:14.5", gmt: "1944-09-18 23:15:00"}
+hunt: {lat: "24:56", lon: "122:14.5", gmt: "1944-09-19 01:00:00"}
+end: {lat: "24:56", lon: "122:14.5", gmt: "1944-09-19 07:30:00"}

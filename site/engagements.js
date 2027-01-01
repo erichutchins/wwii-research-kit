@@ -5,6 +5,7 @@
 (async () => {
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ALL = await fetch(RECORDS + "engagements/index.json").then(r => r.json());
+  const DRAWN = await fetch(VISUALS + "index.json").then(r => r.ok ? r.json() : {}, () => ({}));   // the visualizations
   const THEATRES = [["pacific", "Pacific"], ["europe", "Europe"], ["mediterranean", "Mediterranean"], ["atlantic", "Atlantic"]];
   const n = (k, one, many = one + "s") => `${k} ${k === 1 ? one : many}`;
   // the dates as the spine gives them (chapter.js): one day, or the first and the last
@@ -22,7 +23,7 @@
   const holds = e => [n(e.entries, "entry", "entries") + (e.languages > 1 ? ` in ${n(e.languages, "language")}` : ""),
     e.other_side ? `${n(e.other_side, "entry", "entries")} from the other side's own records` : "the other side's own record not found yet",
     e.claims && `${n(e.claims, "question")} the records leave open`, e.fronts && n(e.fronts, "situation map"),
-    e.steps && `the story in ${n(e.steps, "step")}`, e.sheets && n(e.sheets, "attack sheet")].filter(Boolean).join(" · ");
+    e.steps && `the story in ${n(e.steps, "step")}`, e.sheets && n(e.sheets, "attack sheet"), DRAWN[e.id] && "a visualization"].filter(Boolean).join(" · ");
   const row = e => `<div class="dates">${esc(dates(e))}</div>
     <div class="eng">
       <h3><a href="engagement.html?e=${encodeURIComponent(e.id)}">${esc(e.title)}</a></h3>

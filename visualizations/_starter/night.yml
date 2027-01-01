@@ -1,0 +1,3 @@
+# Where and when each attack began, for tools/night.py: the firing boat's position from her report, and the time in GMT.
+# TODO: the real place and time. South and west are negative. (At 02:00 the sun is up and the page is drawn by day.)
+first: {lat: "20:00", lon: "118:00", gmt: "1944-05-03 15:00:00"}

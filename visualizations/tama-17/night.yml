@@ -1,0 +1,4 @@
+# Where and when each attack began, for tools/night.py: BANG's position from her attack sheets, and the time in GMT (hers was zone K, -10).
+first: {lat: "19:26", lon: "118:45", gmt: "1944-04-29 12:56:00"}
+second: {lat: "19:22", lon: "119:00", gmt: "1944-04-29 17:53:00"}
+third: {lat: "19:11", lon: "119:10", gmt: "1944-04-29 19:18:00"}
